@@ -1,5 +1,7 @@
 # pqhf — a draft post-quantum migration plan for Kaspa
 
+This document pulls together ideas from the Kaspa R&D discussion and from prior work (see [Prior work](#prior-work)) into one outline, and adds proposals for the parts that are still open.
+
 **Status: draft for discussion. Not a KIP.**
 
 - The plan went through three rounds of automated (LLM) adversarial review: about 60 findings in total. The fixes made after the third round have not been re-reviewed.
