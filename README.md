@@ -54,12 +54,30 @@ Nothing is disabled at activation.
   - Wallets must not show the new address type before activation, because unknown script versions are spendable by anyone.
 - **1.2 Native hash-based signature verification** with standard parameter sets, including FIPS 205, so that custodians' HSMs can sign.
 - **1.3 Hash-only commitment to the pruning-point UTXO set** in a new header field, checked in chain-block validation with a fixed lag. A node that syncs inside the lag keeps the set provisional until the root appears. MuHash stays for per-block checks.
-- **1.4 A fixed freeze date D, hard-coded in fork 1.** It does not depend on the recovery mechanism of stage 2.
+- **1.4 A fixed freeze date D, hard-coded in fork 1.** It does not depend on the recovery mechanism of stage 2. A fixed date is one of several options: see [The freeze is a choice](#the-freeze-is-a-choice).
   - From D, a valid ECC signature is a script error anywhere: plain P2PK, the ECC path of a hybrid address, any script. An invalid or empty signature behaves as today.
   - From D, the Groth16 tag is a script error.
   - Moving D earlier is an ordinary fork with notice.
 - **1.5 STARK verification over a conventional hash** (SHA-256, BLAKE3 or blake2b) with proven-bound parameters. This is a prerequisite for stage 2 and for ZK apps that leave Groth16.
 - **1.6 Defaults.** Wallets, exchanges and pools default to hybrid addresses. Relay policy discourages new plain P2PK outputs in the last year before D. This is best effort, not consensus, because covenants hard-code P2PK payouts.
+
+### The freeze is a choice
+
+Whether to freeze, and how, is the main policy decision in this document. The Kaspa discussion has not settled it. This document picks a fixed date. The options:
+
+| Option | What it gives up |
+| --- | --- |
+| No freeze. Migration is opt-in only. | Coins that do not move go to whoever has a quantum computer first. |
+| An emergency fork once theft is visible. | It stops only later thefts. A rollback to before the theft is not practical in Kaspa: finality is 12 h and pruning is 30 h. The [Ethereum proposal](https://ethresear.ch/t/how-to-hard-fork-to-save-most-users-funds-in-a-quantum-emergency/18901) of this kind assumes a rollback. |
+| A freeze triggered by a canary, with no date. | It never fires if the attacker avoids the canary. The attacker chooses the time. |
+| A fixed date (this document). | Holders who did not move and cannot use the lift are frozen for certain. Pressure to unfreeze and a chain split are possible. |
+
+This document uses a canary only to move the freeze earlier (2.5).
+
+What changes with the choice:
+
+- With no freeze at all, the hybrid address (1.1) protects nothing, because its ECC path stays valid. Users then need PQ-only addresses and pay the PQ signature size on every spend. The lift (stage 2) has nothing to recover.
+- These parts do not depend on the choice: node hardening (0.1), the vault standard (0.2), native hash-based signatures (1.2), the hash-only commitment (1.3), and STARK verification over a conventional hash (1.5).
 
 ### Stage 2 — fork 2, "lift", whenever it is ready
 
@@ -136,6 +154,7 @@ So a message that combines a deadline with a request for a seed is always a scam
 
 ## Open questions
 
+- Should there be a freeze, and of which kind? See [The freeze is a choice](#the-freeze-is-a-choice).
 - What should D be? BIP-361 spans about five years from activation to freeze.
 - Can a seed-knowledge proof with conservative parameters fit in one transaction?
 - Is "frozen, never burned" stable for a fair-launch coin?
