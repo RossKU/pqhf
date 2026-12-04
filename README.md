@@ -8,13 +8,13 @@ This document pulls together ideas from the Kaspa R&D discussion and from prior 
 
 ## Why this exists
 
-The Kaspa discussion already holds most of the pieces: a phased proposal, hashed-key addresses, script-level vaults, native hash-based signatures, STARK opcodes, and ideas for the UTXO commitment. They are spread over chat threads, pull requests and posts. This document gathers them into one picture. It also works out parts that the discussion has named but not yet developed, so that they can be discussed as well:
+The Kaspa discussion already holds most of the pieces: a phased proposal, hashed-key addresses, script-level vaults, native hash-based signatures, STARK opcodes, and ideas for the UTXO commitment. They are spread over chat threads, pull requests and posts. This document gathers them into one picture. It also sketches parts where the author could not see how far the discussion has gone, so that they can be discussed as well:
 
 1. **Coins that never move.** A standard Kaspa address contains the public key itself, so supply held at such addresses is exposed at rest. gaurav's phased outline in the R&D chat (June 2025) names their recovery as a third phase, using Shai Wyborski's proposals or an attestation made before Q-day. His written proposals cover the first phase only. What a freeze and a recovery would look like in Kaspa has not been worked out. How much supply is exposed has not been measured here (item 0.3).
 2. **The UTXO commitment.** MuHash's security proof needs discrete log hardness, and nodes that sync from a pruning point trust it. Shai Wyborski raised this, and the discussion has ideas for a replacement. Less visible is how a forged set would reach a node: the import path (item 0.1).
 3. **Groth16 verification.** Pairing-based proofs become forgeable. Post-quantum STARK opcodes are on Michael Sutton's list of next steps. Less visible is what happens to funds that Groth16 secures.
 
-For these parts it offers one option and lists the alternatives.
+For these parts the document is the author's own thinking about how they might look.
 
 ## Facts the plan depends on
 
