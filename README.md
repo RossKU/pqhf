@@ -155,7 +155,7 @@ Limits of the second point:
 - **Address derivation servers.** A watch-only server that derives hybrid addresses can swap the PQ half. The checks in 1.1 notice it at the signer's next spend from that address, not before.
 - **Seed phishing.** The challenge in 2.3 gives scams a template with a real deadline.
 - **MuHash** rests on an unproven knapsack assumption between 0.1 and 1.3, and inside each lag window if 1.3 uses a lag.
-- **Throughput.** With native verification, about 30 spends per block at the smallest FIPS 205 signature (7,856 bytes): 300 per second at 10 blocks per second. In script today the measured figures are 2 per block for that parameter set and 26 per block for KOC. A lift takes a full block.
+- **Throughput.** With native verification, about 30 spends per block at the smallest FIPS 205 signature (7,856 bytes): 300 per second at 10 blocks per second. Michael Sutton reports early benchmarks of about 100 signatures per block, about 1,000 per second, with native hash-based primitives. In script today the measured figures are 2 per block for that parameter set and 26 per block for KOC. A lift takes a full block.
 - **Hardware wallets** must support PQ key generation for hybrid addresses. Devices that cannot be updated must be emptied before D.
 
 ## Analysis notes
