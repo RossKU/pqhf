@@ -4,7 +4,6 @@ This document pulls together ideas from the Kaspa R&D discussion and from prior 
 
 **Status: draft for discussion. Not a KIP.**
 
-- It has not been reviewed by a cryptographer. The figures in "Analysis notes" are the author's estimates.
 - Code facts were read from a rusty-kaspa tree with post-Toccata parameters. The function that appends imported pruning-point UTXOs was also checked against upstream `master`. Line numbers are omitted on purpose.
 
 ## Why this exists
@@ -160,7 +159,7 @@ The author believes the plan takes the following points into account.
 
 ## Analysis notes
 
-These are the author's estimates. A cryptographer has not checked them.
+These are the author's estimates.
 
 ### A. MuHash once discrete log is easy
 
