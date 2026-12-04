@@ -4,7 +4,7 @@ This document pulls together ideas from the Kaspa R&D discussion and from prior 
 
 **Status: draft for discussion. Not a KIP.**
 
-- Code facts were read from a rusty-kaspa tree with post-Toccata parameters. The function that appends imported pruning-point UTXOs was also checked against upstream `master`. Locations are given by file or function name.
+- Code facts were read from a rusty-kaspa tree with post-Toccata parameters. The pruning-point UTXO import path and the sanity-check setting were also checked against upstream `master`. Locations are given by file or function name.
 
 ## Why this exists
 
@@ -29,7 +29,7 @@ For these parts the document is the author's own thinking about how they might l
 | A script public key with an unknown version is accepted without execution. | `crypto/txscript/src/lib.rs` |
 | A signature script may only push data, and exactly one item must remain on the stack when the scripts finish. | `crypto/txscript/src/lib.rs` |
 | The transaction id excludes signature scripts and the compute budget. The mempool rejects a second transaction with an id it already holds. | `consensus/core/src/hashing/tx.rs`, `mining/src/mempool` |
-| The pruning-point UTXO import writes each chunk with a plain overwrite and adds every received entry to the MuHash accumulator. The only check on the set as a whole is the final hash against the header. Nothing rejects duplicates or checks order. | `append_imported_pruning_point_utxos`, `sync_pruning_point_utxoset` |
+| The pruning-point UTXO import writes each chunk with a plain overwrite and adds every received entry to the MuHash accumulator. At import, the only check on the set as a whole is the final hash against the header, and nothing rejects duplicates or checks order. Later, kaspad rehashes the stored set each time the pruning point moves and exits on a mismatch. That sanity check is currently always on. | `append_imported_pruning_point_utxos`, `sync_pruning_point_utxoset`, `assert_utxo_commitment`, `kaspad/src/args.rs` |
 | Honest peers send that set in database key order. | `consensus/src/model/stores/utxo_set.rs` |
 | Wallet derivation is not uniform: BIP32 `m/44'/111111'/a'/c/i`, a legacy scheme under `m/44'/972`, xprv and raw-key imports without a seed, P2SH multisig. | `wallet/keys`, `wallet/core` |
 
@@ -44,7 +44,7 @@ Terms used below:
 
 ### Stage 0 — now, no fork
 
-- **0.1 Node hardening.** When importing the pruning-point UTXO set, require strictly increasing byte order of the stored database keys. Honest peers already send in that order, so this makes it a peer-to-peer rule without touching consensus. The comparison must use the key bytes as stored, not numeric (transaction id, index) order, or honest peers are rejected. It removes the duplicate-based forgery estimated in note A.
+- **0.1 Node hardening.** When importing the pruning-point UTXO set, reject any entry whose outpoint is not strictly greater than the previous one, across the whole stream and not only inside a chunk. Outpoints are ordered by the 32 transaction-id bytes and then the index as four little-endian bytes. This is the order of the stored database keys, in which honest peers already send, so it is a peer-to-peer rule that needs no fork. Comparing the index as a number differs from index 256 on and would reject honest peers. Each received entry then counts once, which removes the duplicate-based forgery estimated in note A at import time. Today kaspad notices such a set only afterwards, when it rehashes the stored set at the next pruning-point move and exits on a mismatch. An order-free variant compares the number of entries received with the number of keys stored.
 - **0.2 An opt-in PQ vault convention.** Hash-based signatures verified in script, with wallet reference implementations and a KCC, as Michael Sutton's outline suggests. Two prototypes already show that no fork is needed. kaspa-ots-chain describes itself as experimental and still needing independent audit, and kaspa-pqv as working on testnet-10, not audited and not for mainnet funds.
   - Michael Sutton's [kaspa-ots-chain](https://github.com/michaelsutton/kaspa-ots-chain) (KOC) is a one-time-signature vault. Its measurements, made offline in the rusty-kaspa VM: a 2,080-byte signature, 9,530 bytes per payment, 26 payments per block.
   - Aglovale's [kaspa-pqv](https://github.com/aglov413/kaspa-pqv) implements many-time schemes and has spent on testnet-10. SLH-DSA-128s (FIPS 205) takes 97,473 bytes per spend, 2 per block. SLH-DSA-128-24, a 2^24-signature set from the SP 800-230 draft, takes 25,926 bytes, 9 per block, and about 23 s to sign in his measurements, on a six-core desktop CPU without SHA extensions, which he gives as an upper bound. Most of that signing work builds a tree that is the same for every signature, so a wallet that keeps the whole tree (about 130 MB) repeats only about a fifth of the work each time. In the author's own test of the same parameters on an eight-core phone with SHA-2 instructions, not checked against official test vectors, the first signature took 11.3 s and later ones 2.3 s.
@@ -185,8 +185,8 @@ These are the author's estimates.
 
 - A 3072-bit discrete log costs roughly a hundred to a thousand times more gates than breaking secp256k1. This is a scaling estimate, not a published figure. Signatures fall first. Michael Sutton's outline describes MuHash as something to keep looking at, but less related to the current calls for migration.
 - With the current import path, an attacker serving a syncing node can add fake entries with integer multiplicities. Duplicates are hashed but stored once. The relation `sum c_i * dlog(h_i) = 0 mod (p-1)` with small non-negative `c_i` is found by lattice reduction: about 300–460 discrete logs and roughly 10^6–10^8 duplicate entries. It uses only fake entries, so it is computed once and works against every pruning point.
-- If duplicates are rejected, coefficients are restricted to {-1, 0, 1}. The best known attack is then a generalized-birthday search of about 2^111 in time and memory.
-- A forged set misleads newly syncing nodes. It does not by itself move coins on the honest network.
+- If duplicates are rejected, coefficients are restricted to {-1, 0, 1}. The best known attack is then a generalized-birthday search of about 2^111 in time and memory, with a discrete log for every list element.
+- A forged set misleads the node that imported it and whoever trusts that node. It does not move coins on the honest network, and the node cannot pass the set on, because it serves each key once and the hash then fails. kaspad detects such a set when the pruning point next moves, which happens roughly every 12 h: it rehashes the stored set and exits on a mismatch. That sanity check is currently always on, and a code comment plans to make it optional.
 
 ### B. Lift soundness
 
