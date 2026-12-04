@@ -52,7 +52,8 @@ For these parts it offers one option and lists the alternatives.
 
 Nothing is disabled at activation.
 
-- **1.1 Hybrid address.** A hash commitment to both an ECC key and a hash-based PQ key.
+- **1.1 Hybrid address.** A hash commitment to both an ECC key and a hash-based PQ key. It follows the shape of gaurav's second phase, an address type in the style of BIP-360 that lets the owner choose the signature scheme. Here the address holds two schemes, Schnorr and a hash-based one, and either can open it. Which hash-based scheme sits in the PQ entry is left open (1.2).
+  - Why this shape: a hashed-key address is as light, but its coins have to be moved once ECC becomes unsafe, and that move reveals the key. A PQ-only vault needs no second move, but pays the PQ size from the first spend. This shape keeps the light spend of the first and the single move of the second.
   - Until the freeze it is spent with the ECC signature at today's cost. The PQ path is valid from activation. After the freeze only the PQ path is accepted.
   - One migration, cheap. A hybrid address is never lifted (stage 2), so the owner must keep the PQ key.
   - The ECC key stays hidden until the first ECC-path spend, as with any hashed-key address. Hybrid ECC keys use their own derivation purpose, following the kccs drafts #37 and #38, so that the extended public key of a P2PK wallet does not reveal them.
@@ -90,7 +91,7 @@ BIP-361 is a fixed-date design with one more step: a consensus ban on sends to l
 
 What changes with the choice:
 
-- With no freeze, a hybrid address (1.1) protects like any hashed-key address: until its ECC key is first revealed. A spend through the ECC path is exposed while it waits for confirmation, which is short at 10 blocks per second except when the mempool is congested. Funds received again at a revealed address are exposed.
+- With no freeze, a hybrid address (1.1) protects like any hashed-key address: until its ECC key is first revealed. Its owner can still leave through the PQ path without ever revealing that key. A spend through the ECC path is exposed while it waits for confirmation, which is short at 10 blocks per second except when the mempool is congested. Funds received again at a revealed address are exposed.
 - The lift (stage 2) is needed by every option that freezes and recovers. Without a freeze it has nothing to recover.
 - These do not depend on the choice: node hardening (0.1), the vault standard (0.2), the census in 0.3, the zkVM guest deadline in 0.4, native hash-based signatures (1.2), the hash-only commitment (1.3), and STARK verification for ZK apps (1.5).
 - These depend on it: the notice in 0.3, the position plans in 0.4, 1.4, 1.6, and all of stage 2.
