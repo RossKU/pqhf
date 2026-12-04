@@ -4,8 +4,7 @@ This document pulls together ideas from the Kaspa R&D discussion and from prior 
 
 **Status: draft for discussion. Not a KIP.**
 
-- The plan went through four rounds of automated (LLM) adversarial review, about 95 findings in total. The changes made after the fourth round have not been re-reviewed. They are: the lift as its own transaction type, the removal of the quantum canary from the plan, hybrid addresses made non-liftable, the conditions attached to the two ideas taken from KOC, and the rewritten text on the freeze options and on LtHash.
-- No human cryptographer has reviewed it. The figures in "Analysis notes" were recomputed only by those automated reviews.
+- It has not been reviewed by a cryptographer. The figures in "Analysis notes" are the author's estimates.
 - Code facts were read from a rusty-kaspa tree with post-Toccata parameters. The function that appends imported pruning-point UTXOs was also checked against upstream `master`. Line numbers are omitted on purpose.
 
 ## Why this exists
@@ -125,21 +124,22 @@ Limits of the second point:
 - Lifts do not exist before fork 2, and they stop if the honeypot is spent (2.4).
 - One action is time-limited and needs a seed: a challenge against a forged lift of your coins (2.3). It matters only if the verifier is broken. Scams will imitate it.
 
-## Holes found in review and how each was handled
+## Points the plan takes into account
 
-| Hole | Resolution |
+The author believes the plan takes the following points into account.
+
+| Point | How the plan answers it |
 | --- | --- |
-| A freeze could fire before any recovery exists. Conversely, a freeze that waits for recovery may never come. | D is fixed and does not wait for the lift. The cost is accepted: funds can sit frozen until fork 2 ships. |
-| A canary inside the plan is a trigger the attacker controls, and it contradicts a fixed date. | Removed from the plan. It remains an option in "The freeze is a choice". |
-| Readiness gates become a veto. Thresholds that pull the date earlier are attacker-controlled. | D is a constant. |
-| Key rotation certificates signed with ECC before the freeze can be registered by a stealth quantum attacker for other people's keys. | Dropped. |
-| Commit–wait–reveal for hidden scripts lets anyone who knows a script preimage bypass the lift. | Dropped. |
+| A freeze that waits for a recovery mechanism may never come. | D is fixed and does not wait for the lift. The cost is that funds can sit frozen until fork 2 ships. |
+| A trigger that can pull the freeze earlier, such as a canary or a threshold, is controlled by the attacker. A readiness gate is a veto. | D is a constant. A canary appears only as an option in "The freeze is a choice". |
+| ECC-signed key rotation certificates could be registered by a stealth quantum attacker for other people's keys. | The plan has none. |
+| Commit–wait–reveal for hidden scripts would let anyone who knows a script preimage bypass the lift. | The plan has none. |
 | Making every non-empty signature an error after the freeze would change scripts that pass a well-formed invalid signature on purpose. | Only a valid ECC signature is an error. Everything else behaves as today. |
 | ECC signatures over data (oracle attestations) would stay valid after D, or stop with no replacement. | 1.4 covers them, and 1.2 adds a PQ check over data. |
-| A valid ECC signature is an error after D, but a lift needs ECC signatures. A proof pushed into a signature script also fails the stack rule. | The lift is its own transaction type with a witness field, and the only exception to 1.4. |
-| A lift on custom scripts or covenants turns a freeze into a transfer to the counterparty. | The lift covers standard single-key outputs only. |
+| A lift needs valid ECC signatures after D, and a proof cannot ride in a signature script. | The lift is its own transaction type with a witness field, and the only exception to 1.4. |
+| A lift on custom scripts or covenants would turn a freeze into a transfer to the counterparty. | The lift covers standard single-key outputs only. |
 | A liftable hybrid address would expose users who migrated correctly to a verifier bug. | Hybrid addresses are not liftable. |
-| "A second lift freezes the first" hits honest users and enables extortion with a leaked seed. | A seed-derived tag. Only an explicit challenge with a different tag freezes. |
+| A rule where a second lift freezes the first would hit honest users and enable extortion with a leaked seed. | A seed-derived tag. Only an explicit challenge with a different tag freezes. |
 | Whoever derives hybrid addresses can swap the PQ half, and nothing notices before the freeze. | The signer checks its own PQ leaf on every input it signs. The salt comes from the account secret. Keys are exported together with a fingerprint. Custodians run test spends. |
 | A second signature under a one-time key lowers the forging cost sharply (note C). | The vault standard covers this case, and many-time schemes become the default once they are cheap (0.2). |
 | A signed intent that names no changing state can be replayed by the payee. | The standard requires a state change on every spend and a network id (0.2). |
@@ -160,7 +160,7 @@ Limits of the second point:
 
 ## Analysis notes
 
-No human has reviewed these notes. The fourth automated review recomputed the figures in notes A and C and found them consistent.
+These are the author's estimates. A cryptographer has not checked them.
 
 ### A. MuHash once discrete log is easy
 
