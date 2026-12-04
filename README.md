@@ -4,7 +4,7 @@ This document pulls together ideas from the Kaspa R&D discussion and from prior 
 
 **Status: draft for discussion. Not a KIP.**
 
-- Code facts were read from a rusty-kaspa tree with post-Toccata parameters. The pruning-point UTXO import path and the sanity-check setting were also checked against upstream `master`. Locations are given by file or function name.
+- Code facts were read from a rusty-kaspa tree with post-Toccata parameters, and the rows of the facts table were compared with upstream `master` as of 29 November 2026 (commit `68cf8a5`). Locations are given by file or function name.
 
 ## Why this exists
 
