@@ -44,9 +44,9 @@ For these parts the document is the author's own thinking about how they might l
   - The two kinds trade off differently, and a convention could cover both. In script a one-time vault is roughly three to ten times smaller. A one-time key signs one message only (note C). The covenant enforces the on-chain sequence of keys; what it cannot see is a second signature made off-chain, which is gaurav's argument for stateless schemes. Many-time stateless schemes avoid that case, at about three times the bytes at FIPS 205 sizes even with native verification (1.2).
   - KOC introduces two ideas that this outline builds on.
     - *The signature covers a payment intent tied to the vault's covenant id and current guard, not to an outpoint.* The same signature stays usable when the outpoint changes, so the owner does not sign again. In KOC the guard rotates with every payment, which is what prevents replay, and its documentation notes that a used guard is never installed again. A many-time key would need a counter for the same effect.
-    - *A stable deposit address.* Ordinary wallets pay an address that does not change when the vault's key rotates, and a later sweep moves the funds into the vault. In KOC the sweep's fee comes from an ordinary ECC-signed input. If a freeze were adopted, that fee would have to come from a PQ-authorized input or from a capped part of the deposit. KOC's documentation also notes that an address serves one vault for its lifetime, and that a payment sent to the vault's own address cannot be spent.
+    - *A stable deposit address.* Ordinary wallets pay an address that does not change when the vault's key rotates, and a later sweep moves the funds into the vault. In KOC the sweep's fee comes from an ordinary ECC-signed input. Under the freeze in 1.4 that input would come from a hashed-key address, as with the fee management funds in Michael Sutton's outline. Under the wider freeze it would have to come from a PQ-authorized input or from a capped part of the deposit. KOC's documentation also notes that an address serves one vault for its lifetime, and that a payment sent to the vault's own address cannot be spent.
 - **0.3 Census and policy.** Measure supply by exposure class and dormancy. List which wallets derive keys from a seed and which do not. Publish the policy below as a KIP so the notice period starts.
-- **0.4 Applications.** Covenant apps and token standards accept covenant-id or PQ owners, and publish what happens to each position when ECC signatures stop. Covenants that rely on ECC-signed oracle data plan their move to PQ attestations (1.2). Rollups and bridges whose zkVM guests verify ECC or Groth16 internally set their own upgrade deadline, because L1 cannot see inside a guest.
+- **0.4 Applications.** Covenant apps and token standards accept covenant-id or PQ owners, and publish what happens to each position once ECC signatures can be forged. Covenants that rely on ECC-signed oracle data plan their move to PQ attestations (1.2). Rollups and bridges whose zkVM guests verify ECC or Groth16 internally set their own upgrade deadline, because L1 cannot see inside a guest.
 
 ### Stage 1 — fork 1, "PQ-ready with a backstop"
 
@@ -54,20 +54,22 @@ Nothing is disabled at activation.
 
 - **1.1 Hybrid address.** A hash commitment to both an ECC key and a hash-based PQ key. It follows the shape of gaurav's second phase, an address type in the style of BIP-360 that lets the owner choose the signature scheme. Here the address holds two schemes, Schnorr and a hash-based one, and either can open it. Which hash-based scheme sits in the PQ entry is left open (1.2).
   - Why this shape: a hashed-key address is as light, but its coins have to be moved once ECC becomes unsafe, and that move reveals the key. A PQ-only vault needs no second move, but pays the PQ size from the first spend. This shape keeps the light spend of the first and the single move of the second.
-  - Until the freeze it is spent with the ECC signature at today's cost. The PQ path is valid from activation. After the freeze only the PQ path is accepted.
+  - It is spent with the ECC signature at today's cost for as long as the owner trusts ECC. The PQ path is valid from activation. The freeze in 1.4 does not touch a hybrid address. Under the wider freeze, only the PQ path would remain.
   - One migration, cheap. A hybrid address is never lifted (stage 2), so the owner must keep the PQ key.
   - The ECC key stays hidden until the first ECC-path spend, as with any hashed-key address. Hybrid ECC keys use their own derivation purpose, following the kccs drafts #37 and #38, so that the extended public key of a P2PK wallet does not reveal them.
   - The PQ key may be shared per account, so one PQ signature can authorize all inputs of that key. This is allowed only under `SIGHASH_ALL` and only for stateless schemes. The signature commits to each covered input's outpoint, amount and script.
   - The PQ key and a salt key are derived from the wallet seed by a fixed path, so a restore from the mnemonic rebuilds every address. The per-address salt in the PQ leaf comes from the salt key. It keeps addresses unlinkable until the first PQ-path spend reveals the shared key.
-  - Against a swapped PQ key or salt: the signer checks every input it signs and every output it pays to itself against its own PQ leaf, ECC path included. Funded addresses that have never been spent are audited offline before D. A watch-only export carries the xpub, the PQ key and the salt key, with a fingerprint shown on the device. Custodians run periodic test spends through the PQ path.
+  - Against a swapped PQ key or salt: the signer checks every input it signs and every output it pays to itself against its own PQ leaf, ECC path included. Funded addresses that have never been spent are audited offline at intervals. A watch-only export carries the xpub, the PQ key and the salt key, with a fingerprint shown on the device. Custodians run periodic test spends through the PQ path.
   - Wallets must not show the new address type before activation, because unknown script versions are spendable by anyone.
 - **1.2 Native hash-based signature verification** with standard parameter sets, including FIPS 205, so that custodians' HSMs can sign. It includes a check of a signature over data, so that oracles can migrate. Data is hashed under its own tag, so that a transaction digest can never be presented as data.
 - **1.3 Hash-only commitment to the pruning-point UTXO set** in a new header field. A node does not serve an imported set to others until it has checked that root. MuHash stays for per-block checks.
   - The simplest form computes a flat hash once per pruning point and checks it in chain-block validation with a fixed lag. A node that syncs inside the lag keeps the set provisional.
   - Two ways to avoid the lag, neither built: compute the root from a snapshot during the roughly 30 h before a block becomes the pruning point; or keep an incremental Merkle tree per block (rusty-kaspa already has a sparse Merkle tree crate).
   - The R&D discussion suggests another route, a header that requires both MuHash and LtHash: note D compares the two.
-- **1.4 A fixed freeze date D, hard-coded in fork 1.** It does not wait for stage 2. A fixed date is one of several options: see [The freeze is a choice](#the-freeze-is-a-choice).
-  - From D, a valid ECC signature is a script error in any script, for transaction signatures and for signatures over data. An empty or invalid signature behaves as today. The one exception is a lifted input of the lift transaction that fork 2 defines (2.2).
+- **1.4 A fixed freeze date D for outputs that show their key, hard-coded in fork 1.** It does not wait for stage 2. This is one of several options: see [The freeze is a choice](#the-freeze-is-a-choice).
+  - From D, a valid ECC signature is a script error when the output's own script checks it. That is the case for P2PK outputs (address versions 0 and 1), where the key is visible at rest. An empty or invalid signature behaves as today. The one exception is a lifted input of the lift transaction that fork 2 defines (2.2).
+  - ECC signatures checked by a script that the output commits to only by hash stay valid, for transactions and for data: P2SH scripts, which include hashed-key addresses, and the ECC entry of a hybrid address. This leaves in place the Schnorr path behind hashed keys that Michael Sutton's outline keeps for small holdings and fee funds.
+  - A wider freeze, which ends every ECC signature, is described as a branch in the same section.
   - From D, the Groth16 tag is a script error.
   - D is the latest date. Moving it earlier is an ordinary fork with notice, and changes one constant.
 - **1.5 STARK verification over a conventional hash** (SHA-256, BLAKE3 or blake2b) with proven-bound parameters. This is a prerequisite for stage 2 and for ZK apps that leave Groth16.
@@ -75,7 +77,7 @@ Nothing is disabled at activation.
 
 ### The freeze is a choice
 
-Whether to freeze, and how, is the main policy decision in this document. The Kaspa discussion has not taken up a freeze. The measures described there are voluntary, and Michael Sutton's outline keeps Schnorr behind hashed keys for small holdings and fee funds, which 1.4 would end. This document works out a fixed date with later recovery as one option. The options:
+Whether to freeze, and how, is the main policy decision in this document. The Kaspa discussion has not taken up a freeze. The measures described there are voluntary, and Michael Sutton's outline keeps Schnorr behind hashed keys for small holdings and fee funds. The option worked out here is a fixed date that freezes only outputs that show their key, with later recovery. It leaves that Schnorr path in place. A standard Kaspa address contains the key itself, so this still covers the coins at standard addresses that never move. A wider freeze, which ends every ECC signature, is a branch. The options:
 
 | Option | What it keeps | What it gives up |
 | --- | --- | --- |
@@ -85,13 +87,16 @@ Whether to freeze, and how, is the main policy decision in this document. The Ka
 | An emergency fork once theft is visible. | No action until there is evidence. | It stops only later thefts. Automatic reorgs stop at 12 h and pruned nodes drop data after about 30 h, so a rollback would need a coordinated fork inside that window. The [Ethereum proposal](https://ethresear.ch/t/how-to-hard-fork-to-save-most-users-funds-in-a-quantum-emergency/18901) of this kind assumes a rollback. |
 | A freeze triggered by a quantum canary, with no date. | The freeze happens only once a quantum computer has been shown. | A sole attacker can decline to claim the canary. The published design answers with a bounty on a puzzle weaker than a real key and with competition between quantum-capable parties: an incentive argument, not a guarantee. Whoever claims it chooses the time. |
 | Burn at a fixed date, with no recovery. | Simple. No lift verifier. | Every coin that did not move is destroyed. |
-| A fixed date with later recovery (this document). | A known date. Seed-derived coins that did not move become recoverable if fork 2 ships. | Holders who did not move and cannot use the lift are frozen for certain, whether or not a quantum computer ever appears. Everyone who did not move is frozen until fork 2 ships. The lift verifier becomes a single barrier. Pressure to unfreeze and a chain split are possible. Theft before D is not stopped. |
+| A fixed date for outputs that show their key, with later recovery (this document, 1.4). | A known date. Seed-derived coins that did not move become recoverable if fork 2 ships. ECC behind a hashed key keeps working, so spends stay light and nothing changes for owners who moved. | Holders who did not move and cannot use the lift are frozen for certain, whether or not a quantum computer ever appears. Everyone who did not move is frozen until fork 2 ships. The lift verifier becomes a single barrier. Pressure to unfreeze and a chain split are possible. Theft before D is not stopped. Three exposures remain after D: an ECC spend from a hashed key while it waits for confirmation, funds at a hashed address whose key an earlier spend revealed, and ECC-signed oracle data. |
+| A fixed date for every ECC signature, with later recovery (the wider branch). | It also closes those three exposures. | Everything in the row above. In addition the light ECC path ends for everyone, so every spend pays the PQ size whether or not a quantum computer exists, and owners of hashed-key addresses must move again before that date. |
 
-BIP-361 is a fixed-date design with one more step: a consensus ban on sends to legacy addresses about three years after its activation, then a restriction of legacy spends two years later, coupled to a rescue protocol. This document uses relay policy for the first step (1.6). A freeze can also be limited to a class or an age of outputs.
+BIP-361 is a fixed-date design with one more step: a consensus ban on sends to legacy addresses about three years after its activation, then a restriction of legacy spends two years later, coupled to a rescue protocol. This document uses relay policy for the first step (1.6). The freeze in 1.4 is limited to one class of outputs. A freeze can also be limited by the age of outputs.
+
+The wider branch in detail: from its date, a valid ECC signature is a script error in every script, for transaction signatures and for signatures over data, again except on a lifted input. It can share the date D or be a later step with a date of its own. A hybrid address then keeps only its PQ path, and the lift scope (2.1) would also have to take P2SH-wrapped single keys.
 
 What changes with the choice:
 
-- With no freeze, a hybrid address (1.1) protects like any hashed-key address: until its ECC key is first revealed. Its owner can still leave through the PQ path without ever revealing that key. A spend through the ECC path is exposed while it waits for confirmation, which is short at 10 blocks per second except when the mempool is congested. Funds received again at a revealed address are exposed.
+- With no freeze, or with the freeze in 1.4, a hybrid address (1.1) protects like any hashed-key address: until its ECC key is first revealed. Its owner can still leave through the PQ path without ever revealing that key. A spend through the ECC path is exposed while it waits for confirmation. That is short at 10 blocks per second, except when the mempool is congested or when the node that first receives the transaction holds it back. Funds received again at a revealed address are exposed. Under the wider freeze none of this applies, because only the PQ path remains.
 - The lift (stage 2) is needed by every option that freezes and recovers. Without a freeze it has nothing to recover.
 - These do not depend on the choice: node hardening (0.1), the vault standard (0.2), the census in 0.3, the zkVM guest deadline in 0.4, native hash-based signatures (1.2), the hash-only commitment (1.3), and STARK verification for ZK apps (1.5).
 - These depend on it: the notice in 0.3, the position plans in 0.4, 1.4, 1.6, and all of stage 2.
@@ -101,7 +106,7 @@ What changes with the choice:
 
 A lift recovers frozen funds by proving knowledge of the wallet seed. The idea is signature lifting (Sattath and Wyborski). The Ethereum quantum-emergency proposal describes the same recovery with a STARK proof, and BIP-361 sketches a proof of a parent extended private key. gaurav's chat outline names this recovery as its third phase.
 
-- **2.1 Scope.** Standard single-key outputs only: P2PK, a P2SH-wrapped single key, a single key with a timelock. No hybrid addresses, no covenant inputs, no custom scripts, no multisig. One seed per transaction. Every input of a lift transaction is such an output, with its key in the proof. A lift has no other inputs, so its fee comes out of the lifted value.
+- **2.1 Scope.** Frozen P2PK outputs only (address versions 0 and 1). No hybrid addresses, no covenant inputs, no custom scripts, no multisig. One seed per transaction. Every input of a lift transaction is such an output, with its key in the proof. A lift has no other inputs, so its fee comes out of the lifted value.
 - **2.2 Witness.** A lift is its own transaction type with a witness field for the proof. A proof pushed into a P2PK signature script would fail the one-item stack rule. The proof is a STARK proof of knowledge of a seed `S` such that the master HMAC of `S` followed by a whitelisted derivation template yields every key the transaction uses.
   - It is bound to the transaction id, the network id and the compute budget, and the witness has one canonical encoding.
   - The ordinary ECC signatures are still required on the lifted inputs, so that a verifier bug alone cannot lift coins without their key. This is the exception named in 1.4, and it applies to no other input.
@@ -114,7 +119,7 @@ A lift recovers frozen funds by proving knowledge of the wallet seed. The idea i
 
 ### Stage 3 — what is left
 
-Funds that were neither moved before D nor liftable stay frozen: hybrid addresses whose PQ key was lost, card-generated keys, raw or xprv imports, threshold-ECDSA custody, multisig, covenant positions, lost keys. They are not burned and not salvageable, and there is no identity-based unfreeze.
+P2PK funds that were neither moved before D nor liftable stay frozen: card-generated keys, raw or xprv imports, threshold-ECDSA custody, and keys whose seed is lost. They are not burned and not salvageable, and there is no identity-based unfreeze. The freeze in 1.4 does not reach P2SH multisig, covenant positions or hybrid addresses. The wider freeze would reach them, and they are not liftable.
 
 ## What users can rely on
 
@@ -134,15 +139,17 @@ The author believes the plan takes the following points into account.
 | --- | --- |
 | A freeze that waits for a recovery mechanism may never come. | D is fixed and does not wait for the lift. The cost is that funds can sit frozen until fork 2 ships. |
 | A trigger that can pull the freeze earlier, such as a canary or a threshold, is controlled by the attacker. A readiness gate is a veto. | D is a constant. A canary appears only as an option in "The freeze is a choice". |
+| Ending every ECC signature would remove the light Schnorr path that the discussion keeps for small holdings and fees, and every spend would pay the PQ size whether or not a quantum computer exists. | The freeze in 1.4 covers only outputs that show their key. The wider freeze is kept as a branch. |
+| An ECC spend from a hashed key shows the key while it waits, and a node that receives it first can hold it back. | A hybrid address has a PQ path for this case (1.1). For hashed-key addresses it is listed under residual risks. |
 | ECC-signed key rotation certificates could be registered by a stealth quantum attacker for other people's keys. | The plan has none. |
 | Commit–wait–reveal for hidden scripts would let anyone who knows a script preimage bypass the lift. | The plan has none. |
-| Making every non-empty signature an error after the freeze would change scripts that pass a well-formed invalid signature on purpose. | Only a valid ECC signature is an error. Everything else behaves as today. |
-| ECC signatures over data (oracle attestations) would stay valid after D, or stop with no replacement. | 1.4 covers them, and 1.2 adds a PQ check over data. |
+| Making every non-empty signature an error after the freeze would change scripts that pass a well-formed invalid signature on purpose. | Only a valid ECC signature checked by a frozen output's own script is an error. Everything else behaves as today. |
+| ECC signatures over data (oracle attestations) become forgeable, and stopping them needs a replacement first. | 1.2 adds a PQ check over data, and 0.4 asks applications to plan the move. The freeze in 1.4 leaves ECC data checks valid. The wider freeze would end them. |
 | A lift needs valid ECC signatures after D, and a proof cannot ride in a signature script. | The lift is its own transaction type with a witness field. Its lifted inputs are the only exception to 1.4, and it has no other inputs. |
 | A lift on custom scripts or covenants would turn a freeze into a transfer to the counterparty. | The lift covers standard single-key outputs only. |
 | A liftable hybrid address would expose users who migrated correctly to a verifier bug. | Hybrid addresses are not liftable. |
 | A rule where a second lift freezes the first would hit honest users and enable extortion with a leaked seed. | A seed-derived tag. Only an explicit challenge with a different tag freezes. |
-| Whoever derives hybrid addresses can swap the PQ half, and nothing notices before the freeze. | The signer checks its own PQ leaf on every input it signs and every output it pays to itself. Funded addresses that were never spent are audited before D. The PQ key and the salt key come from the seed and are exported together with a fingerprint. Custodians run test spends. |
+| Whoever derives hybrid addresses can swap the PQ half, and nothing notices until the PQ path is needed. | The signer checks its own PQ leaf on every input it signs and every output it pays to itself. Funded addresses that were never spent are audited at intervals. The PQ key and the salt key come from the seed and are exported together with a fingerprint. Custodians run test spends. |
 | A second signature under a one-time key lowers the forging cost sharply (note C). | 0.2 lists it as a point for the vault convention. Many-time schemes avoid it at about three times the bytes. |
 | A signed intent that names no changing state can be replayed by the payee. | KOC's rotating guard prevents this. A many-time key would need a counter (0.2). |
 | A honeypot output that exists before activation could be spent with a plain signature. | Consensus creates it at activation, locked to a key with no seed. |
@@ -152,15 +159,16 @@ The author believes the plan takes the following points into account.
 
 ## Residual risks
 
-- **A stealth quantum attacker before D.** Exposed P2PK funds are stolen, as are hybrid funds whose ECC key was already revealed by reuse or a shared xpub. Covenants that trust ECC-signed oracle data or Groth16 proofs can be drained even if their owners migrated. Only early migration and non-reuse help.
+- **A stealth quantum attacker.** Before D, exposed P2PK funds are stolen. Before and after D, so are hashed-key and hybrid funds whose ECC key was already revealed, by an earlier spend from the same address or by a shared xpub. Covenants that trust ECC-signed oracle data, or Groth16 proofs before D, can be drained even if their owners migrated. Early migration, non-reuse and the PQ path help.
+- **ECC spends after D.** The freeze in 1.4 leaves ECC signatures behind hashed keys valid. Such a spend shows its key while it waits for confirmation, and a node that receives it first can hold it back to gain time. A hybrid owner can use the PQ path instead. An owner of a hashed-key address has no such path. The wider freeze would close this exposure.
 - **The lift verifier is a single barrier.** If it breaks, frozen funds can be taken when the owner is absent or the key has no seed, and lifts in progress can be frozen. With a verifier bug an attacker can also copy a published tag. A proof with conservative parameters may not fit the 250 kB limit.
 - **Non-liftable holders are frozen.** Pressure to unfreeze and a chain split are possible. A split also replays signed vault intents on both sides, because both sides share the same live vault state. For a one-time key, signing a different intent on each side is a second signature.
-- **Covenants.** Permissionless branches keep running after signature branches stop. Multi-party scripts with timeouts change who wins at D. Oracle-fed branches stop at D unless the oracle has moved to PQ attestations. ECC inside zkVM guests is invisible to L1.
+- **Covenants.** A covenant script that sits behind a script hash is not touched by the freeze in 1.4: its signature branches keep running, and ECC-signed oracle data stays accepted and becomes forgeable unless the oracle has moved to PQ attestations. Branches that verify Groth16 stop at D. A covenant that hard-codes a P2PK payout creates a frozen output after D. Under the wider freeze, signature and oracle-fed branches would stop while permissionless branches keep running, and multi-party scripts with timeouts would change who wins. ECC inside zkVM guests is invisible to L1.
 - **Address derivation servers.** A watch-only server that derives hybrid addresses can swap the PQ half. The checks in 1.1 notice it when the signer next spends from that address or audits it, not before.
 - **Seed phishing.** The challenge in 2.3 gives scams a template with a real deadline.
 - **MuHash** rests on an unproven knapsack assumption between 0.1 and 1.3, and inside each lag window if 1.3 uses a lag.
-- **Throughput.** With native verification, about 30 spends per block at the smallest FIPS 205 signature (7,856 bytes): 300 per second at 10 blocks per second. Michael Sutton reports early benchmarks of about 100 signatures per block, about 1,000 per second, with native hash-based primitives. That implies at most about 2.5 kB per spend, the size of a one-time signature. In script today the measured figures are 2 per block for that parameter set and 26 per block for KOC. A lift takes a full block and pays its fee from the lifted value, so small balances may not be worth lifting.
-- **Hardware wallets** must support PQ key generation for hybrid addresses. Devices that cannot be updated must be emptied before D.
+- **Throughput.** Under the freeze in 1.4, spends through ECC behind a hashed key keep today's size. For PQ spends with native verification, about 30 spends per block at the smallest FIPS 205 signature (7,856 bytes): 300 per second at 10 blocks per second. Michael Sutton reports early benchmarks of about 100 signatures per block, about 1,000 per second, with native hash-based primitives. That implies at most about 2.5 kB per spend, the size of a one-time signature. In script today the measured figures are 2 per block for that parameter set and 26 per block for KOC. A lift takes a full block and pays its fee from the lifted value, so small balances may not be worth lifting.
+- **Hardware wallets** must support PQ key generation for hybrid addresses. The signing times in 0.2 are for a phone, and such a device has neither the cores nor the storage for the kept tree. Devices that cannot be updated must move their funds off P2PK addresses before D.
 
 ## Analysis notes
 
@@ -200,6 +208,7 @@ These are the author's estimates.
 ## Open questions
 
 - Should there be a freeze, and of which kind? See [The freeze is a choice](#the-freeze-is-a-choice).
+- Should the freeze later widen to every ECC signature, and what would decide when?
 - What should D be? BIP-361 runs about five years from its activation to the restriction of legacy spends.
 - Can a seed-knowledge proof with conservative parameters fit in one transaction?
 - Is "frozen, never burned" stable for a fair-launch coin?
@@ -209,7 +218,8 @@ These are the author's estimates.
 - How large should the honeypot bounty be, and where does it come from?
 - Should a challenge also need the key's ECC signature, and should a successful challenge stop new lifts?
 - How long is the maturation delay? A challenger must first produce a full proof.
-- After D, what about outputs that relay policy cannot reject: P2SH scripts that hide an ECC key, and coinbase payouts to a P2PK address?
+- After D, what about new P2PK outputs that relay policy cannot reject, such as coinbase payouts and covenant payouts?
+- Can proofs from several owners be combined into one lift, so that each lift does not take a block?
 - If LtHash is used, with which parameters?
 
 ## Prior work
