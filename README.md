@@ -8,13 +8,13 @@ This document pulls together ideas from the Kaspa R&D discussion and from prior 
 
 ## Why this exists
 
-Opt-in post-quantum vaults protect the people who move into them. They do not address three things:
+The Kaspa discussion already holds most of the pieces: a phased proposal, hashed-key addresses, script-level vaults, native hash-based signatures, STARK opcodes, and ideas for the UTXO commitment. They are spread over chat threads, pull requests and posts. This document gathers them into one picture. It also fills in parts that are harder to see in the discussion, so that they can be discussed as well:
 
 1. **Coins that never move.** A standard Kaspa address contains the public key itself, so supply held at such addresses is exposed at rest. How much that is has not been measured here (item 0.3).
 2. **The UTXO commitment.** MuHash's security proof needs discrete log hardness, and nodes that sync from a pruning point trust it.
 3. **Groth16 verification.** Pairing-based proofs become forgeable.
 
-This document proposes a path for all three.
+For these parts it offers one option and lists the alternatives.
 
 ## Facts the plan depends on
 
