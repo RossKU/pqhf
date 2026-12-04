@@ -10,9 +10,9 @@ This document pulls together ideas from the Kaspa R&D discussion and from prior 
 
 The Kaspa discussion already holds most of the pieces: a phased proposal, hashed-key addresses, script-level vaults, native hash-based signatures, STARK opcodes, and ideas for the UTXO commitment. They are spread over chat threads, pull requests and posts. This document gathers them into one picture. It also works out parts that the discussion has named but not yet developed, so that they can be discussed as well:
 
-1. **Coins that never move.** A standard Kaspa address contains the public key itself, so supply held at such addresses is exposed at rest. gaurav's proposal names their recovery as its third phase, with the method Shai Wyborski proposed. What a freeze and a recovery would look like in Kaspa has not been worked out. How much supply is exposed has not been measured here (item 0.3).
+1. **Coins that never move.** A standard Kaspa address contains the public key itself, so supply held at such addresses is exposed at rest. gaurav's phased outline in the R&D chat (June 2025) names their recovery as a third phase, using Shai Wyborski's proposals or an attestation made before Q-day. His written proposals cover the first phase only. What a freeze and a recovery would look like in Kaspa has not been worked out. How much supply is exposed has not been measured here (item 0.3).
 2. **The UTXO commitment.** MuHash's security proof needs discrete log hardness, and nodes that sync from a pruning point trust it. Shai Wyborski raised this, and the discussion has ideas for a replacement. Less visible is how a forged set would reach a node: the import path (item 0.1).
-3. **Groth16 verification.** Pairing-based proofs become forgeable. Work on post-quantum STARK opcodes is under way. Less visible is what happens to funds that Groth16 secures.
+3. **Groth16 verification.** Pairing-based proofs become forgeable. Post-quantum STARK opcodes are on Michael Sutton's list of next steps. Less visible is what happens to funds that Groth16 secures.
 
 For these parts it offers one option and lists the alternatives.
 
@@ -98,17 +98,17 @@ What changes with the choice:
 
 ### Stage 2 — fork 2, "lift", whenever it is ready
 
-A lift recovers frozen funds by proving knowledge of the wallet seed. The idea is signature lifting (Sattath and Wyborski). The Ethereum quantum-emergency proposal describes the same recovery with a STARK proof, and BIP-361 sketches a proof of a parent extended private key. gaurav's proposal points to this recovery as its third phase.
+A lift recovers frozen funds by proving knowledge of the wallet seed. The idea is signature lifting (Sattath and Wyborski). The Ethereum quantum-emergency proposal describes the same recovery with a STARK proof, and BIP-361 sketches a proof of a parent extended private key. gaurav's chat outline names this recovery as its third phase.
 
 - **2.1 Scope.** Standard single-key outputs only: P2PK, a P2SH-wrapped single key, a single key with a timelock. No hybrid addresses, no covenant inputs, no custom scripts, no multisig. One seed per transaction. Every input of a lift transaction is such an output, with its key in the proof. A lift has no other inputs, so its fee comes out of the lifted value.
 - **2.2 Witness.** A lift is its own transaction type with a witness field for the proof. A proof pushed into a P2PK signature script would fail the one-item stack rule. The proof is a STARK proof of knowledge of a seed `S` such that the master HMAC of `S` followed by a whitelisted derivation template yields every key the transaction uses.
   - It is bound to the transaction id, the network id and the compute budget, and the witness has one canonical encoding.
-  - The ordinary ECC signatures are still required on the lifted inputs, so that a verifier bug alone moves nothing without the key. This is the exception named in 1.4, and it applies to no other input.
+  - The ordinary ECC signatures are still required on the lifted inputs, so that a verifier bug alone cannot lift coins without their key. This is the exception named in 1.4, and it applies to no other input.
   - Outputs must be hybrid or PQ addresses, ideally of a wallet with a new seed.
   - The proof also outputs a tag `H(domain, S, key)`.
   - The proof is made with one reproducible offline tool. There are no hosted provers.
 - **2.3 Maturation and challenge.** Lifted outputs mature after a delay, like coinbase outputs, and record the tag and a commitment to their source keys. A challenge transaction with a valid seed proof for the same key and a different tag freezes them. With a sound verifier nobody can find a second seed for a key, so a challenge succeeds only against a forged lift. An owner whose key has no seed cannot challenge. A challenge spends the challenged outputs into a frozen state and may take a capped fee from them, because the challenger may hold nothing else that is spendable.
-- **2.4 Verifier honeypot.** Consensus creates, at activation, an output locked to a key that has no seed. A proof alone can spend it. If it is spent, new lifts stop and lifted outputs that have not matured are frozen, until a fork repairs the verifier. The output of that spend is exempt, so the finder keeps the bounty. It shows a broken verifier only if someone chooses to spend it, and a thief has no reason to.
+- **2.4 Verifier honeypot.** Consensus creates, at activation, an output locked to a key that has no seed. A proof alone can spend it, in a transaction with no other input. If it is spent, new lifts stop and lifted outputs that have not matured are frozen, until a fork repairs the verifier. The output of that spend is exempt, so the finder keeps the bounty. It shows a broken verifier only if someone chooses to spend it, and a thief has no reason to.
 - **2.5 Mempool.** The transaction id excludes the witness and the compute budget, and the mempool keeps the first transaction it sees for an id. A copy of a lift with an inflated compute budget could hold that slot at a worse fee rate. This is why the proof in 2.2 is bound to the compute budget. The risk is inferred from the code and not tested.
 
 ### Stage 3 — what is left
@@ -153,12 +153,12 @@ The author believes the plan takes the following points into account.
 
 - **A stealth quantum attacker before D.** Exposed P2PK funds are stolen, as are hybrid funds whose ECC key was already revealed by reuse or a shared xpub. Covenants that trust ECC-signed oracle data or Groth16 proofs can be drained even if their owners migrated. Only early migration and non-reuse help.
 - **The lift verifier is a single barrier.** If it breaks, frozen funds can be taken when the owner is absent or the key has no seed, and lifts in progress can be frozen. With a verifier bug an attacker can also copy a published tag. A proof with conservative parameters may not fit the 250 kB limit.
-- **Non-liftable holders are frozen.** Pressure to unfreeze and a chain split are possible. A split also replays signed vault intents on both sides, because both sides keep the same network id. For a one-time key, signing a different intent on each side is a second signature.
+- **Non-liftable holders are frozen.** Pressure to unfreeze and a chain split are possible. A split also replays signed vault intents on both sides, because both sides share the same live vault state. For a one-time key, signing a different intent on each side is a second signature.
 - **Covenants.** Permissionless branches keep running after signature branches stop. Multi-party scripts with timeouts change who wins at D. Oracle-fed branches stop at D unless the oracle has moved to PQ attestations. ECC inside zkVM guests is invisible to L1.
 - **Address derivation servers.** A watch-only server that derives hybrid addresses can swap the PQ half. The checks in 1.1 notice it when the signer next spends from that address or audits it, not before.
 - **Seed phishing.** The challenge in 2.3 gives scams a template with a real deadline.
 - **MuHash** rests on an unproven knapsack assumption between 0.1 and 1.3, and inside each lag window if 1.3 uses a lag.
-- **Throughput.** With native verification, about 30 spends per block at the smallest FIPS 205 signature (7,856 bytes): 300 per second at 10 blocks per second. Michael Sutton reports early benchmarks of about 100 signatures per block, about 1,000 per second, with native hash-based primitives. That implies about 2.5 kB per spend, the size of a one-time signature. In script today the measured figures are 2 per block for that parameter set and 26 per block for KOC. A lift takes a full block and pays its fee from the lifted value, so small balances may not be worth lifting.
+- **Throughput.** With native verification, about 30 spends per block at the smallest FIPS 205 signature (7,856 bytes): 300 per second at 10 blocks per second. Michael Sutton reports early benchmarks of about 100 signatures per block, about 1,000 per second, with native hash-based primitives. That implies at most about 2.5 kB per spend, the size of a one-time signature. In script today the measured figures are 2 per block for that parameter set and 26 per block for KOC. A lift takes a full block and pays its fee from the lifted value, so small balances may not be worth lifting.
 - **Hardware wallets** must support PQ key generation for hybrid addresses. Devices that cannot be updated must be emptied before D.
 
 ## Analysis notes
@@ -188,8 +188,8 @@ These are the author's estimates.
 
 ### D. MuHash plus LtHash, compared with a hash-only root
 
-- The suggestion in the R&D chat is FreshAir08's, supported by Aglovale: keep MuHash, add LtHash, and make the header commit to both. A forged set must then match both. Ori Newman has said that he discussed the possibility with FreshAir08.
-- Requiring both is at least as strong as the stronger of the two. Aglovale's experimental branch keeps 2,048 bytes of state per block against MuHash's 384. He reports negligible time per block and estimates about 2.2 GB more pruned storage.
+- The suggestion in the R&D chat is FreshAir08's, supported by Aglovale: keep MuHash, add LtHash, and make the header commit to both. A forged set must then match both. Ori Newman wrote on X that he discussed the possibility with FreshAir08.
+- Requiring both is at least as strong as the stronger of the two. Aglovale's experimental branch keeps 2,048 bytes of state per block against MuHash's 384. By his branch's figures, running both costs about 9% more validation time on saturated blocks, which he calls negligible, and about 2.2 GB more pruned storage.
 - In its common parameter set, LtHash may be the weaker half. Ding, Gong, Jiang and Tang ([ePrint 2026/2083](https://eprint.iacr.org/2026/2083)) give a collision attack on LtHash16. The abstract estimates about 2^81 hash queries and at most 2^101 operations over F_2, against a design claim of 200 bits, and keeps ternary coefficients, which reads as a classical attack that needs no repeated entries. This author has read only the abstract, and has not checked whether such a collision yields a forgery against a fixed committed set. Compare about 2^111 for duplicate-free MuHash once discrete log is easy (note A). By the scaling the abstract states, wider elements raise the attack cost far more than a longer vector.
 - Once discrete log is easy, the MuHash condition is one more linear equation, modulo `p-1`, on the same small unknowns as LtHash's equations. So the pair rests on one kind of assumption, that short solutions of linear equations are hard to find, and not on two independent ones. Whether the published attack extends to the joint system has not been established here.
 - A hash-only root (1.3) rests on the collision resistance of a hash alone, apart from any lag window. A flat hash costs a pass over the whole set per pruning point. An incremental tree moves that cost to every block.
@@ -206,6 +206,9 @@ These are the author's estimates.
 - Should a vault intent carry an expiry and a cancel path?
 - How should a one-time vault behave across a chain split?
 - How large should the honeypot bounty be, and where does it come from?
+- Should a challenge also need the key's ECC signature, and should a successful challenge stop new lifts?
+- How long is the maturation delay? A challenger must first produce a full proof.
+- After D, what about outputs that relay policy cannot reject: P2SH scripts that hide an ECC key, and coinbase payouts to a P2PK address?
 - If LtHash is used, with which parameters?
 
 ## Prior work
@@ -214,6 +217,6 @@ These are the author's estimates.
 - [BIP-361](https://bips.dev/361/) (draft): a ban on sends to legacy addresses, then a restriction of legacy spends coupled to a rescue protocol. BIP-360 (Pay-to-Merkle-Root) removes the exposed key path and adds no PQ signature.
 - Babbush et al., [Securing Elliptic Curve Cryptocurrencies against Quantum Vulnerabilities: Resource Estimates and Mitigations](https://arxiv.org/abs/2603.28846): resource estimates, and the policy options "do nothing", "burn" and "hourglass".
 - Vitalik Buterin, [How to hard-fork to save most users' funds in a quantum emergency](https://ethresear.ch/t/how-to-hard-fork-to-save-most-users-funds-in-a-quantum-emergency/18901): a rollback, then recovery with a STARK proof of a seed.
-- Kaspa R&D discussion: gaurav's phased proposal ([first draft](https://github.com/bitcoinsSG/Kaspa-Post-Quantum-Improvement-Proposal/tree/phase-one), [phase I](https://github.com/bitcoinsSG/Kaspas-Phase-I-Towards-Quantum-Resiliency)); Ori Newman's idea of opt-in scripts keyed to an oracle or a prize challenge; the open pull requests [#37](https://github.com/kaspanet/kccs/pull/37) (Pay-to-Public-Key-Hash via P2SH, by Ori Newman with gaurav) and [#38](https://github.com/kaspanet/kccs/pull/38) (a hierarchy for HD wallets, by IzioDev) in kaspanet/kccs; Michael Sutton's [kaspa-ots-chain](https://github.com/michaelsutton/kaspa-ots-chain) and his outline of next steps; Aglovale's [kaspa-pqv](https://github.com/aglov413/kaspa-pqv) and [LtHash branch](https://github.com/aglov413/rusty-kaspa/tree/dk-lthash-shadow/crypto/lthash); FreshAir08's suggestion to require both MuHash and LtHash.
-- Shai Wyborski's April 2026 thread on the UTXO commitment, known to this author only through secondary reports.
+- Kaspa R&D discussion: gaurav's phased outline in the chat and his phase I proposals ([first draft](https://github.com/bitcoinsSG/Kaspa-Post-Quantum-Improvement-Proposal/tree/phase-one), [phase I](https://github.com/bitcoinsSG/Kaspas-Phase-I-Towards-Quantum-Resiliency)); Ori Newman's idea of opt-in scripts keyed to an oracle or a prize challenge; the open pull requests [#37](https://github.com/kaspanet/kccs/pull/37) (Pay-to-Public-Key-Hash via P2SH, by Ori Newman with gaurav) and [#38](https://github.com/kaspanet/kccs/pull/38) (a hierarchy for HD wallets, by IzioDev) in kaspanet/kccs; Michael Sutton's [kaspa-ots-chain](https://github.com/michaelsutton/kaspa-ots-chain) and his outline of next steps; Aglovale's [kaspa-pqv](https://github.com/aglov413/kaspa-pqv) and [LtHash branch](https://github.com/aglov413/rusty-kaspa/tree/dk-lthash-shadow/crypto/lthash); FreshAir08's suggestion to require both MuHash and LtHash.
+- Shai Wyborski's post on the UTXO commitment (April 2026), known to this author only through secondary reports.
 - Ding, Gong, Jiang and Tang, [Two-Bit Lifting for Ternary SIS: Polynomial-Time Collision Attacks on LtHash](https://eprint.iacr.org/2026/2083) (preprint).
