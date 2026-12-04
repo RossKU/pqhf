@@ -1,4 +1,4 @@
-# pqhf — a draft post-quantum migration plan for Kaspa
+# Kaspa post-quantum migration: an outline of the discussion
 
 This document pulls together ideas from the Kaspa R&D discussion and from prior work (see [Prior work](#prior-work)) into one outline, and adds a sketch of the parts the author could not find worked out.
 
@@ -16,7 +16,7 @@ The Kaspa discussion already holds most of the pieces: a phased proposal, hashed
 
 For these parts the document is the author's own thinking about how they might look.
 
-## Facts the plan depends on
+## Facts the outline depends on
 
 | Fact | Where |
 | --- | --- |
@@ -33,7 +33,7 @@ For these parts the document is the author's own thinking about how they might l
 | Honest peers send that set in database key order. | `consensus/src/model/stores/utxo_set.rs` |
 | Wallet derivation is not uniform: BIP32 `m/44'/111111'/a'/c/i`, a legacy scheme under `m/44'/972`, xprv and raw-key imports without a seed, P2SH multisig. | `wallet/keys`, `wallet/core` |
 
-## The plan
+## The outline
 
 Terms used below:
 
@@ -140,11 +140,11 @@ Limits of the second point:
 - Lifts do not exist before fork 2, and they stop if the honeypot is spent (2.4).
 - One action is time-limited and needs a seed: a challenge against a forged lift of your coins (2.3). It matters only if the verifier is broken. Scams will imitate it.
 
-## Points the plan takes into account
+## Points the outline takes into account
 
-The author believes the plan takes the following points into account.
+The author believes the outline takes the following points into account.
 
-| Point | How the plan answers it |
+| Point | How the outline answers it |
 | --- | --- |
 | A freeze that waits for a recovery mechanism may never come. | D is fixed and does not wait for the lift. The cost is that funds can sit frozen until fork 2 ships. |
 | A trigger that can pull the freeze earlier, such as a canary or a threshold, can be timed by an attacker. A gate that waits for readiness may never open. | D is a constant. A canary appears only as an option in "The freeze is a choice". |
