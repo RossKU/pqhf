@@ -275,7 +275,7 @@ Where the verification could live, as discussed in the chat on 4 and 5 December 
 - Should a vault intent carry an expiry and a cancel path?
 - How should a one-time vault behave across a chain split?
 - Can a one-time vault be restored from a seed phrase alone, or must the wallet remember more? coderofstuff asks this in a [reply](https://x.com/coderofstuff_/status/2128863897193246946) to Michael Sutton's post. KOC's signer today keeps a file with a random master secret and a record of what each key has signed. Its documentation says to record the covenant ID and the funding transaction, and warns that restoring an older copy of the file can reuse a key.
-- Can a wallet find the covenants that belong to its seed by reading the UTXO set or asking a node? The same reply asks this. KOC's documentation leaves covenant discovery to the integrating wallet, and notes that the deposit address alone does not reveal which covenant it pays.
+- Can a wallet find the covenants that belong to its seed by reading the UTXO set or calling a node API? The same reply asks this, and notes that such an API does not exist today. KOC's documentation leaves covenant discovery to the integrating wallet, and notes that the deposit address alone does not reveal which covenant it pays.
 - How large should the honeypot bounty be, and where does it come from?
 - Should a challenge also need the key's ECC signature, and should a successful challenge stop new lifts?
 - How long is the maturation delay? A challenger must first produce a full proof.
