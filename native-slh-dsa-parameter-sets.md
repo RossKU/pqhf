@@ -2,6 +2,8 @@
 
 **Status: a suggestion for discussion.** It builds on Ori Newman's [roadmap](https://someone235.medium.com/kaspas-roadmap-to-the-pqai-era-f8a2560c194e) of 13 December 2026 and his [reply](https://x.com/OriNewman/status/2132495161615650944) of 14 December: the native opcode currently implements SLH-DSA-SHA2-128s, the smallest signature among the standard parameter sets.
 
+The idea is not new. On 13 December, in the [Kaspa R&D Telegram group](https://t.me/kasparnd), Maxim (biryukovmaxim) asked "What about allowing choose the set of params on script side?" and Ori replied "Yeah, I also had that in mind". The opcode in [rusty-kaspa#1199](https://github.com/kaspanet/rusty-kaspa/pull/1199) (`OpSphincsPlus`, on the `pq` branch) is fixed to SLH-DSA-SHA2-128s for now. This note fills in that idea.
+
 ## In short
 
 Keep SLH-DSA-SHA2-128s as the default. Let the locking script push a one-byte tag that selects the parameter set, so that holders who want NIST category 3 or 5 can choose it. This is not a request to change the default or to make signatures smaller: whoever does not choose otherwise uses 128s, as planned.
