@@ -18,7 +18,7 @@ Verification cost is in units of one Schnorr verification, priced at twice the m
 ## Why it is needed
 
 - **Large, long-term holdings.** An institution that keeps a large balance for years may want, or be required by its own policy, to use a higher category than the one tuned for everyday payments. With a tag it can do so from the January fork on, without waiting for another hard fork.
-- **A distinct offer.** In a survey of other chains' pages made on 4 to 7 December 2026, no chain offered hash-based signatures at category 5 on mainnet. QRL 2.0 lists SPHINCS+-256s on testnet only; Algorand's live category 5 scheme, Falcon-1024, is lattice-based. Kaspa could offer hash-based signatures from category 1 to category 5 at launch.
+- **A distinct offer.** In a survey of other chains' pages made on 4 to 7 December 2026, no chain offered a stateless hash-based scheme (SLH-DSA or SPHINCS+) at category 5 on mainnet. QRL 2.0 has no mainnet date and moved SLH-DSA to after its mainnet; a Bitcoin Cash proposal (CHIP-2026-06) discusses SLH-DSA-128s and has no activation date; Algorand's live category 5 scheme, Falcon-1024, is lattice-based. QRL's current mainnet uses XMSS, a stateful hash-based scheme over 32-byte hashes, which has no NIST category. Kaspa could offer stateless hash-based signatures from category 1 to category 5 at launch.
 - **A way out without a fork.** If a set is weakened, holders can move by spending to a script with another tag (see below). The roadmap already expects other hash-based standards in later forks; a tag gives them a place without a new opcode.
 
 ## How to build it
@@ -26,8 +26,8 @@ Verification cost is in units of one Schnorr verification, priced at twice the m
 - **Opcode shape.** `<sig> <pubkey> <tag> OpCheckSigPq`, with the tag pushed by the locking script, so that the address commits to the set and a spender cannot switch it. A tag the node does not know is a script error, so a new set needs a fork and cannot be used by accident before it.
 - **Lengths.** The public key and the signature must have exactly the lengths of the selected set; anything else is an error, before any hashing.
 - **One implementation.** The sets run the same algorithm with different constants (n, h, d, a, k, w). The `fips205` crate, for example, provides every FIPS 205 set, and an in-house verifier can take the constants as a table.
-- **Pricing.** Each tag charges its own fixed compute cost, measured as in the table and charged before verification, so a larger set cannot be used to slow nodes down. Bytes are charged by mass as for any transaction: a 256s spend is about 30 kB, within the 250 kB per-transaction limit, and about 8 fit in a block. Whoever picks a larger set pays for it.
-- **Hash functions.** The SHA2 sets above category 1 use SHA-512 internally. Kaspa script lacks it, which matters for verifiers written in script; a native verifier includes it.
+- **Pricing.** Each tag charges its own fixed compute cost, measured as in the table and charged before verification, so a larger set cannot be used to slow nodes down. Bytes are charged by mass as for any transaction. With the draft's prices (one Schnorr verification at 1,000 compute mass, one compute mass per byte, 500,000 per block), a 128s spend takes about 42,000 compute mass and a 256s spend, about 30 kB, takes about 97,000: about 11 and 5 per block, within the per-transaction limit. Whoever picks a larger set pays for it.
+- **Hash functions.** The SHA2 sets above category 1 use SHA-512 for `H`, `T_l` and `H_msg`, and keep SHA-256 for the hash chains (`F`) and `PRF` (FIPS 205, Section 11.2.2). Kaspa script has SHA-256, BLAKE2b and BLAKE3 but not SHA-512, which matters for verifiers written in script; a native verifier includes it.
 - **Testing.** NIST's published test vectors for each set, plus differential tests against a second implementation, since a verifier bug is a consensus bug.
 
 ## What to do if a set is broken
@@ -35,7 +35,7 @@ Verification cost is in units of one Schnorr verification, priced at twice the m
 | Case | What holders do | What consensus does |
 | --- | --- | --- |
 | The margin of one set is questioned (for example, a better attack on 128s) | Move to 192s or 256s by spending to a script with that tag. No fork is needed. | Later, with notice, a fork can stop accepting the weakened tag. It is one entry in a list. |
-| A weakness in SHA-2 itself | Move to a SHAKE (SHA-3) set, which shares no hash function with SHA-2. | This is why the SHAKE tags are worth reserving: they make a second hash family available at the cost of one table entry. |
+| A weakness in SHA-256 | Moving to 192s or 256s does not help, because their hash chains still use SHA-256. Move to a SHAKE (SHA-3) set, which shares no hash function with SHA-2. | This is why the SHAKE tags are worth reserving: they make a second hash family available at the cost of one table entry. |
 | A bug in the verifier | Nothing on their side. | A fork that fixes the implementation; test vectors and a second implementation make this less likely. |
 | Funds still under a broken tag | They have to move before an attacker does. | As for ECC, a fork could stop the broken tag and recover funds whose keys come from a seed, by a proof of knowledge of the seed (the roadmap's signature lifting). |
 
