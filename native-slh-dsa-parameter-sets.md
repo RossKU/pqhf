@@ -43,4 +43,4 @@ With a single fixed set, the only native alternative in the first two cases is W
 
 ## Reference
 
-A draft that implements tags for all twelve FIPS 205 sets, with test vectors and the cost model above, is on the `pq-checksig` branch of [RossKU/rusty-kaspa](https://github.com/RossKU/rusty-kaspa/tree/pq-checksig) (`crypto/txscript/src/pq_signatures/tags.rs`). It is experimental, not activated and not audited.
+Sample code that implements tags for all twelve FIPS 205 sets, both the six SHA2 sets and the six SHAKE sets (128s, 128f, 192s, 192f, 256s and 256f of each), with test vectors and the cost model above, is on the `pq-checksig` branch of [RossKU/rusty-kaspa](https://github.com/RossKU/rusty-kaspa/tree/pq-checksig) (`crypto/txscript/src/pq_signatures/tags.rs`). The code is a prototype.
