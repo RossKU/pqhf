@@ -10,7 +10,7 @@ Add 9 generic opcodes to #1195, about 750 lines of consensus code [TODO: final c
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | #1195 fixture (blowup 2, 70 queries, PoW 26) | 96 | conjectured | — | none | 17–21 (PoC) | [TODO] | 2.08 MB over all txs (PoC) | [TODO] | [TODO] |
 | blowup 128, 15 queries | 131 | conjectured | — | none | does not fit | **1** | 151,914 | 345,084 | 607,656 |
-| blowup 128, final layer with per-round PoW | 99 | proven | — | 4 files, +16 lines | does not fit | **1** | 197,406 | 454,476 | [TODO] |
+| blowup 128, final layer with per-round PoW | 99 | proven | — | 4 files, +16 lines | does not fit | **1** | 197,406 | 454,476 | 789,624 |
 | blowup 128, 21 queries, per-round PoW | ~108 | proven | — | small (per-round PoW) | does not fit | **1** | 189,683 | 437,653 | 758,732 |
 | M31^6 secure field, blowup 128, 25 queries, PoW 44 | 128 | proven | 1 (AES-128) | M31^6 field + per-round PoW | does not fit | **1** *(model)* | 235,878 *(model)* | 460,280 *(model)* | 943,512 *(model)* |
 
@@ -24,14 +24,14 @@ Ori Newman's [roadmap](https://someone235.medium.com/kaspas-roadmap-to-the-pqai-
 
 | Point raised | How this change follows it |
 | --- | --- |
-| No loops; execution time should stay at most proportional to script size | [TODO] |
-| Mass is a function of the transaction alone, known before execution | [TODO] |
-| Opcode prices come from benchmarks, per byte where data-dependent | [TODO] |
-| Avoid native inversion; check a claimed inverse from the witness | [TODO] |
-| A ladder of complexity: M31 + BLAKE2s is the base; where to draw the line | [TODO: see the opcode table] |
-| Field ops look inefficient (BN254 PoC at 43× the Groth16 precompile price) | [TODO: speedups, Groth16 before/after] |
-| Higher security bits take space | [TODO: bytes per bit from the table] |
-| One transaction is at most half a block | [TODO] |
+| No loops; execution time should stay at most proportional to script size | No opcode jumps or repeats. Each does a fixed amount of work per element, the element count comes from its operands, and every output must fit the maximum element size. [TODO: note on outputs larger than inputs, charged in advance] |
+| Mass is a function of the transaction alone, known before execution | Each price depends only on operand sizes and counts, never on values, and is charged before any work. The compute budget is committed per input, so the mass is known from the transaction alone. |
+| Opcode prices come from benchmarks, per byte where data-dependent | Every price is 1.5 × the measured time divided by the time of one Schnorr verification per unit, measured in the same run, per element or per hashed byte. [TODO: table of prices vs measured time] |
+| Avoid native inversion; check a claimed inverse from the witness | OpFieldBatchInv takes the claimed inverse of the product from the witness, checks that product × inverse = 1, and derives each inverse by multiplications. The verifier uses no native inversion. One witness value per call instead of one per element keeps the 128-bit proof within the transient limit. [TODO: numbers] |
+| A ladder of complexity: M31 + BLAKE2s is the base; where to draw the line | The base stays #1195's field and hash opcodes. The table below lists each added opcode, what it replaces, and what removing it would cost. [TODO: final set] |
+| Field ops look inefficient (BN254 PoC at 43× the Groth16 precompile price) | Word-sized kernels for 31-bit fields run vector operations 3 to 10 times faster and inversion 6 times faster, with identical results. [TODO: big-field kernels, Groth16 BN254 before/after] |
+| Higher security bits take space | Yes: see the bytes column. The opcodes recompute data the proof would otherwise carry, so 128 proven bits still fit. [TODO: bytes per added bit] |
+| One transaction is at most half a block | [TODO: largest row vs block and transaction limits] |
 | The covenant builder chooses the security level | The opcodes fix no parameter; blowup, queries and PoW are chosen by the verifier script |
 | Proof parallelism through DAG parallelism | Independent proofs verify in independent transactions, in parallel |
 
@@ -39,11 +39,24 @@ Ori Newman's [roadmap](https://someone235.medium.com/kaspas-roadmap-to-the-pqai-
 
 | Opcode | What it does | What it replaces | Other uses | Price |
 | --- | --- | --- | --- | --- |
-| [TODO: one row per opcode after the final set is fixed] | | | | |
+| OpFieldDot | m inner products of length n | n multiplications and n additions per product | any linear combination: polynomial evaluation, random linear combinations, Groth16 line evaluations | [TODO] |
+| OpFieldBatchInv | inverses of n elements, checked against a claimed inverse of their product | n inversions | rational checks, denominators | [TODO] |
+| OpFieldPowers | x, x², …, xⁿ | n multiplications | random linear combinations, polynomial evaluation | [TODO] |
+| OpFieldHorner | evaluation of a polynomial at a point | Powers followed by Dot | [TODO: likely removed] | [TODO] |
+| OpFieldFold | one folding step of circle FRI, checked against an expected value | a few multiplications, additions and a comparison per position | FRI-based proof systems over the circle domain | [TODO] |
+| OpMerkleMulti | several Merkle paths checked against one root, shared nodes hashed once | one OpHashChain per path | any batched Merkle membership: state commitments, data availability | [TODO] |
+| OpGather | picks fixed-width elements from a vector by index | one split and one concatenation per element | table lookups, reordering columns | [TODO] |
+| OpFieldReduce | splits bytes into n equal chunks and reduces each modulo the base field | one conversion per chunk | hash-to-field for any Fiat–Shamir transcript | [TODO] |
+| OpFieldBitProduct | m products of bases selected by the bits of an integer | one multiplication per set bit, with branching on bits | evaluation of selector and vanishing polynomials at a queried point | [TODO] |
 
 ## Prover side (outside the hard fork)
 
-[TODO: Stwo changes needed for the proven rows: per-round proof of work, M31^6 secure field; size of each change.]
+None of this is consensus code. The proven rows need two prover changes:
+
+- **Proof of work in every round.** Stock Stwo grinds only before the queries, which caps proven soundness at about 75 bits. Grinding before each random challenge (OODS, batching, each FRI fold) lifts it. In Stwo this is 4 files and 16 lines, plus 2 files and 22 lines in stwo-circuits [TODO: final size with the explicit configuration].
+- **A larger secure field.** QM31 (about 2^124) limits how many bits each round can give. The 128-bit row uses a degree-6 extension of M31, built in the verifier with #1195's OpFieldDefine. In Stwo this is about 1,450 added lines and in stwo-circuits about 1,700 [TODO: exact].
+
+Proof generation for the 128-bit row needs about 130–220 GB of memory for the last layer [TODO: confirm].
 
 ## Reference
 
