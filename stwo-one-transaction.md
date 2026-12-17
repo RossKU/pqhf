@@ -19,6 +19,17 @@ Strongly recommended in addition: faster arithmetic for 31-bit fields, about 600
 
 Limits per transaction: compute mass 500,000, transient mass 1,000,000. "Conjectured" counts each query as log2(blowup) bits; this relies on a proximity-gap conjecture whose strongest form was disproved in December 2025 (ePrint 2025/2046). "Proven" uses only proven bounds.
 
+## How the bits are counted
+
+The proven figures are not chosen by us. They follow published bounds, round by round:
+
+- **Stwo's own analysis.** The S-two whitepaper ([ePrint 2026/532](https://eprint.iacr.org/2026/532)) gives the round-by-round errors of the Stwo protocol in the Johnson regime (logUp, composition, OODS, batching, each FRI fold, queries). Every row above is computed from those formulas.
+- **Proximity gaps.** The Johnson-regime bound is from Ben-Sasson, Carmon, Haböck, Kopparty and Saraf ([ePrint 2025/2055](https://eprint.iacr.org/2025/2055)). The same paper shows that going beyond the Johnson radius would need a breakthrough in list decoding, so no proven result exists there today.
+- **Why not count conjectured bits.** The up-to-capacity conjecture behind "log2(blowup) bits per query" was disproved by Crites and Stewart ([ePrint 2025/2046](https://eprint.iacr.org/2025/2046)).
+- **Grinding.** Proof of work before a challenge is credited as in the ethSTARK documentation ([ePrint 2021/582](https://eprint.iacr.org/2021/582)).
+
+Under these bounds 128 proven bits is reachable only one way: a large blowup so each query gives about half of log2(blowup) bits, proof of work before every random challenge, and a secure field large enough that no single round falls below 128 bits. QM31 (about 2^124) is too small for that, so the 128-bit row uses a degree-6 extension of M31. Each of these choices is forced by the published bounds, not tuned to fit a transaction. [TODO: script that recomputes every row from these formulas]
+
 ## Why proven 128 bits
 
 Ori Newman's [roadmap](https://someone235.medium.com/kaspas-roadmap-to-the-pqai-era-f8a2560c194e) moves Kaspa to hash-based cryptography because "the pace of AI-assisted cryptanalysis has made us less confident" in today's assumptions. The same reasoning applies to STARK parameters: a security level counted under a conjecture can shrink when the conjecture is weakened, as happened in December 2025. A level that rests only on proven bounds keeps its margin, and 128 proven bits is comparable to AES-128. The 9 opcodes make that level fit one transaction; the covenant builder can still choose a lower one.
