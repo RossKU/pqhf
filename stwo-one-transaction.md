@@ -29,7 +29,7 @@ Ori Newman's [roadmap](https://someone235.medium.com/kaspas-roadmap-to-the-pqai-
 | Opcode prices come from benchmarks, per byte where data-dependent | Every price is 1.5 × the measured time divided by the time of one Schnorr verification per unit, measured in the same run, per element or per hashed byte. [TODO: table of prices vs measured time] |
 | Avoid native inversion; check a claimed inverse from the witness | OpFieldBatchInv takes the claimed inverse of the product from the witness, checks that product × inverse = 1, and derives each inverse by multiplications. The verifier uses no native inversion. One witness value per call instead of one per element keeps the 128-bit proof within the transient limit. [TODO: numbers] |
 | A ladder of complexity: M31 + BLAKE2s is the base; where to draw the line | The base stays #1195's field and hash opcodes. The table below lists each added opcode, what it replaces, and what removing it would cost. [TODO: final set] |
-| Field ops look inefficient (BN254 PoC at 43× the Groth16 precompile price) | Word-sized kernels for 31-bit fields run vector operations 3 to 10 times faster and inversion 6 times faster, with identical results. [TODO: big-field kernels, Groth16 BN254 before/after] |
+| Field ops look inefficient (BN254 PoC at 43× the Groth16 precompile price) | Word-sized kernels for 31-bit fields run vector operations 3 to 10 times faster and inversion 6 times faster, with identical results; prices were lowered to match. [TODO: final speedup table] |
 | Higher security bits take space | Yes: see the bytes column. The opcodes recompute data the proof would otherwise carry, so 128 proven bits still fit. [TODO: bytes per added bit] |
 | One transaction is at most half a block | [TODO: largest row vs block and transaction limits] |
 | The covenant builder chooses the security level | The opcodes fix no parameter; blowup, queries and PoW are chosen by the verifier script |
@@ -39,7 +39,7 @@ Ori Newman's [roadmap](https://someone235.medium.com/kaspas-roadmap-to-the-pqai-
 
 | Opcode | What it does | What it replaces | Other uses | Price |
 | --- | --- | --- | --- | --- |
-| OpFieldDot | m inner products of length n | n multiplications and n additions per product | any linear combination: polynomial evaluation, random linear combinations, Groth16 line evaluations | [TODO] |
+| OpFieldDot | m inner products of length n | n multiplications and n additions per product | any linear combination: polynomial evaluation, random linear combinations | [TODO] |
 | OpFieldBatchInv | inverses of n elements, checked against a claimed inverse of their product | n inversions | rational checks, denominators | [TODO] |
 | OpFieldPowers | x, x², …, xⁿ | n multiplications | random linear combinations, polynomial evaluation | [TODO] |
 | OpFieldHorner | evaluation of a polynomial at a point | Powers followed by Dot | [TODO: likely removed] | [TODO] |
