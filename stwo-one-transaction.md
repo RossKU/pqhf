@@ -4,15 +4,15 @@
 
 ## In short
 
-Add 9 generic opcodes to #1195, about 750 lines of consensus code [TODO: final count]. No loops, no change to any mass limit, no STARK-specific opcode. With them, one Stwo proof is verified in one transaction, up to 128 bits of proven soundness.
+Add 9 generic opcodes to #1195, about 750 lines of consensus code. With them, one Stwo proof with up to about 108 bits of proven soundness is verified in one transaction. Reaching 128 proven bits in one transaction also needs faster arithmetic for 31-bit fields, about 600 more lines with no new opcode, which justifies lower prices. No loops, no change to any mass limit, no STARK-specific opcode. [TODO: final counts]
 
-| Proof | Soundness (bits) | Counted as | NIST category | Stwo prover change | Tx with #1195 as is | Tx with the 9 opcodes | Tx bytes | Compute mass (charged) | Transient mass |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| #1195 fixture (blowup 2, 70 queries, PoW 26) | 96 | conjectured | — | none | 17–21 (PoC) | [TODO] | 2.08 MB over all txs (PoC) | [TODO] | [TODO] |
-| blowup 128, 15 queries | 131 | conjectured | — | none | does not fit | **1** | 151,914 | 345,084 | 607,656 |
-| blowup 128, final layer with per-round PoW | 99 | proven | — | 4 files, +16 lines | does not fit | **1** | 197,406 | 454,476 | 789,624 |
-| blowup 128, 21 queries, per-round PoW | ~108 | proven | — | small (per-round PoW) | does not fit | **1** | 189,683 | 437,653 | 758,732 |
-| M31^6 secure field, blowup 128, 25 queries, PoW 44 | 128 | proven | 1 (AES-128) | M31^6 field + per-round PoW | does not fit | **1** *(model)* | 235,878 *(model)* | 460,280 *(model)* | 943,512 *(model)* |
+| Proof | Soundness (bits) | Counted as | NIST category | Stwo prover change | Tx with #1195 as is | Tx with the 9 opcodes | Consensus code added | Tx bytes | Compute mass (charged) | Transient mass |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| #1195 fixture (blowup 2, 70 queries, PoW 26) | 96 | conjectured | — | none | 17–21 (PoC) | [TODO] | [TODO] | 2.08 MB over all txs (PoC) | [TODO] | [TODO] |
+| blowup 128, 15 queries | 131 | conjectured | — | none | does not fit | **1** | 9 opcodes, ~750 lines | 151,914 | 345,084 | 607,656 |
+| blowup 128, final layer with per-round PoW | 99 | proven | — | 4 files, +16 lines | does not fit | **1** | 9 opcodes, ~750 lines | 197,406 | 454,476 | 789,624 |
+| blowup 128, 21 queries, per-round PoW | ~108 | proven | — | small (per-round PoW) | does not fit | **1** | 9 opcodes, ~750 lines | 189,683 | 437,653 | 758,732 |
+| M31^6 secure field, blowup 128, 25 queries, PoW 44 | 128 | proven | 1 (AES-128) | M31^6 field + per-round PoW | does not fit | **1** *(model)* | 9 opcodes + 31-bit field kernels, ~750 + ~600 lines | 235,878 *(model)* | 460,280 *(model)* | 943,512 *(model)* |
 
 Limits per transaction: compute mass 500,000, transient mass 1,000,000. "Conjectured" counts each query as log2(blowup) bits; this relies on a proximity-gap conjecture whose strongest form was disproved in December 2025 (ePrint 2025/2046). "Proven" uses only proven bounds.
 
