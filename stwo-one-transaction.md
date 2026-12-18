@@ -4,9 +4,9 @@
 
 ## In short
 
-Add 7 generic opcodes to #1195, about 690 lines of consensus code. With them, one Stwo proof with 128 bits of proven soundness is verified in one transaction (measured). No loops, no change to any mass limit, no STARK-specific opcode.
+Add 7 generic opcodes to #1195, about 690 lines of consensus code. With them, one Stwo proof with 128 bits of proven soundness is verified in one transaction (measured). No loops, no change to any mass limit, no Stwo-specific opcode.
 
-Strongly recommended in addition: faster arithmetic for 31-bit fields, about 540 lines, no new opcode (the "(+ ~540)" in the table). Every result is the same without it, but the opcodes then keep higher prices and the 128-bit proof does not fit one transaction *(model)*.
+Also needed for one transaction: faster arithmetic for 31-bit fields, about 540 lines, no new opcode (the "(+ ~540)" in the table). Every verification result is the same without it, but the field opcodes keep higher prices, and the 108-, 111- and 128-bit proofs then do not fit one transaction (measured: 128 bits 874,074 compute mass, 108 bits 544,431).
 
 
 | Who | What they gain | Numbers |
@@ -22,8 +22,8 @@ Strongly recommended in addition: faster arithmetic for 31-bit fields, about 540
 | blowup 128, 15 queries | 131 (proven: 70) | conjectured | — | none | does not fit | **1** | 7 opcodes, ~690 lines | 148,032 | 292,202 | 592,128 |
 | blowup 16, 26 queries, PoW 26, unchanged Stwo | 74 | proven | — | none | does not fit | **1** | 7 opcodes, ~690 lines | 204,329 | 406,999 | 817,316 |
 | blowup 128, per-round PoW (final layer only) | 99 | proven | — | 6 files, +79 lines | does not fit | **1** | 7 opcodes, ~690 lines | 198,559 | 387,829 | 794,236 |
-| blowup 128, 21 queries, per-round PoW | 108 | proven | — | ~300 lines (per-round PoW) | does not fit | **1** | 7 opcodes, ~690 lines | 190,798 | 373,668 | 763,192 |
-| blowup 128, 23 queries, per-round PoW, 8-bit XOR tables | 111 (110.5 over the recursion chain) | proven | — | per-round PoW + smaller final circuit (stwo-circuits) | does not fit | **1** | 7 opcodes, ~690 lines | 188,978 | 368,648 | 755,912 |
+| blowup 128, 21 queries, per-round PoW | 108 | proven | — | ~300 lines (per-round PoW) | does not fit | **1** | 7 opcodes, ~690 (+ ~540) lines | 190,798 | 373,668 | 763,192 |
+| blowup 128, 23 queries, per-round PoW, 8-bit XOR tables | 111 (110.5 over the recursion chain) | proven | — | per-round PoW + smaller final circuit (stwo-circuits) | does not fit | **1** | 7 opcodes, ~690 (+ ~540) lines | 188,978 | 368,648 | 755,912 |
 | M31^6 secure field, blowup 128, 24 queries, PoW 47 | 128 (128.1 over the recursion chain) | proven | 1 (AES-128) | M31^6 field + per-round PoW | does not fit | **1** | 7 opcodes, ~690 (+ ~540) lines | 240,841 | 482,911 | 963,364 |
 
 Block limits: compute mass 500,000, transient mass 1,000,000; one transaction may use up to a whole block. "Conjectured" counts each query as log2(blowup) bits; this relies on a proximity-gap conjecture whose strongest form was disproved in December 2025 (ePrint 2025/2046). "Proven" uses only proven bounds.

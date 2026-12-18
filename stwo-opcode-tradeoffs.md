@@ -1,6 +1,6 @@
 # Opcode border line: a short answer
 
-Consensus needs no Stwo change. None of the 7 added opcodes is specific to Stwo: 6 are generic, and Fold serves FRI-based systems only. 6 are simple and 1 (MerkleMultiVerify) complex. The minimum for one transaction is 4 opcodes at 108–111 proven bits and 6 at 128. With #1195's opcodes alone the same proofs need 6–7 transactions plus a join.
+Stwo changes are prover-only. None of the 7 added opcodes is specific to Stwo: 6 are generic, and Fold serves FRI-based systems only. 6 are simple and 1 (MerkleMultiVerify) complex. The minimum for one transaction is 4 opcodes at 108–111 proven bits and 6 at 128. With #1195's opcodes alone the same proofs need 6–7 transactions plus a join.
 
 ## Opcodes
 
@@ -24,8 +24,10 @@ Lines count each item's own consensus code; about 80 more are shared by the opco
 | Prover | Proven bits in one transaction |
 | --- | --- |
 | unchanged Stwo | about 74 |
-| + proof of work before every challenge (about 80 lines) | 108–111 |
-| + M31^6 secure field (about 1,160 lines in Stwo, 650 in stwo-circuits) | 128 |
+| proof of work before every challenge, final layer only (79 lines in Stwo, 27 in stwo-circuits) | 99 |
+| proof of work before every challenge, all layers (about 300 lines each in Stwo and stwo-circuits) | 108 |
+| the same, plus a smaller final circuit (8-bit XOR tables, stwo-circuits) | 111 |
+| the same proof of work, plus the M31^6 secure field (about 1,160 lines in Stwo, 650 in stwo-circuits) | 128 |
 
 ## Where the line can go
 
