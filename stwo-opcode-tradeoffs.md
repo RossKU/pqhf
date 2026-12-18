@@ -31,8 +31,10 @@ Lines count each opcode's own consensus code; about 80 more are shared by all of
 | Line | Opcodes | Result |
 | --- | --- | --- |
 | #1195 only | none added | 128 bits: 7 transactions, 108 bits: 6 (plus a join) |
-| 4 opcodes, ~390 lines | Dot, BatchInv, Gather, BitProduct | 108–111 proven bits in one transaction |
-| 6 opcodes, ~630 lines | + Fold, MerkleMultiVerify | 128 proven bits in one transaction (2.8% compute margin) |
-| all 7, ~690 lines | + Reduce | 128 proven bits in one transaction (3.4% compute margin) |
+| 4 opcodes, ~390 (+ ~540) lines | Dot, BatchInv, Gather, BitProduct | 108–111 proven bits in one transaction |
+| 6 opcodes, ~630 (+ ~540) lines | + Fold, MerkleMultiVerify | 128 proven bits in one transaction (2.8% compute margin) |
+| all 7, ~690 (+ ~540) lines | + Reduce | 128 proven bits in one transaction (3.4% compute margin) |
+
+(+ ~540): faster arithmetic for 31-bit fields, no new opcode; the one-transaction results above use its prices.
 
 Details: [stwo-one-transaction.md](stwo-one-transaction.md) · PR: [saefstroem/rusty-kaspa#5](https://github.com/saefstroem/rusty-kaspa/pull/5)
