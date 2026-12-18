@@ -87,8 +87,14 @@ def proven(c):
 
 
 def conjectured(c):
-    # ethSTARK conjecture: log2(blowup) bits per query plus query grinding
+    # ethSTARK conjecture: log2(blowup) bits per query plus query grinding (Stwo's PcsConfig::security_bits)
     return c["q"] * c["b"] + c["zq"]
+
+
+def oods_cap(c):
+    # The out-of-domain step is not covered by the count above: even with list size 1 its error is (1 + deg(A) 2^L) / |F|
+    log_f = c.get("field_bits") or c["e"] * LOG_P
+    return log_f - math.log2(1 + AIR_DEG * 2.0**c["L"]) + pow_bits(c.get("rpow", {}).get("oods", 0), c["pow_rule"])
 
 
 def union(bits):
@@ -115,7 +121,7 @@ ROWS = [
     # name, final layer, earlier recursion layers (for the chain bound),
     # (value in the docs, counted as, unrounded reference for proven chain bits)
     ("#1195 fixture", layer(21, 1, 70, 26, 20, fold=1, oods=16), [], (96, "conj", None)),
-    ("blowup 128, 15 queries", layer(20, 7, 15, 26, 20), [UNCHANGED_L1, UNCHANGED_L2], (131, "conj", None)),
+    ("blowup 128, 15 queries", layer(20, 7, 15, 26, 20), [UNCHANGED_L1, UNCHANGED_L2], (96, "conj_over", None)),
     ("unchanged Stwo, blowup 16, 26 queries", UNCHANGED_L2, [UNCHANGED_L1], (72.4, "proven", 72.42)),
     ("per-round PoW, all layers, 17 queries",
      layer(20, 7, 17, 41, 20, batch=31, folds=[26, 22, 18, 14, 10]), [RPOW_L1, RPOW_L2], (96.3, "proven", 96.27)),
@@ -149,10 +155,14 @@ def show(name, c, earlier=(), table=None):
           f"folds {folds}  query {r['query']:.2f}")
     line = f"   proven {v:.2f} (m={m}, limited by {min(r, key=r.get)})  conjectured {conjectured(c)}"
     chain = v
+    allc = [c] + list(earlier)
+    conj_chain = min(union([conjectured(x) for x in allc]), min(oods_cap(x) for x in allc))
     if earlier:
         layers = [proven(x)[0] for x in earlier]
         chain = union(layers + [v])
         line += f"  | earlier layers {' / '.join(f'{x:.2f}' for x in layers)}, chain (union bound) {chain:.2f}"
+        line += f"\n   conjectured, earlier layers {' / '.join(str(conjectured(x)) for x in earlier)}"
+    line += f"\n   conjectured with chain and OODS limits {conj_chain:.2f}"
     print(line)
     ok = True
     if table:
@@ -160,9 +170,12 @@ def show(name, c, earlier=(), table=None):
         if kind == "proven":
             ok = round(chain, 1) == tv and abs(chain - ref) <= 0.01
             msg = f"   docs: {tv} proven (chain, one decimal); reference {ref}, delta {chain - ref:+.3f}"
+        elif kind == "conj_over":
+            ok = conj_chain > tv
+            msg = f"   docs: over {tv} conjectured (chain and OODS limits {conj_chain:.2f})"
         else:
-            ok = conjectured(c) == tv
-            msg = f"   docs: {tv} conjectured, delta {conjectured(c) - tv:+d}"
+            ok = conjectured(c) == tv and conj_chain >= tv
+            msg = f"   docs: {tv} conjectured, delta {conjectured(c) - tv:+d} (chain and OODS limits {conj_chain:.2f})"
         print(msg + ("  OK" if ok else "  MISMATCH"))
     print()
     return ok

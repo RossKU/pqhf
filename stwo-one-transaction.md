@@ -19,7 +19,7 @@ Also needed for one transaction: faster arithmetic for 31-bit fields, about 540 
 | Proof | Soundness (bits) | Counted as | NIST category | Stwo prover change | Tx with #1195 as is | Tx with the 7 opcodes | Consensus code added | Tx bytes | Compute mass (charged) | Transient mass |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | #1195 fixture (blowup 2, 70 queries, PoW 26) | 96 (proven: under 60) | conjectured | — | none | 17 (#1195's staged test) | 4 (at most 21 of the 70 queries per tx) | none (#1195 as is) | 2.08 MB over all txs | — | — |
-| blowup 128, 15 queries | 131 (proven: under 70) | conjectured | — | none | does not fit | **1** | 7 opcodes, ~690 lines | 148,032 | 292,202 | 592,128 |
+| blowup 128, 15 queries | over 96 (proven: under 70) | conjectured | — | none | does not fit | **1** | 7 opcodes, ~690 lines | 148,032 | 292,202 | 592,128 |
 | blowup 16, 26 queries, PoW 26, unchanged Stwo | 72.4 | proven | — | none | does not fit | **1** | 7 opcodes, ~690 lines | 204,329 | 406,999 | 817,316 |
 | blowup 128, 21 queries | 108.1 | proven | — | per-round PoW, all layers (~300 lines each in Stwo and stwo-circuits) | does not fit | **1** | 7 opcodes, ~690 (+ ~540) lines | 190,798 | 373,668 | 763,192 |
 | blowup 128, 23 queries, 8-bit XOR tables | 110.5 | proven | — | per-round PoW, all layers + 8-bit XOR tables (stwo-circuits) | does not fit | **1** | 7 opcodes, ~690 (+ ~540) lines | 188,978 | 368,648 | 755,912 |
@@ -32,6 +32,7 @@ Block limits: compute mass 500,000, transient mass 1,000,000; one transaction ma
 - Proven bits are for the whole recursion chain (union bound over its layers), rounded to one decimal. The chains of the 72.4-, 108.1- and 110.5-bit proofs start with a layer that verifies a Cairo test proof; that proof's own 60.85 proven bits are not included. The 128.1-bit chain has no Cairo proof.
 - Proven bits follow the round-by-round bounds of the S-two whitepaper ([ePrint 2026/532](https://eprint.iacr.org/2026/532)) in the Johnson regime ([ePrint 2025/2055](https://eprint.iacr.org/2025/2055)), with grinding credited as in [ethSTARK](https://eprint.iacr.org/2021/582).
 - Conjectured bits (log2(blowup) per query) rely on the up-to-capacity conjecture, disproved in [ePrint 2025/2046](https://eprint.iacr.org/2025/2046).
+- Stwo's own count (query PoW + log2(blowup) × queries) leaves out the field and the earlier layers. For the 15-query row it gives 131 for the final layer, but the two inner layers of that chain count 128 and 130, and with QM31 (about 2^124) the out-of-domain step limits each layer (2^20 or 2^21 rows) to about 101 to 102 bits; the row is therefore listed as over 96, and its extra queries add margin, not bits.
 - Under these bounds, 128 proven bits needs a large blowup and a secure field larger than QM31 (here M31^6). With M31^6, only the FRI-batching round of the final layer needs extra proof of work (8 bits). Within that, blowup, query count and proof of work are chosen to fit one transaction.
 - [`soundness.py`](soundness.py) reproduces every row, including the 96.3-bit proof in [stwo-opcode-tradeoffs.md](stwo-opcode-tradeoffs.md) (`python3 soundness.py`; pass a layer's parameters for other configurations); its batching and query rounds match Ethereum's [soundcalc](https://github.com/ethereum/soundcalc) at the same Johnson parameter.
 
