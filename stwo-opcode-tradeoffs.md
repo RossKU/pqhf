@@ -6,15 +6,15 @@ Proven bits are for the whole recursion chain (union bound over its layers), rou
 
 ## Steps
 
-Each step adds to the previous one; the bits are what one transaction reaches once the step is in.
+Each step adds to the previous one; the bits are what one transaction reaches once the step is in. Conjectured bits use Stwo's own count (query PoW + log2(blowup) × queries, as #1195 counts its 96) with unchanged Stwo, blowup 2^7 and a 30-bit query PoW; 96 conjectured bits need 10 queries and fit from step 1 on. Conjectured values are a first pass, to be confirmed with full proofs.
 
 | Step | Adds | Lines added (total) | Proven bits | Conjectured bits |
 | --- | --- | --- | --- | --- |
 | 0 | 31-bit speedup of the field arithmetic (no new opcode) | ~540 (540) | does not fit one transaction | [TODO] |
-| 1 | Dot, Gather, BitProduct | ~390 (930) | 96.3, using #1195's OpFieldInv | [TODO] |
-| 2 | + BatchInv | ~55 (985) | 96.3 to 110.5, without native inversion | [TODO] |
-| 3 | + Fold, MerkleMultiVerify | ~180 (1,165) | 128.1 (margins: 2.8% compute, 1.8% transient) | [TODO] |
-| 4 | + Reduce | ~60 (1,225) | 128.1 (margins: 3.4% compute, 3.7% transient) | [TODO] |
+| 1 | Dot, Gather, BitProduct | ~390 (930) | 96.3, using #1195's OpFieldInv | up to 149 (17 queries) |
+| 2 | + BatchInv | ~55 (985) | 96.3 to 110.5, without native inversion | up to 177 (21 queries) |
+| 3 | + Fold, MerkleMultiVerify | ~180 (1,165) | 128.1 (margins: 2.8% compute, 1.8% transient) | up to 226 (28 queries) |
+| 4 | + Reduce | ~60 (1,225) | 128.1 (margins: 3.4% compute, 3.7% transient) | up to 233 (29 queries) |
 
 The 7 opcodes add about 690 lines in all; step 1 includes about 270 lines they share (element encoding, mixed-level multiplication, size checks, prices). About 200 of the 540 lines of step 0 are the 31-bit kernels of Dot, BatchInv, BitProduct and Fold.
 
