@@ -8,7 +8,6 @@
 | + 31-bit speedup of the field arithmetic (~540 lines, no new opcode) | simple | generic | does not fit<br>(96 conjectured bits: 3 transactions plus a join) | does not fit |
 | + Dot, Gather, BitProduct, BatchInv (~445 lines) | simple | generic | about 101 / about 70 | about 116 / 110.5<br>(per-round PoW) |
 | + Fold, MerkleMultiVerify (~180 lines) | one complex opcode (MerkleMultiVerify) | Fold is FRI-only | about 101 / about 70 | about 164 / 128.1<br>(M31^6 secure field, per-round PoW in the final layer) |
-| A whole Stwo verifier as one opcode (not proposed here; consensus follows the Stwo version, so a change in the proving architecture needs a hard fork) | complex | Stwo-specific | not measured | not measured |
 
 Conjectured bits count every round under the up-to-capacity conjecture, limited by the field and the earlier layers; with unchanged Stwo (QM31, no grinding before the out-of-domain step) they stop at about 101.
 
