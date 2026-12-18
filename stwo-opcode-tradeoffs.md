@@ -11,10 +11,10 @@ Each step adds to the previous one; the bits are what one transaction reaches on
 | Step | Adds | Lines added (total) | Proven bits | Conjectured bits |
 | --- | --- | --- | --- | --- |
 | 0 | 31-bit speedup of the field arithmetic (no new opcode) | ~540 (540) | does not fit one transaction | [TODO] |
-| 1 | Dot, Gather, BitProduct | ~390 (930) | 96.3, using #1195's OpFieldInv | up to 149 (17 queries) |
-| 2 | + BatchInv | ~55 (985) | 96.3 to 110.5, without native inversion | up to 177 (21 queries) |
-| 3 | + Fold, MerkleMultiVerify | ~180 (1,165) | 128.1 (margins: 2.8% compute, 1.8% transient) | up to 226 (28 queries) |
-| 4 | + Reduce | ~60 (1,225) | 128.1 (margins: 3.4% compute, 3.7% transient) | up to 233 (29 queries) |
+| 1 | Dot, Gather, BitProduct | ~390 (930) | 96.3<br>(using #1195's OpFieldInv) | up to 149<br>(17 queries) |
+| 2 | + BatchInv | ~55 (985) | 96.3 to 110.5<br>(without native inversion) | up to 177<br>(21 queries) |
+| 3 | + Fold, MerkleMultiVerify | ~180 (1,165) | 128.1<br>(margins: 2.8% compute, 1.8% transient) | up to 226<br>(28 queries) |
+| 4 | + Reduce | ~60 (1,225) | 128.1<br>(margins: 3.4% compute, 3.7% transient) | up to 233<br>(29 queries) |
 
 The 7 opcodes add about 690 lines in all; step 1 includes about 270 lines they share (element encoding, mixed-level multiplication, size checks, prices). About 200 of the 540 lines of step 0 are the 31-bit kernels of Dot, BatchInv, BitProduct and Fold.
 
