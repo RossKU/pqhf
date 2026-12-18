@@ -2,7 +2,7 @@
 
 ## In short
 
-| Design | Simple ↔ complex | Generic ↔ specialized | Unchanged Stwo, one transaction<br>(conjectured / proven bits) | Changed Stwo, one transaction<br>(conjectured / proven bits) |
+| Design | Simple ↔ complex | Generic ↔ specialized | Unchanged Stwo<br>(conjectured / proven bits) | Changed Stwo<br>(conjectured / proven bits) |
 | --- | --- | --- | --- | --- |
 | #1195 as it is | simple | generic | does not fit | does not fit |
 | + 31-bit speedup of the field arithmetic (~540 lines, no new opcode) | simple | generic | does not fit<br>(96 conjectured bits: 3 transactions plus a join) | does not fit |
