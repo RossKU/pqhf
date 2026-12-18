@@ -78,7 +78,7 @@ Proof generation for the 128-bit rows needs about 130–220 GB (blowup 128) or 2
 
 ## Reference
 
-- Code: [RossKU/rusty-kaspa `stwo-vector-opcodes`](https://github.com/RossKU/rusty-kaspa/tree/stwo-vector-opcodes), on top of #1195
+- Code: [saefstroem/rusty-kaspa#5](https://github.com/saefstroem/rusty-kaspa/pull/5), a pull request into the #1195 branch
 - Tests: `cargo test --release -p kaspa-txscript`
 - Price benchmark: `cargo test --release -p kaspa-txscript --test price_bench -- --ignored --nocapture`
 - Soundness: `python3 soundness.py`
