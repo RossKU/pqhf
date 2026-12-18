@@ -2,7 +2,7 @@
 
 For #1195's 96 conjectured bits, no Stwo change is needed; proven bits above about 72 need prover-side changes. None of the 7 added opcodes is Stwo-specific: 6 are generic, and OpFieldFold serves FRI-based systems only. 6 are simple and 1 (OpMerkleMultiVerify) is complex. Fold (FRI-only) and MerkleMultiVerify (complex) are needed only for 128.1 proven bits; up to 110.5, four generic, simple opcodes suffice. From step 2 on, consensus never computes an inverse: OpFieldBatchInv takes one witness value w, the claimed inverse of the product of a whole batch, checks product × w = 1, and derives every inverse in the batch with multiplications only (the few single inverses are witness values checked with one OpFieldMul). The minimum for one transaction is 3 opcodes at 96.3 proven bits (using #1195's OpFieldInv), 4 without native inversion (96.3 to 110.5 proven bits) and 6 at 128.1.
 
-Proven bits are for the whole recursion chain (union bound over its layers), rounded to one decimal. The Cairo test proof at the start of the 72.4- to 110.5-bit chains is not included; the 128.1-bit chain has none.
+Proven bits are for the whole recursion chain; see [stwo-one-transaction.md](stwo-one-transaction.md) for how they are counted.
 
 ## Steps
 
@@ -16,9 +16,9 @@ Each step adds to the previous one; the bits are what one transaction reaches on
 | 3 | + Fold, MerkleMultiVerify | ~180 (1,165) | 128.1<br>(margins: 2.8% compute, 1.8% transient) | fits<br>(up to 28 queries) |
 | 4 | + Reduce | ~60 (1,225) | 128.1<br>(margins: 3.4% compute, 3.7% transient) | fits<br>(up to 29 queries) |
 
-Queries beyond 10 add margin, not conjectured bits: Stwo's count leaves out the field and the earlier layers. The two inner layers of this chain count 128 and 130, and with QM31 (about 2^124) the out-of-domain step limits each layer (2^20 or 2^21 rows) to about 101 to 102 bits. Conjectured bits also rely on the up-to-capacity conjecture, whose strongest form was disproved in December 2025 ([ePrint 2025/2046](https://eprint.iacr.org/2025/2046)).
+Queries beyond 10 add margin, not conjectured bits.
 
-The 7 opcodes add about 690 lines in all; step 1 includes about 270 lines they share (element encoding, mixed-level multiplication, size checks, prices). About 200 of the 540 lines of step 0 are the 31-bit kernels of Dot, BitProduct (step 1), BatchInv (step 2) and Fold (step 3); they take effect only once those opcodes are in.
+The 7 opcodes add about 690 lines in all.
 
 ## Opcodes
 
