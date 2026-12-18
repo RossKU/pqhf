@@ -4,20 +4,20 @@
 
 ## In short
 
-Add 9 generic opcodes to #1195, about 750 lines of consensus code. With them, one Stwo proof with up to about 111 bits of proven soundness is verified in one transaction. No loops, no change to any mass limit, no STARK-specific opcode.
+Add 7 generic opcodes to #1195, about 670 lines of consensus code. With them, one Stwo proof with up to about 111 bits of proven soundness is verified in one transaction. No loops, no change to any mass limit, no STARK-specific opcode.
 
-Strongly recommended in addition: faster arithmetic for 31-bit fields, about 600 lines, no new opcode (the "(+ ~600)" in the table). Every result is the same without it, but the opcodes then stay at their higher prices, and the 128-bit proof costs about 595,000 compute mass instead of 460,000, which does not fit one transaction. [TODO: final counts]
+Strongly recommended in addition: faster arithmetic for 31-bit fields, about 500 lines, no new opcode (the "(+ ~500)" in the table). Every result is the same without it, but the opcodes then keep higher prices and the 128-bit proof does not fit one transaction.
 
-| Proof | Soundness (bits) | Counted as | NIST category | Stwo prover change | Tx with #1195 as is | Tx with the 9 opcodes | Consensus code added | Tx bytes | Compute mass (charged) | Transient mass |
+| Proof | Soundness (bits) | Counted as | NIST category | Stwo prover change | Tx with #1195 as is | Tx with the 7 opcodes | Consensus code added | Tx bytes | Compute mass (charged) | Transient mass |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| #1195 fixture (blowup 2, 70 queries, PoW 26) | 96 (proven: 60) | conjectured | — | none | 17–21 (PoC) | [TODO] | [TODO] | 2.08 MB over all txs (PoC) | [TODO] | [TODO] |
-| blowup 128, 15 queries | 131 (proven: 70) | conjectured | — | none | does not fit | **1** | 9 opcodes, ~750 lines | 151,914 | 345,084 | 607,656 |
-| blowup 128, final layer with per-round PoW | 99 | proven | — | 4 files, +16 lines | does not fit | **1** | 9 opcodes, ~750 lines | 197,406 | 454,476 | 789,624 |
-| blowup 128, 21 queries, per-round PoW | 108 | proven | — | small (per-round PoW) | does not fit | **1** | 9 opcodes, ~750 lines | 189,683 | 437,653 | 758,732 |
-| blowup 128, 23 queries, per-round PoW, 8-bit XOR tables | 111 | proven | — | per-round PoW + smaller final circuit (stwo-circuits) | does not fit | **1** | 9 opcodes, ~750 lines | 187,796 | 431,266 | 751,184 |
-| M31^6 secure field, blowup 128, 25 queries, PoW 44 | 128 | proven | 1 (AES-128) | M31^6 field + per-round PoW | does not fit | **1** *(model)* | 9 opcodes, ~750 (+ ~600) lines | 235,878 *(model)* | 460,280 *(model)* | 943,512 *(model)* |
+| #1195 fixture (blowup 2, 70 queries, PoW 26) | 96 (proven: 60) | conjectured | — | none | 17–21 (PoC) | 4 (at most 21 of the 70 queries per tx) | 7 opcodes, ~670 lines | 242,464 per tx at 21 queries | 478,334 per tx | 969,856 per tx |
+| blowup 128, 15 queries | 131 (proven: 70) | conjectured | — | none | does not fit | **1** | 7 opcodes, ~670 lines | 151,914† | 345,084† | 607,656† |
+| blowup 128, final layer with per-round PoW | 99 | proven | — | 4 files, +16 lines | does not fit | **1** | 7 opcodes, ~670 lines | 197,406† | 454,476† | 789,624† |
+| blowup 128, 21 queries, per-round PoW | 108 | proven | — | small (per-round PoW) | does not fit | **1** | 7 opcodes, ~670 lines | 190,661 | 379,231 | 762,644 |
+| blowup 128, 23 queries, per-round PoW, 8-bit XOR tables | 111 | proven | — | per-round PoW + smaller final circuit (stwo-circuits) | does not fit | **1** | 7 opcodes, ~670 lines | 187,796† | 431,266† | 751,184† |
+| M31^6 secure field, blowup 128, 25 queries, PoW 44 | 128 | proven | 1 (AES-128) | M31^6 field + per-round PoW | does not fit | **1** *(model)* | 7 opcodes, ~670 (+ ~500) lines | 237,362 *(model)* | 474,534 *(model)* | 949,448 *(model)* |
 
-Limits per transaction: compute mass 500,000, transient mass 1,000,000. "Conjectured" counts each query as log2(blowup) bits; this relies on a proximity-gap conjecture whose strongest form was disproved in December 2025 (ePrint 2025/2046). "Proven" uses only proven bounds.
+Limits per transaction: compute mass 500,000, transient mass 1,000,000. † Measured with an earlier set of 9 opcodes and earlier prices; the 108-bit row shows the effect of the final set (437,653 → 379,231 compute mass). [TODO: re-measure † rows] "Conjectured" counts each query as log2(blowup) bits; this relies on a proximity-gap conjecture whose strongest form was disproved in December 2025 (ePrint 2025/2046). "Proven" uses only proven bounds.
 
 ## How the bits are counted
 
@@ -40,10 +40,10 @@ Ori Newman's [roadmap](https://someone235.medium.com/kaspas-roadmap-to-the-pqai-
 | --- | --- |
 | No loops; execution time should stay at most proportional to script size | No opcode jumps or repeats. Each does a fixed amount of work per element, the element count comes from its operands, and every output must fit the maximum element size. [TODO: note on outputs larger than inputs, charged in advance] |
 | Mass is a function of the transaction alone, known before execution | Each price depends only on operand sizes and counts, never on values, and is charged before any work. The compute budget is committed per input, so the mass is known from the transaction alone. |
-| Opcode prices come from benchmarks, per byte where data-dependent | Every price is 1.5 × the measured time divided by the time of one Schnorr verification per unit, measured in the same run, per element or per hashed byte. [TODO: table of prices vs measured time] |
-| Avoid native inversion; check a claimed inverse from the witness | OpFieldBatchInv takes the claimed inverse of the product from the witness, checks that product × inverse = 1, and derives each inverse by multiplications. The verifier uses no native inversion. One witness value per call instead of one per element keeps the 128-bit proof within the transient limit. [TODO: numbers] |
-| A ladder of complexity: M31 + BLAKE2s is the base; where to draw the line | The base stays #1195's field and hash opcodes. The table below lists each added opcode, what it replaces, and what removing it would cost. [TODO: final set] |
-| Field operations look inefficient | Word-sized kernels for 31-bit fields run vector operations 3 to 10 times faster and inversion 6 times faster, with identical results; prices were lowered to match. [TODO: final speedup table] |
+| Opcode prices come from benchmarks, per byte where data-dependent | Every price is 1.5 × the measured time divided by the time of one Schnorr verification per unit, measured in the same run, per element or per hashed byte. Over 383 measured cases (31-bit, 64-bit, 127-bit, 254-bit, 381-bit, 521-bit and binary fields), measured cost never exceeds 95% of the charged price. |
+| Avoid native inversion; check a claimed inverse from the witness | OpFieldBatchInv takes the claimed inverse of the product from the witness, checks that product × inverse = 1, and derives each inverse by multiplications. The verifier uses no native inversion. One witness value per call instead of one per element keeps the 128-bit proof within the transient limit: 949,448 against 1,001,416 *(model)*. |
+| A ladder of complexity: M31 + BLAKE2s is the base; where to draw the line | The base stays #1195's field and hash opcodes. The table below lists each added opcode and what it replaces. Two earlier candidates were dropped because the verifier works almost as well without them: polynomial evaluation (Horner) and powers of an element. Removing the FRI fold opcode would push the 128-bit proof over the limit. |
+| Field operations look inefficient | Word-sized kernels for 31-bit fields run vector operations 3 to 10 times faster and inversion 6 times faster, with identical results; prices were lowered to match. |
 | Higher security bits take space | Yes: see the bytes column. The opcodes recompute data the proof would otherwise carry, so 128 proven bits still fit. [TODO: bytes per added bit] |
 | One transaction is at most half a block | [TODO: largest row vs block and transaction limits] |
 | The covenant builder chooses the security level | The opcodes fix no parameter; blowup, queries and PoW are chosen by the verifier script |
@@ -54,11 +54,9 @@ Ori Newman's [roadmap](https://someone235.medium.com/kaspas-roadmap-to-the-pqai-
 | Opcode | What it does | What it replaces | Other uses | Price |
 | --- | --- | --- | --- | --- |
 | OpFieldDot | m inner products of length n | n multiplications and n additions per product | any linear combination: polynomial evaluation, random linear combinations | [TODO] |
-| OpFieldBatchInv | inverses of n elements, checked against a claimed inverse of their product | n inversions | rational checks, denominators | [TODO] |
-| OpFieldPowers | x, x², …, xⁿ | n multiplications | random linear combinations, polynomial evaluation | [TODO] |
-| OpFieldHorner | evaluation of a polynomial at a point | Powers followed by Dot | [TODO: likely removed] | [TODO] |
+| OpFieldBatchInv | inverses of n elements, checked against a claimed inverse of their product from the witness; no native inversion | n inversions | rational checks, denominators | [TODO] |
 | OpFieldFold | one folding step of circle FRI, checked against an expected value | a few multiplications, additions and a comparison per position | FRI-based proof systems over the circle domain | [TODO] |
-| OpMerkleMulti | several Merkle paths checked against one root, shared nodes hashed once | one OpHashChain per path | any batched Merkle membership: state commitments, data availability | [TODO] |
+| OpMerkleMultiVerify | several Merkle openings checked against one root, shared nodes hashed once | one OpHashChain per path | any batched Merkle membership: state commitments, data availability | [TODO] |
 | OpGather | picks fixed-width elements from a vector by index | one split and one concatenation per element | table lookups, reordering columns | [TODO] |
 | OpFieldReduce | splits bytes into n equal chunks and reduces each modulo the base field | one conversion per chunk | hash-to-field for any Fiat–Shamir transcript | [TODO] |
 | OpFieldBitProduct | m products of bases selected by the bits of an integer | one multiplication per set bit, with branching on bits | evaluation of selector and vanishing polynomials at a queried point | [TODO] |
