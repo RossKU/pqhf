@@ -10,7 +10,7 @@ Each step adds to the previous one; the bits are what one transaction reaches on
 
 | Step | Adds | Lines added (total) | Proven bits | Conjectured bits |
 | --- | --- | --- | --- | --- |
-| 0 | 31-bit speedup of the field arithmetic (no new opcode) | ~540 (540) | does not fit one transaction | [TODO] |
+| 0 | 31-bit speedup of the field arithmetic (no new opcode) | ~540 (540) | does not fit one transaction | — |
 | 1 | Dot, Gather, BitProduct | ~390 (930) | 96.3<br>(using #1195's OpFieldInv) | up to 149<br>(17 queries) |
 | 2 | + BatchInv | ~55 (985) | 96.3 to 110.5<br>(without native inversion) | up to 177<br>(21 queries) |
 | 3 | + Fold, MerkleMultiVerify | ~180 (1,165) | 128.1<br>(margins: 2.8% compute, 1.8% transient) | up to 226<br>(28 queries) |
