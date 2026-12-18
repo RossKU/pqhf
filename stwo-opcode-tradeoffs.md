@@ -35,8 +35,6 @@ Without the 31-bit speedup, the only one-transaction result left is 96 proven bi
 
 ## Stwo changes (prover only, no consensus effect)
 
-With conjectured bits (the way #1195 counts its 96), unchanged Stwo is enough: for example, 131 conjectured bits fit one transaction at 292K compute mass. Proven bits need these changes:
-
 | Prover | Proven bits in one transaction |
 | --- | --- |
 | unchanged Stwo | about 74 |
