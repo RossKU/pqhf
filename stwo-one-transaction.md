@@ -12,6 +12,7 @@ Strongly recommended in addition: faster arithmetic for 31-bit fields, about 500
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | #1195 fixture (blowup 2, 70 queries, PoW 26) | 96 (proven: 60) | conjectured | — | none | 17–21 (PoC) | 4 (at most 21 of the 70 queries per tx) | 7 opcodes, ~670 lines | 242,464 per tx at 21 queries | 478,334 per tx | 969,856 per tx |
 | blowup 128, 15 queries | 131 (proven: 70) | conjectured | — | none | does not fit | **1** | 7 opcodes, ~670 lines | 151,914† | 345,084† | 607,656† |
+| blowup 16, 25 queries, PoW 30, unchanged Stwo | 75 | proven | — | none | does not fit | [TODO] | 7 opcodes, ~670 lines | [TODO] | [TODO] | [TODO] |
 | blowup 128, final layer with per-round PoW | 99 | proven | — | 4 files, +16 lines | does not fit | **1** | 7 opcodes, ~670 lines | 197,406† | 454,476† | 789,624† |
 | blowup 128, 21 queries, per-round PoW | 108 | proven | — | small (per-round PoW) | does not fit | **1** | 7 opcodes, ~670 lines | 190,661 | 379,231 | 762,644 |
 | blowup 128, 23 queries, per-round PoW, 8-bit XOR tables | 111 | proven | — | per-round PoW + smaller final circuit (stwo-circuits) | does not fit | **1** | 7 opcodes, ~670 lines | 187,796† | 431,266† | 751,184† |
