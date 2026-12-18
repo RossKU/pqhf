@@ -8,6 +8,14 @@ Add 7 generic opcodes to #1195, about 650 lines of consensus code. With them, on
 
 Strongly recommended in addition: faster arithmetic for 31-bit fields, about 550 lines, no new opcode (the "(+ ~550)" in the table). Every result is the same without it, but the opcodes then keep higher prices and the 128-bit proof does not fit one transaction.
 
+
+| Who | What they gain | Numbers |
+| --- | --- | --- |
+| Covenant and app builders | One proof is verified in one transaction, atomically: no start, parallel and join stages, and no state handed between them | 1 transaction instead of a staged set; #1195's test proof: 17 → 4 transactions |
+| Holders and users | Security that does not rest on a conjecture, up to the AES-128 level | up to 128 proven bits |
+| Nodes | No loops, all work prepaid from operand sizes, bounded verification time, less block space per proof | 128-bit proof: about 7 ms (about 150 Schnorr verifications) and 0.24 MB *(model)* |
+| The protocol | Generic field and hash building blocks, no STARK-specific opcode; other proof systems can use them, and a broken verifier can be replaced without a hard fork | 7 opcodes |
+
 | Proof | Soundness (bits) | Counted as | NIST category | Stwo prover change | Tx with #1195 as is | Tx with the 7 opcodes | Consensus code added | Tx bytes | Compute mass (charged) | Transient mass |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | #1195 fixture (blowup 2, 70 queries, PoW 26) | 96 (proven: 60) | conjectured | — | none | 17 (#1195's staged test) | 4 (at most 21 of the 70 queries per tx) | none (#1195 as is) | 2.08 MB over all txs | — | — |
