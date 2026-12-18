@@ -11,7 +11,7 @@ Strongly recommended in addition: faster arithmetic for 31-bit fields, about 550
 
 | Who | What they gain | Numbers |
 | --- | --- | --- |
-| Covenant and app builders | One proof is verified in one transaction, atomically: no start, parallel and join stages, and no state handed between them | 1 transaction for a proof made with blowup 128 (15–25 queries). #1195's test proof uses blowup 2 and needs 70 queries: 17 → 4 transactions |
+| Covenant and app builders | One proof is verified in one transaction, atomically: no start, parallel and join stages, and no state handed between them | At the strength of #1195's test proof (96 conjectured bits) or more: 17 transactions → 1 |
 | Holders and users | Security that does not rest on a conjecture, up to the AES-128 level | up to 128 proven bits |
 | Nodes | No loops, all work prepaid from operand sizes, bounded verification time, less block space per proof | 128-bit proof: about 7 ms (about 150 Schnorr verifications) and 0.24 MB *(model)* |
 | The protocol | Generic field and hash building blocks, no STARK-specific opcode; other proof systems can use them, and a broken verifier can be replaced without a hard fork | 7 opcodes |
