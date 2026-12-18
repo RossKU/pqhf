@@ -14,7 +14,7 @@ Consensus needs no Stwo change. All 7 added opcodes are generic, none specific t
 | OpFieldBitProduct | products selected by the bits of an index: ω^index for a query point in any FRI/STIR/WHIR system, eq(x, r) for sumcheck-based systems | generic | simple, ~92 lines | +212K; no / no |
 | OpFieldFold | 2^s → 1 FRI folding with caller-supplied twiddles: circle FRI, and multiplicative-domain FRI (Plonky3, RISC Zero, SP1) up to one constant factor | generic to FRI-based systems | moderate, ~152 lines | +47K; no / yes |
 
-Lines count each opcode's own consensus code. Faster arithmetic for 31-bit fields (about 540 lines) adds no opcode; without it the prices stay higher and the 128-bit proof does not fit one transaction.
+Lines count each opcode's own consensus code; about 80 more are shared by all of them (dispatch, prices), included in the totals below. Faster arithmetic for 31-bit fields (about 540 lines) adds no opcode; without it the prices stay higher and the 128-bit proof does not fit one transaction.
 
 ## Stwo changes (prover only, no consensus effect)
 
@@ -29,8 +29,8 @@ Lines count each opcode's own consensus code. Faster arithmetic for 31-bit field
 | Line | Opcodes | Result |
 | --- | --- | --- |
 | #1195 only | none added | 128 bits: 7 transactions, 108 bits: 6 (plus a join) |
-| 4 opcodes, ~310 lines | Dot, BatchInv, Gather, BitProduct | 108–111 proven bits in one transaction |
-| 6 opcodes, ~560 lines | + Fold, MerkleMultiVerify | 128 proven bits in one transaction (2.8% compute margin) |
-| all 7, ~610 lines | + Reduce | 128 proven bits in one transaction (3.4% compute margin) |
+| 4 opcodes, ~390 lines | Dot, BatchInv, Gather, BitProduct | 108–111 proven bits in one transaction |
+| 6 opcodes, ~630 lines | + Fold, MerkleMultiVerify | 128 proven bits in one transaction (2.8% compute margin) |
+| all 7, ~690 lines | + Reduce | 128 proven bits in one transaction (3.4% compute margin) |
 
 Details: [stwo-one-transaction.md](stwo-one-transaction.md) · PR: [saefstroem/rusty-kaspa#5](https://github.com/saefstroem/rusty-kaspa/pull/5)
