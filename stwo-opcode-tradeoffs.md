@@ -4,7 +4,8 @@
 
 | Design | Simple ↔ complex | Generic ↔ specialized | One transaction | Stwo changes (prover only) |
 | --- | --- | --- | --- | --- |
-| #1195's field opcodes, with the 31-bit speedup (~540 lines) | simple | generic | no<br>(96 conjectured bits: 3 transactions plus a join) | none |
+| #1195 as it is | simple | generic | no | none |
+| + 31-bit speedup of the field arithmetic (~540 lines, no new opcode) | simple | generic | no<br>(96 conjectured bits: 3 transactions plus a join) | none |
 | + Dot, Gather, BitProduct, BatchInv (~445 lines) | simple | generic | 96 conjectured bits;<br>up to 110.5 proven bits | none for 96 conjectured bits;<br>per-round PoW for 96.3 to 110.5 proven bits |
 | + Fold, MerkleMultiVerify (~180 lines) | one complex opcode (MerkleMultiVerify) | Fold is FRI-only | 128.1 proven bits | M31^6 secure field, per-round PoW in the final layer |
 | A whole Stwo verifier as one opcode (not proposed here) | complex | Stwo-specific | not measured | consensus follows the Stwo version: a change in the proving architecture needs a hard fork |
