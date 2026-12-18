@@ -4,15 +4,17 @@ Consensus needs no Stwo change. All 7 added opcodes are generic, none specific t
 
 ## Opcodes
 
-| Opcode | Does | Generic ↔ specialized | Simple ↔ complex (consensus lines) | Without it: extra compute at 128 bits; fits 128 / 108? |
-| --- | --- | --- | --- | --- |
-| OpFieldDot | inner products | generic | simple, ~99 lines | +1.86M; no / no |
-| OpFieldBatchInv | inverses, checked against one witness inverse; no native inversion | generic | simple, ~89 lines | +134K; no / yes |
-| OpMerkleMultiVerify | several Merkle openings against one root | generic | moderate (sorts positions), ~95 lines | +67K; no / yes |
-| OpGather | picks elements by index | generic | simple, ~27 lines | +239K; no / no |
-| OpFieldReduce | bytes to field elements (hash to field) | generic | simple, ~58 lines | +3K; yes / yes |
-| OpFieldBitProduct | products selected by the bits of an index: ω^index for a query point in any FRI/STIR/WHIR system, eq(x, r) for sumcheck-based systems | generic | simple, ~92 lines | +212K; no / no |
-| OpFieldFold | 2^s → 1 FRI folding with caller-supplied twiddles: circle FRI, and multiplicative-domain FRI (Plonky3, RISC Zero, SP1) up to one constant factor | generic to FRI-based systems | moderate, ~152 lines | +47K; no / yes |
+Sorted by what removing each one costs a 128-bit proof (extra compute mass; the margin is 17K):
+
+| Opcode | Does | Complexity (own lines) | Without it | 128 bits | 108 bits |
+| --- | --- | --- | --- | --- | --- |
+| OpFieldDot | inner products | simple, ~99 | +1.86M | does not fit | does not fit |
+| OpGather | picks elements by index | simple, ~27 | +239K | does not fit | does not fit |
+| OpFieldBitProduct | products selected by the bits of an index: ω^index for any FRI/STIR/WHIR query, eq(x, r) for sumcheck systems | simple, ~92 | +212K | does not fit | does not fit |
+| OpFieldBatchInv | inverses checked against one witness inverse; no native inversion | simple, ~89 | +134K | does not fit | fits |
+| OpMerkleMultiVerify | several Merkle openings against one root | moderate (sorts positions), ~95 | +67K | does not fit | fits |
+| OpFieldFold | 2^s → 1 FRI folding with caller-supplied twiddles, circle or multiplicative domain | moderate, ~152 | +47K | does not fit | fits |
+| OpFieldReduce | bytes to field elements (hash to field) | simple, ~58 | +3K | fits | fits |
 
 Lines count each opcode's own consensus code; about 80 more are shared by all of them (dispatch, prices), included in the totals below. Faster arithmetic for 31-bit fields (about 540 lines) adds no opcode; without it the prices stay higher and the 128-bit proof does not fit one transaction.
 
