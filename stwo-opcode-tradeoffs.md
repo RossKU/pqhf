@@ -4,16 +4,17 @@ With conjectured bits, no Stwo change is needed at any level; proven bits above 
 
 ## Steps
 
-Each step adds opcodes to the previous one; the bits are what one transaction reaches once the step is in. Every step assumes the 31-bit speedup (last row of the opcode table).
+Each step adds to the previous one; the bits are what one transaction reaches once the step is in.
 
-| Step | Adds | Proven bits | Conjectured bits | Consensus code |
+| Step | Adds | Lines added (total) | Proven bits | Conjectured bits |
 | --- | --- | --- | --- | --- |
-| 1 | Dot, Gather, BitProduct | 96 (using #1195's OpFieldInv) | [TODO] | ~840 lines |
-| 2 | + BatchInv | 111 (96 and up without native inversion) | [TODO] | ~930 lines |
-| 3 | + Fold, MerkleMultiVerify | 128 (2.8% compute margin) | [TODO] | ~1,170 lines |
-| 4 | + Reduce | 128 (3.4% compute margin) | [TODO] | ~1,230 lines |
+| 0 | 31-bit speedup of the field arithmetic (no new opcode) | ~540 (540) | does not fit one transaction | [TODO] |
+| 1 | Dot, Gather, BitProduct | ~300 (840) | 96 (using #1195's OpFieldInv) | [TODO] |
+| 2 | + BatchInv | ~90 (930) | 111 (96 and up without native inversion) | [TODO] |
+| 3 | + Fold, MerkleMultiVerify | ~250 (1,170) | 128 (2.8% compute margin) | [TODO] |
+| 4 | + Reduce | ~60 (1,230) | 128 (3.4% compute margin) | [TODO] |
 
-Consensus code includes about 80 lines shared by the opcodes (dispatch, prices) and the 31-bit speedup.
+The 7 opcodes add about 690 lines in all (step 1 includes about 80 lines they share: dispatch, prices).
 
 ## Opcodes
 
