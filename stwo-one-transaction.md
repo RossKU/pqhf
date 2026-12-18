@@ -10,8 +10,8 @@ Strongly recommended in addition: faster arithmetic for 31-bit fields, about 600
 
 | Proof | Soundness (bits) | Counted as | NIST category | Stwo prover change | Tx with #1195 as is | Tx with the 9 opcodes | Consensus code added | Tx bytes | Compute mass (charged) | Transient mass |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| #1195 fixture (blowup 2, 70 queries, PoW 26) | 96 | conjectured | — | none | 17–21 (PoC) | [TODO] | [TODO] | 2.08 MB over all txs (PoC) | [TODO] | [TODO] |
-| blowup 128, 15 queries | 131 | conjectured | — | none | does not fit | **1** | 9 opcodes, ~750 lines | 151,914 | 345,084 | 607,656 |
+| #1195 fixture (blowup 2, 70 queries, PoW 26) | 96 (proven: 60) | conjectured | — | none | 17–21 (PoC) | [TODO] | [TODO] | 2.08 MB over all txs (PoC) | [TODO] | [TODO] |
+| blowup 128, 15 queries | 131 (proven: 70) | conjectured | — | none | does not fit | **1** | 9 opcodes, ~750 lines | 151,914 | 345,084 | 607,656 |
 | blowup 128, final layer with per-round PoW | 99 | proven | — | 4 files, +16 lines | does not fit | **1** | 9 opcodes, ~750 lines | 197,406 | 454,476 | 789,624 |
 | blowup 128, 21 queries, per-round PoW | 108 | proven | — | small (per-round PoW) | does not fit | **1** | 9 opcodes, ~750 lines | 189,683 | 437,653 | 758,732 |
 | blowup 128, 23 queries, per-round PoW, 8-bit XOR tables | 111 | proven | — | per-round PoW + smaller final circuit (stwo-circuits) | does not fit | **1** | 9 opcodes, ~750 lines | 187,796 | 431,266 | 751,184 |
@@ -28,7 +28,7 @@ The proven figures are not chosen by us. They follow published bounds, round by 
 - **Why not count conjectured bits.** The up-to-capacity conjecture behind "log2(blowup) bits per query" was disproved by Crites and Stewart ([ePrint 2025/2046](https://eprint.iacr.org/2025/2046)).
 - **Grinding.** Proof of work before a challenge is credited as in the ethSTARK documentation ([ePrint 2021/582](https://eprint.iacr.org/2021/582)).
 
-Under these bounds 128 proven bits is reachable only one way: a large blowup so each query gives about half of log2(blowup) bits, proof of work before every random challenge, and a secure field large enough that no single round falls below 128 bits. QM31 (about 2^124) is too small for that, so the 128-bit row uses a degree-6 extension of M31. Each of these choices is forced by the published bounds, not tuned to fit a transaction. [TODO: script that recomputes every row from these formulas]
+Under these bounds 128 proven bits is reachable only one way: a large blowup so each query gives about half of log2(blowup) bits, proof of work before every random challenge, and a secure field large enough that no single round falls below 128 bits. QM31 (about 2^124) is too small for that, so the 128-bit row uses a degree-6 extension of M31. Each of these choices is forced by the published bounds, not tuned to fit a transaction. [`soundness.py`](soundness.py) recomputes every row from these formulas (standard-library Python; `python3 soundness.py`, or pass your own parameters). For the FRI batching and query rounds it agrees exactly with Ethereum's [soundcalc](https://github.com/ethereum/soundcalc); its fold-round bound follows the whitepaper and is more conservative by a constant log2(24). The logUp, composition and OODS rounds use conservative circuit constants; they bind no row except the 111-bit one, where every round is within 0.2 bits of the others.
 
 ## Why proven 128 bits
 
