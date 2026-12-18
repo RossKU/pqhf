@@ -4,15 +4,15 @@ With conjectured bits, no Stwo change is needed at any level; proven bits above 
 
 ## Opcodes, step by step
 
-Proven and conjectured bits are what one transaction reaches once the step is complete.
+Proven and conjectured bits are what one transaction reaches once the whole step is in; opcodes in the same step are needed together.
 
 | Step | Opcode | Does | Generic ↔ specialized | Complexity (own lines) | Proven bits | Conjectured bits |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | OpFieldDot | inner products | generic | simple (no branches), ~99 | | |
-| 1 | OpGather | picks elements by index | generic | simple (branches on indices only), ~27 | | |
+| 1 | OpFieldDot | inner products | generic | simple (no branches), ~99 | 96 (using #1195's OpFieldInv) | [TODO] |
+| 1 | OpGather | picks elements by index | generic | simple (branches on indices only), ~27 | 96 (using #1195's OpFieldInv) | [TODO] |
 | 1 | OpFieldBitProduct | products selected by the bits of an index | generic (FRI/STIR/WHIR query points, eq(x, r) in sumcheck systems) | simple (branches on bits only), ~92 | 96 (using #1195's OpFieldInv) | [TODO] |
 | 2 | OpFieldBatchInv | inverses checked against one witness inverse; no native inversion | generic | simple (no branches), ~89 | 111 (96 and up without native inversion) | [TODO] |
-| 3 | OpFieldFold | 2^s → 1 FRI folding with caller-supplied twiddles | FRI-based systems only (circle or multiplicative domain) | simple (no branches), ~152 | | |
+| 3 | OpFieldFold | 2^s → 1 FRI folding with caller-supplied twiddles | FRI-based systems only (circle or multiplicative domain) | simple (no branches), ~152 | 128 (2.8% compute margin) | [TODO] |
 | 3 | OpMerkleMultiVerify | several Merkle openings against one root | generic | complex (branches: sorts and deduplicates positions, 7 failure paths), ~95 | 128 (2.8% compute margin) | [TODO] |
 | 4 | OpFieldReduce | bytes to field elements (hash to field) | generic | simple (no branches), ~58 | 128 (3.4% compute margin) | [TODO] |
 
