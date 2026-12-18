@@ -1,5 +1,16 @@
 # Opcode border line: a short answer
 
+## In short
+
+| Design | Simple ↔ complex | Generic ↔ specialized | One transaction | Stwo changes (prover only) |
+| --- | --- | --- | --- | --- |
+| #1195's field opcodes, with the 31-bit speedup (~540 lines) | simple | generic | no<br>(96 conjectured bits: 3 transactions plus a join) | none |
+| + Dot, Gather, BitProduct, BatchInv (~445 lines) | simple | generic | 96 conjectured bits;<br>up to 110.5 proven bits | none for 96 conjectured bits;<br>per-round PoW for 96.3 to 110.5 proven bits |
+| + Fold, MerkleMultiVerify (~180 lines) | one complex opcode (MerkleMultiVerify) | Fold is FRI-only | 128.1 proven bits | M31^6 secure field, per-round PoW in the final layer |
+| A whole Stwo verifier as one opcode (not proposed here) | complex | Stwo-specific | not measured | consensus follows the Stwo version: a change in the proving architecture needs a hard fork |
+
+The sections below give the details.
+
 For #1195's 96 conjectured bits, no Stwo change is needed; proven bits above about 72 need prover-side changes. None of the 7 added opcodes is Stwo-specific: 6 are generic, and OpFieldFold serves FRI-based systems only. 6 are simple and 1 (OpMerkleMultiVerify) is complex. Fold (FRI-only) and MerkleMultiVerify (complex) are needed only for 128.1 proven bits; up to 110.5, four generic, simple opcodes suffice. From step 2 on, consensus never computes an inverse: OpFieldBatchInv takes one witness value w, the claimed inverse of the product of a whole batch, checks product × w = 1, and derives every inverse in the batch with multiplications only (the few single inverses are witness values checked with one OpFieldMul). The minimum for one transaction is 3 opcodes at 96.3 proven bits (using #1195's OpFieldInv), 4 without native inversion (96.3 to 110.5 proven bits) and 6 at 128.1.
 
 Proven bits are for the whole recursion chain; see [stwo-one-transaction.md](stwo-one-transaction.md) for how they are counted.
