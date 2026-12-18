@@ -1,21 +1,21 @@
 # Opcode border line: a short answer
 
-Consensus needs no Stwo change. All 7 added opcodes are generic, none specific to Stwo; 6 are simple and 1 (MerkleMultiVerify) complex. The minimum for one transaction is 4 opcodes at 108–111 proven bits and 6 at 128. With #1195's opcodes alone the same proofs need 6–7 transactions plus a join.
+Consensus needs no Stwo change. None of the 7 added opcodes is specific to Stwo: 6 are generic, and Fold serves FRI-based systems only. 6 are simple and 1 (MerkleMultiVerify) complex. The minimum for one transaction is 4 opcodes at 108–111 proven bits and 6 at 128. With #1195's opcodes alone the same proofs need 6–7 transactions plus a join.
 
 ## Opcodes
 
 Sorted by what removing each one costs a 128-bit proof (extra compute mass; the margin is 17K):
 
-| Item | Does | Complexity (own lines) | Without it | 128 bits | 108 bits |
-| --- | --- | --- | --- | --- | --- |
-| OpFieldDot | inner products | simple (no branches), ~99 | +1.86M | does not fit | does not fit |
-| Speedup of the field opcodes for 31-bit fields | faster arithmetic for 31-bit fields in #1195's field opcodes and in Dot, BatchInv, BitProduct and Fold, so lower prices | arithmetic only (no branches), ~540 | +391K | does not fit | does not fit |
-| OpGather | picks elements by index | simple (branches on indices only), ~27 | +239K | does not fit | does not fit |
-| OpFieldBitProduct | products selected by the bits of an index: ω^index for any FRI/STIR/WHIR query, eq(x, r) for sumcheck systems | simple (branches on bits only), ~92 | +212K | does not fit | does not fit |
-| OpFieldBatchInv | inverses checked against one witness inverse; no native inversion | simple (no branches), ~89 | +134K | does not fit | fits |
-| OpMerkleMultiVerify | several Merkle openings against one root | complex (branches: sorts and deduplicates positions, 7 failure paths), ~95 | +67K | does not fit | fits |
-| OpFieldFold | 2^s → 1 FRI folding with caller-supplied twiddles, circle or multiplicative domain | simple (no branches), ~152 | +47K | does not fit | fits |
-| OpFieldReduce | bytes to field elements (hash to field) | simple (no branches), ~58 | +3K | fits | fits |
+| Item | Does | Generic ↔ specialized | Complexity (own lines) | Without it | 128 bits | 108 bits |
+| --- | --- | --- | --- | --- | --- | --- |
+| OpFieldDot | inner products | generic | simple (no branches), ~99 | +1.86M | does not fit | does not fit |
+| Speedup of the field opcodes for 31-bit fields | faster arithmetic for 31-bit fields in #1195's field opcodes and in Dot, BatchInv, BitProduct and Fold, so lower prices | generic (primes between 2^24 and 2^31, such as M31, BabyBear and KoalaBear, with up to two extension levels) | arithmetic only (no branches), ~540 | +391K | does not fit | does not fit |
+| OpGather | picks elements by index | generic | simple (branches on indices only), ~27 | +239K | does not fit | does not fit |
+| OpFieldBitProduct | products selected by the bits of an index | generic (FRI/STIR/WHIR query points, eq(x, r) in sumcheck systems) | simple (branches on bits only), ~92 | +212K | does not fit | does not fit |
+| OpFieldBatchInv | inverses checked against one witness inverse; no native inversion | generic | simple (no branches), ~89 | +134K | does not fit | fits |
+| OpMerkleMultiVerify | several Merkle openings against one root | generic | complex (branches: sorts and deduplicates positions, 7 failure paths), ~95 | +67K | does not fit | fits |
+| OpFieldFold | 2^s → 1 FRI folding with caller-supplied twiddles | FRI-based systems only (circle or multiplicative domain) | simple (no branches), ~152 | +47K | does not fit | fits |
+| OpFieldReduce | bytes to field elements (hash to field) | generic | simple (no branches), ~58 | +3K | fits | fits |
 
 Lines count each item's own consensus code; about 80 more are shared by the opcodes (dispatch, prices).
 
