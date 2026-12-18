@@ -60,7 +60,7 @@ Ori Newman's [roadmap](https://someone235.medium.com/kaspas-roadmap-to-the-pqai-
 | --- | --- | --- | --- | --- |
 | OpFieldDot | m inner products of length n | n multiplications and n additions per product | any linear combination: polynomial evaluation, random linear combinations | 3600 + n·m·e |
 | OpFieldBatchInv | inverses of n elements, checked against a claimed inverse of their product from the witness; no native inversion | n inversions | rational checks, denominators | 3600 + n·(e + 60) + e |
-| OpFieldFold | one folding step of circle FRI, checked against an expected value | a few multiplications, additions and a comparison per position | FRI-based proof systems over the circle domain | 4900 + (2^s − 1)·(e + 200) + s·e |
+| OpFieldFold | 2^s → 1 FRI folding with caller-supplied twiddles, after checking the opened value | a few multiplications, additions and a comparison per position | FRI-based proof systems, circle or multiplicative domain | 4900 + (2^s − 1)·(e + 200) + s·e |
 | OpMerkleMultiVerify | several Merkle openings checked against one root, shared nodes hashed once | one OpHashChain per path | any batched Merkle membership: state commitments, data availability | 5000 + 100 per hash + hashing at 900 per 64-byte block |
 | OpGather | picks fixed-width elements from a vector by index | one split and one concatenation per element | table lookups, reordering columns | 2500 + 5 per element, plus output bytes |
 | OpFieldReduce | splits bytes into n equal chunks and reduces each modulo the base field | one conversion per chunk | hash-to-field for any Fiat–Shamir transcript | 3600 + n·e |
