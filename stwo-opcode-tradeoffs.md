@@ -4,7 +4,7 @@ With conjectured bits, no Stwo change is needed at any level; proven bits above 
 
 ## Steps
 
-Each step adds opcodes to the previous one; the bits are what one transaction reaches once the step is in.
+Each step adds opcodes to the previous one; the bits are what one transaction reaches once the step is in. Every step assumes the 31-bit speedup (last row of the opcode table).
 
 | Step | Adds | Proven bits | Conjectured bits | Consensus code |
 | --- | --- | --- | --- | --- |
@@ -13,7 +13,7 @@ Each step adds opcodes to the previous one; the bits are what one transaction re
 | 3 | + Fold, MerkleMultiVerify | 128 (2.8% compute margin) | [TODO] | ~1,170 lines |
 | 4 | + Reduce | 128 (3.4% compute margin) | [TODO] | ~1,230 lines |
 
-Consensus code includes about 80 lines shared by the opcodes (dispatch, prices) and the speedup below.
+Consensus code includes about 80 lines shared by the opcodes (dispatch, prices) and the 31-bit speedup.
 
 ## Opcodes
 
@@ -28,8 +28,9 @@ Consensus code includes about 80 lines shared by the opcodes (dispatch, prices) 
 | OpFieldFold | 2^s → 1 FRI folding with caller-supplied twiddles | FRI-based systems only (circle or multiplicative domain) | simple (no branches), ~152 | +47K |
 | OpMerkleMultiVerify | several Merkle openings against one root | generic | complex (branches: sorts and deduplicates positions, 7 failure paths), ~95 | +67K |
 | OpFieldReduce | bytes to field elements (hash to field) | generic | simple (no branches), ~58 | +3K |
+| 31-bit speedup (no new opcode) | faster arithmetic in #1195's field opcodes and in Dot, BatchInv, BitProduct and Fold, so lower prices | generic (primes between 2^24 and 2^31, such as M31, BabyBear and KoalaBear, up to two extension levels) | arithmetic only (no branches), ~540 | +391K |
 
-Every step also needs a speedup of the field opcodes for 31-bit fields (about 540 lines, no branches, no new opcode). It makes the arithmetic of #1195's field opcodes and of Dot, BatchInv, BitProduct and Fold faster for primes between 2^24 and 2^31 (M31, BabyBear, KoalaBear, up to two extension levels), so their prices are lower. Without it, only 96 proven bits with all 7 opcodes fit one transaction; the 128-bit proof needs 391K more compute mass.
+Without the 31-bit speedup, the only one-transaction result left is 96 proven bits with all 7 opcodes.
 
 ## Stwo changes (prover only, no consensus effect)
 
