@@ -24,9 +24,10 @@ Strongly recommended in addition: faster arithmetic for 31-bit fields, about 540
 | blowup 128, per-round PoW (final layer only) | 99 | proven | — | 6 files, +79 lines | does not fit | **1** | 7 opcodes, ~690 lines | 198,559 | 412,929 | 794,236 |
 | blowup 128, 21 queries, per-round PoW | 108 | proven | — | ~300 lines (per-round PoW) | does not fit | **1** | 7 opcodes, ~690 lines | 190,798 | 397,568 | 763,192 |
 | blowup 128, 23 queries, per-round PoW, 8-bit XOR tables | 111 (110.5 over the recursion chain) | proven | — | per-round PoW + smaller final circuit (stwo-circuits) | does not fit | **1** | 7 opcodes, ~690 lines | 188,978 | 393,148 | 755,912 |
+| M31^6 secure field, blowup 128, 24 queries, PoW 47 | 128 | proven | 1 (AES-128) | M31^6 field + per-round PoW | does not fit | **1** *(model)* | 7 opcodes, ~690 (+ ~540) lines | 229,900 *(model)* | 488,752 *(model)* | 919,602 *(model)* |
 | M31^6 secure field, blowup 256, 23 queries, PoW 44 | 128 | proven | 1 (AES-128) | M31^6 field + per-round PoW | does not fit | **1** *(model)* | 7 opcodes, ~690 (+ ~540) lines | 228,767 *(model)* | 483,699 *(model)* | 915,068 *(model)* |
 
-Block limits: compute mass 500,000, transient mass 1,000,000; one transaction may use up to a whole block. "Conjectured" counts each query as log2(blowup) bits; this relies on a proximity-gap conjecture whose strongest form was disproved in December 2025 (ePrint 2025/2046). "Proven" uses only proven bounds.
+Block limits: compute mass 500,000, transient mass 1,000,000; one transaction may use up to a whole block. The two 128-bit rows trade proof of work against prover memory: blowup 128 needs 8 times more grinding, blowup 256 about twice the memory (about 130–220 GB against 260–440 GB for the last layer *(model)*). "Conjectured" counts each query as log2(blowup) bits; this relies on a proximity-gap conjecture whose strongest form was disproved in December 2025 (ePrint 2025/2046). "Proven" uses only proven bounds.
 
 ## How the bits are counted
 
@@ -73,7 +74,7 @@ None of this is consensus code. The proven rows need two prover changes:
 - **Proof of work in every round.** Stock Stwo grinds only before the logUp draw and the queries, which caps proven soundness at about 75 bits at blowup 16 and above. Grinding before each random challenge (OODS, batching, each FRI fold) lifts it. In Stwo this is 6 files and 79 lines, plus 27 lines in stwo-circuits; the version with the proof-of-work nonces carried in the proof is about 300 lines in each.
 - **A larger secure field.** QM31 (about 2^124) limits how many bits each round can give. The 128-bit row uses a degree-6 extension of M31, built in the verifier with #1195's OpFieldDefine. In Stwo this is about 1,160 lines outside tests, and about 650 in stwo-circuits.
 
-Proof generation for the 128-bit row needs about 260–440 GB of memory for the last layer *(model)*.
+Proof generation for the 128-bit rows needs about 130–220 GB (blowup 128) or 260–440 GB (blowup 256) of memory for the last layer *(model)*.
 
 ## Reference
 
