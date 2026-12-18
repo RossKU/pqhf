@@ -10,7 +10,7 @@ Strongly recommended in addition: faster arithmetic for 31-bit fields, about 500
 
 | Proof | Soundness (bits) | Counted as | NIST category | Stwo prover change | Tx with #1195 as is | Tx with the 7 opcodes | Consensus code added | Tx bytes | Compute mass (charged) | Transient mass |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| #1195 fixture (blowup 2, 70 queries, PoW 26) | 96 (proven: 60) | conjectured | — | none | 17–21 (PoC) | 4 (at most 21 of the 70 queries per tx) | 7 opcodes, ~670 lines | 242,464 per tx at 21 queries | 478,334 per tx | 969,856 per tx |
+| #1195 fixture (blowup 2, 70 queries, PoW 26) | 96 (proven: 60) | conjectured | — | none | 17–21 (PoC) | 4 (at most 21 of the 70 queries per tx) | none (#1195 as is) | 2.08 MB over all txs (PoC) | — | — |
 | blowup 128, 15 queries | 131 (proven: 70) | conjectured | — | none | does not fit | **1** | 7 opcodes, ~670 lines | 151,914† | 345,084† | 607,656† |
 | blowup 16, 25 queries, PoW 30, unchanged Stwo | 75 | proven | — | none | does not fit | [TODO] | 7 opcodes, ~670 lines | [TODO] | [TODO] | [TODO] |
 | blowup 128, final layer with per-round PoW | 99 | proven | — | 4 files, +16 lines | does not fit | **1** | 7 opcodes, ~670 lines | 197,406† | 454,476† | 789,624† |
