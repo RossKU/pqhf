@@ -1,10 +1,8 @@
 # Opcode border line: a short answer
 
-Stwo changes are prover-only. None of the 7 added opcodes is specific to Stwo: 6 are generic, and Fold serves FRI-based systems only. 6 are simple and 1 (MerkleMultiVerify) complex. The minimum for one transaction is 4 opcodes at 108–111 proven bits and 6 at 128. With #1195's opcodes alone the same proofs need 6–7 transactions plus a join.
+With conjectured bits, no Stwo change is needed at any level; proven bits above about 74 need prover-side changes. 6 of the 7 added opcodes are generic, and Fold serves FRI-based systems only; 6 are simple and 1 (MerkleMultiVerify) complex. The verifier uses no native inversion: every inverse is checked against a witness with OpFieldBatchInv, so #1195's OpFieldInv could be removed. The minimum for one transaction is 4 opcodes at 96–111 proven bits and 6 at 128.
 
 ## Opcodes
-
-Sorted by what removing each one costs a 128-bit proof (extra compute mass; the margin is 17K):
 
 | Item | Does | Generic ↔ specialized | Complexity (own lines) | Without it | 128 bits | 108 bits |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -20,6 +18,8 @@ Sorted by what removing each one costs a 128-bit proof (extra compute mass; the 
 Lines count each item's own consensus code; about 80 more are shared by the opcodes (dispatch, prices).
 
 ## Stwo changes (prover only, no consensus effect)
+
+With conjectured bits (the way #1195 counts its 96), unchanged Stwo is enough: for example, 131 conjectured bits fit one transaction at 292K compute mass. Proven bits need these changes:
 
 | Prover | Proven bits in one transaction |
 | --- | --- |
