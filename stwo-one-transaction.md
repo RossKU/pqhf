@@ -22,14 +22,10 @@ Limits per transaction: compute mass 500,000, transient mass 1,000,000. [TODO: r
 
 ## How the bits are counted
 
-The proven figures are not chosen by us. They follow published bounds, round by round:
-
-- **Stwo's own analysis.** The S-two whitepaper ([ePrint 2026/532](https://eprint.iacr.org/2026/532)) gives the round-by-round errors of the Stwo protocol in the Johnson regime (logUp, composition, OODS, batching, each FRI fold, queries). Every row above is computed from those formulas.
-- **Proximity gaps.** The Johnson-regime bound is from Ben-Sasson, Carmon, Haböck, Kopparty and Saraf ([ePrint 2025/2055](https://eprint.iacr.org/2025/2055)). The same paper shows that going beyond the Johnson radius would need a breakthrough in list decoding, so no proven result exists there today.
-- **Why not count conjectured bits.** The up-to-capacity conjecture behind "log2(blowup) bits per query" was disproved by Crites and Stewart ([ePrint 2025/2046](https://eprint.iacr.org/2025/2046)).
-- **Grinding.** Proof of work before a challenge is credited as in the ethSTARK documentation ([ePrint 2021/582](https://eprint.iacr.org/2021/582)).
-
-Under these bounds 128 proven bits is reachable only one way: a large blowup so each query gives about half of log2(blowup) bits, proof of work before every random challenge, and a secure field large enough that no single round falls below 128 bits. QM31 (about 2^124) is too small for that, so the 128-bit row uses a degree-6 extension of M31. Each of these choices is forced by the published bounds, not tuned to fit a transaction. [`soundness.py`](soundness.py) recomputes every row from these formulas (standard-library Python; `python3 soundness.py`, or pass your own parameters). For the FRI batching and query rounds it agrees exactly with Ethereum's [soundcalc](https://github.com/ethereum/soundcalc); its fold-round bound follows the whitepaper and is more conservative by a constant log2(24). The logUp, composition and OODS rounds use conservative circuit constants; they bind no row except the 111-bit one, where every round is within 0.2 bits of the others.
+- Proven bits follow the round-by-round bounds of the S-two whitepaper ([ePrint 2026/532](https://eprint.iacr.org/2026/532)) in the Johnson regime ([ePrint 2025/2055](https://eprint.iacr.org/2025/2055)), with grinding credited as in [ethSTARK](https://eprint.iacr.org/2021/582).
+- Conjectured bits (log2(blowup) per query) rely on the up-to-capacity conjecture, disproved in [ePrint 2025/2046](https://eprint.iacr.org/2025/2046).
+- Under these bounds, 128 proven bits needs a large blowup, proof of work before every challenge, and a secure field larger than QM31 (here M31^6). These follow from the bounds, not from fitting a transaction.
+- [`soundness.py`](soundness.py) recomputes every row (`python3 soundness.py`, or pass your own parameters); its batching and query rounds match Ethereum's [soundcalc](https://github.com/ethereum/soundcalc).
 
 ## Why proven 128 bits
 
