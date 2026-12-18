@@ -16,7 +16,7 @@ Sorted by what removing each one costs a 128-bit proof (extra compute mass; the 
 | OpFieldFold | 2^s → 1 FRI folding with caller-supplied twiddles, circle or multiplicative domain | moderate, ~152 | +47K | does not fit | fits |
 | OpFieldReduce | bytes to field elements (hash to field) | simple, ~58 | +3K | fits | fits |
 
-Lines count each opcode's own consensus code; about 80 more are shared by all of them (dispatch, prices), included in the totals below. Faster arithmetic for 31-bit fields (about 540 lines) adds no opcode; without it the prices stay higher and the 128-bit proof does not fit one transaction.
+Lines count each opcode's own consensus code; about 80 more are shared by all of them (dispatch, prices), included in the totals below. Faster arithmetic for 31-bit fields (about 540 lines) adds no opcode; without it the prices stay higher and the 128-bit proof does not fit one transaction *(model)*.
 
 ## Stwo changes (prover only, no consensus effect)
 
