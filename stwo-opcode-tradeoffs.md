@@ -1,6 +1,8 @@
 # Opcode border line: a short answer
 
-With conjectured bits, no Stwo change is needed at any level; proven bits above about 74 need prover-side changes. 6 of the 7 added opcodes are generic, and Fold serves FRI-based systems only; 6 are simple and 1 (MerkleMultiVerify) complex. The verifier uses no native inversion: every inverse is checked against a witness with OpFieldBatchInv, so #1195's OpFieldInv could be removed. The minimum for one transaction is 4 opcodes at 96–111 proven bits and 6 at 128.
+With conjectured bits, no Stwo change is needed at any level; proven bits above about 72 need prover-side changes. None of the 7 added opcodes is Stwo-specific: 6 are generic, and OpFieldFold serves FRI-based systems only. 6 are simple and 1 (OpMerkleMultiVerify) is complex. The verifier scripts use no native inversion: inverses are checked against witness values, mostly with OpFieldBatchInv, so from step 2 on they do not need #1195's OpFieldInv. The minimum for one transaction is 3 opcodes at 96.3 proven bits (using #1195's OpFieldInv), 4 without native inversion (96.3 to 110.5 proven bits) and 6 at 128.1.
+
+Proven bits are for the whole recursion chain (union bound over its layers), rounded to one decimal.
 
 ## Steps
 
@@ -9,38 +11,37 @@ Each step adds to the previous one; the bits are what one transaction reaches on
 | Step | Adds | Lines added (total) | Proven bits | Conjectured bits |
 | --- | --- | --- | --- | --- |
 | 0 | 31-bit speedup of the field arithmetic (no new opcode) | ~540 (540) | does not fit one transaction | [TODO] |
-| 1 | Dot, Gather, BitProduct | ~300 (840) | 96 (using #1195's OpFieldInv) | [TODO] |
-| 2 | + BatchInv | ~90 (930) | 111 (96 and up without native inversion) | [TODO] |
-| 3 | + Fold, MerkleMultiVerify | ~250 (1,170) | 128 (2.8% compute margin) | [TODO] |
-| 4 | + Reduce | ~60 (1,230) | 128 (3.4% compute margin) | [TODO] |
+| 1 | Dot, Gather, BitProduct | ~390 (930) | 96.3, using #1195's OpFieldInv | [TODO] |
+| 2 | + BatchInv | ~55 (985) | 96.3 to 110.5, without native inversion | [TODO] |
+| 3 | + Fold, MerkleMultiVerify | ~180 (1,165) | 128.1 (margins: 2.8% compute, 1.8% transient) | [TODO] |
+| 4 | + Reduce | ~60 (1,225) | 128.1 (margins: 3.4% compute, 3.7% transient) | [TODO] |
 
-The 7 opcodes add about 690 lines in all (step 1 includes about 80 lines they share: dispatch, prices).
+The 7 opcodes add about 690 lines in all; step 1 includes about 270 lines they share (element encoding, mixed-level multiplication, size checks, prices). About 200 of the 540 lines of step 0 are the 31-bit kernels of Dot, BatchInv, BitProduct and Fold.
 
 ## Opcodes
 
-"Without it" is the extra compute mass when only that opcode is removed from all 7, for the 128-bit proof (the margin is 17K).
+"Without it" is the extra compute mass when only that opcode is removed from all 7, for the 128.1-bit proof (the margin is 17K).
 
-| Opcode | Does | Generic ↔ specialized | Complexity (own lines) | Without it |
+| Opcode | Does | Generic ↔ specialized | Complexity (own lines, without 31-bit kernels) | Without it |
 | --- | --- | --- | --- | --- |
-| OpFieldDot | inner products | generic | simple (no branches), ~99 | +1.86M |
+| OpFieldDot | inner products | generic | simple (no branches), ~50 | +1.86M |
 | OpGather | picks elements by index | generic | simple (branches on indices only), ~27 | +239K |
-| OpFieldBitProduct | products selected by the bits of an index | generic (FRI/STIR/WHIR query points, eq(x, r) in sumcheck systems) | simple (branches on bits only), ~92 | +212K |
-| OpFieldBatchInv | inverses checked against one witness inverse; no native inversion | generic | simple (no branches), ~89 | +134K |
-| OpFieldFold | 2^s → 1 FRI folding with caller-supplied twiddles | FRI-based systems only (circle or multiplicative domain) | simple (no branches), ~152 | +47K |
-| OpMerkleMultiVerify | several Merkle openings against one root | generic | complex (branches: sorts and deduplicates positions, 7 failure paths), ~95 | +67K |
+| OpFieldBitProduct | products of bases selected by the bits of an index | generic (points selected by the bits of a query index: query points, FRI twiddles; element-wise products) | simple (branches on bits only), ~46 | +212K |
+| OpFieldBatchInv | inverses checked against one witness inverse; no native inversion | generic | simple (no branches), ~54 | +134K |
+| OpFieldFold | 2^s → 1 FRI folding with caller-supplied twiddles | FRI-based systems only (circle or multiplicative domain) | simple (one position check), ~82 | +47K |
+| OpMerkleMultiVerify | several Merkle openings against one root | generic | complex (sorts and deduplicates positions, sibling count depends on positions, 9 failure paths), ~95 | +67K |
 | OpFieldReduce | bytes to field elements (hash to field) | generic | simple (no branches), ~58 | +3K |
-| 31-bit speedup (no new opcode) | faster arithmetic in #1195's field opcodes and in Dot, BatchInv, BitProduct and Fold, so lower prices | generic (primes between 2^24 and 2^31, such as M31, BabyBear and KoalaBear, up to two extension levels) | arithmetic only (no branches), ~540 | +391K |
+| 31-bit speedup (no new opcode) | faster arithmetic in #1195's field opcodes and in Dot, BatchInv, BitProduct and Fold, so lower prices | 31-bit moduli (2^24 < p < 2^31, such as M31, BabyBear and KoalaBear) with binomial extensions of degree 2, 3, 2×2 or 3×2 | arithmetic only (no branches), ~540 | +391K |
 
-Without the 31-bit speedup, the only one-transaction result left is 96 proven bits with all 7 opcodes.
+Without the 31-bit speedup, the only proven-bits result left in one transaction is 96.3 bits with all 7 opcodes.
 
 ## Stwo changes (prover only, no consensus effect)
 
 | Prover | Proven bits in one transaction |
 | --- | --- |
-| unchanged Stwo | about 74 |
-| proof of work before every challenge, final layer only (79 lines in Stwo, 27 in stwo-circuits) | 99 |
-| proof of work before every challenge, all layers (about 300 lines each in Stwo and stwo-circuits) | 108 |
-| the same, plus a smaller final circuit (8-bit XOR tables, stwo-circuits) | 111 |
-| the same proof of work, plus the M31^6 secure field (about 1,160 lines in Stwo, 650 in stwo-circuits) | 128 |
+| unchanged Stwo | 72.4 |
+| per-round PoW, all layers: proof of work before every challenge, nonces in the proof (about 300 lines each in Stwo and stwo-circuits) | 96.3 and 108.1 |
+| the same, plus a smaller final circuit (8-bit XOR tables; stwo-circuits, about 220 lines added and 580 removed) | 110.5 |
+| M31^6 secure field in both layers, per-round PoW, final layer only (8 bits before FRI batching), 8-bit XOR tables (Stwo about 1,210 lines; stwo-circuits about 880 added and 1,020 removed, plus a 1,050-line recursion-chain driver; stwo-cairo 3 lines) | 128.1 |
 
 Details: [stwo-one-transaction.md](stwo-one-transaction.md) · PR: [saefstroem/rusty-kaspa#5](https://github.com/saefstroem/rusty-kaspa/pull/5)
