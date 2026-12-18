@@ -33,7 +33,7 @@ Block limits: compute mass 500,000, transient mass 1,000,000; one transaction ma
 - Proven bits follow the round-by-round bounds of the S-two whitepaper ([ePrint 2026/532](https://eprint.iacr.org/2026/532)) in the Johnson regime ([ePrint 2025/2055](https://eprint.iacr.org/2025/2055)), with grinding credited as in [ethSTARK](https://eprint.iacr.org/2021/582).
 - Conjectured bits (log2(blowup) per query) rely on the up-to-capacity conjecture, disproved in [ePrint 2025/2046](https://eprint.iacr.org/2025/2046).
 - Under these bounds, 128 proven bits needs a large blowup and a secure field larger than QM31 (here M31^6). With M31^6, only the FRI-batching round of the final layer needs extra proof of work (8 bits). Within that, blowup, query count and proof of work are chosen to fit one transaction.
-- [`soundness.py`](soundness.py) computes the bits of each layer and the chain bound (`python3 soundness.py`, or pass a layer's parameters); its batching and query rounds match Ethereum's [soundcalc](https://github.com/ethereum/soundcalc) at the same Johnson parameter.
+- [`soundness.py`](soundness.py) reproduces every row, including the 96.3-bit proof in [stwo-opcode-tradeoffs.md](stwo-opcode-tradeoffs.md) (`python3 soundness.py`; pass a layer's parameters for other configurations); its batching and query rounds match Ethereum's [soundcalc](https://github.com/ethereum/soundcalc) at the same Johnson parameter.
 
 ## Why proven 128 bits
 
@@ -72,8 +72,6 @@ None of this is consensus code. The proven rows need two prover changes:
 
 - **Proof of work before every challenge.** Stock Stwo grinds only before the logUp draw and the queries, which caps proven soundness at about 75 bits per layer at blowup 16 and above (72.4 over the unchanged-Stwo chain). Grinding before each random challenge (OODS, batching, each FRI fold) lifts it. The 108.1- and 110.5-bit proofs use it in all layers, with the nonces carried in the proof (per-round PoW, all layers): about 300 lines in Stwo and about 290 in stwo-circuits. The 110.5-bit proof also uses a smaller final circuit with 8-bit XOR tables (stwo-circuits, about 220 lines added and 580 removed).
 - **A larger secure field.** QM31 (about 2^124) limits how many bits each round can give. The 128.1-bit proof uses a degree-6 extension of M31 in both layers, built in the verifier with #1195's OpFieldDefine, with per-round PoW in the final layer only (8 bits before FRI batching) and the 8-bit XOR tables. Its patches: Stwo about 1,210 lines (field, proof of work, grinder hook); stwo-circuits about 880 lines added and 1,020 removed, plus a 1,050-line recursion-chain driver; stwo-cairo 3 lines.
-
-The 128.1-bit proof was generated in about 1.5 hours with GPU grinding, using a disk-backed allocator; the last layer peaked at about 145 GB.
 
 ## Reference
 

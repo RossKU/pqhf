@@ -3,7 +3,7 @@
 # Proven bits: S-two whitepaper, ePrint 2026/532 (Thm 15, Thm 19, Thm 22, Table 4), which uses the
 # Johnson-regime proximity gaps of Ben-Sasson, Carmon, Habock, Kopparty, Saraf, ePrint 2025/2055.
 # Conjectured bits: each query counted as log2(blowup) bits (ethSTARK documentation, ePrint 2021/582).
-# Usage: python3 soundness.py            table of the explainer rows
+# Usage: python3 soundness.py            every row of the docs' tables, checked against the docs
 #        python3 soundness.py --help     custom parameters
 import argparse
 import math
@@ -105,22 +105,31 @@ def layer(L, b, q, zq, zint, cols=CIRCUIT, e=4, fold=4, rule="stwo", **rp):
     return dict(L=L, b=b, q=q, zq=zq, zint=zint, cols=cols, e=e, ext_cols=e, fold=fold, pow_rule=rule, rpow=rp)
 
 
+# Earlier recursion layers shared by several rows
+UNCHANGED_L1 = layer(21, 2, 51, 26, 20)                       # verifies the Cairo test proof, unchanged Stwo
+UNCHANGED_L2 = layer(20, 4, 26, 26, 20)                       # unchanged Stwo, blowup 16
+RPOW_L1 = layer(21, 4, 45, 35, 24, comp=3, oods=15, batch=39, folds=[35, 30, 25, 21, 17, 10])
+RPOW_L2 = layer(20, 4, 43, 36, 23, comp=4, oods=15, batch=40, folds=[36, 31, 26, 22, 18])
+
 ROWS = [
-    # name, final layer, earlier recursion layers (for the chain bound), table value (bits, counted as)
-    ("#1195 fixture", layer(21, 1, 70, 26, 20, fold=1, oods=16), [], (96, "conj")),
-    ("blowup 128, q15", layer(20, 7, 15, 26, 20), [], (131, "conj")),
-    ("final layer, per-round PoW", layer(20, 7, 22, 30, 20, oods=3, batch=30, folds=[26, 22, 18, 14, 10]), [],
-     (99.23, "proven")),
-    ("T108", layer(20, 7, 21, 41, 20, oods=11, batch=41, folds=[37, 33, 27, 23, 19]),
-     [layer(21, 4, 45, 35, 24, comp=3, oods=15, batch=39, folds=[35, 30, 25, 21, 17, 10]),
-      layer(20, 4, 43, 36, 23, comp=4, oods=15, batch=40, folds=[36, 31, 26, 22, 18])], (108.24, "proven")),
-    ("XOR-8", layer(19, 7, 23, 38, 21, XOR8, comp=3, oods=13, batch=42, folds=[39, 35, 29, 25, 20]),
+    # name, final layer, earlier recursion layers (for the chain bound),
+    # (value in the docs, counted as, unrounded reference for proven chain bits)
+    ("#1195 fixture", layer(21, 1, 70, 26, 20, fold=1, oods=16), [], (96, "conj", None)),
+    ("blowup 128, 15 queries", layer(20, 7, 15, 26, 20), [UNCHANGED_L1, UNCHANGED_L2], (131, "conj", None)),
+    ("unchanged Stwo, blowup 16, 26 queries", UNCHANGED_L2, [UNCHANGED_L1], (72.4, "proven", 72.42)),
+    ("per-round PoW, all layers, 17 queries",
+     layer(20, 7, 17, 41, 20, batch=31, folds=[26, 22, 18, 14, 10]), [RPOW_L1, RPOW_L2], (96.3, "proven", 96.27)),
+    ("per-round PoW, all layers, 21 queries",
+     layer(20, 7, 21, 41, 20, oods=11, batch=41, folds=[37, 33, 27, 23, 19]), [RPOW_L1, RPOW_L2],
+     (108.1, "proven", 108.14)),
+    ("per-round PoW, all layers, 8-bit XOR tables",
+     layer(19, 7, 23, 38, 21, XOR8, comp=3, oods=13, batch=42, folds=[39, 35, 29, 25, 20]),
      [layer(21, 4, 45, 35, 24, XOR8, comp=3, oods=15, batch=39, folds=[35, 30, 25, 21, 17, 10]),
-      layer(20, 6, 28, 37, 24, XOR8, comp=5, oods=16, batch=43, folds=[39, 35, 30, 25, 21])], (111.15, "proven")),
-    ("M31^6 128", layer(20, 7, 25, 44, 0, M31_6, e=6, rule="m31_6", batch=3),
-     [layer(20, 5, 47, 30, 0, M31_6, e=6, rule="m31_6")] * 2, (128, "proven")),
+      layer(20, 6, 28, 37, 24, XOR8, comp=5, oods=16, batch=43, folds=[39, 35, 30, 25, 21])], (110.5, "proven", 110.53)),
+    ("M31^6, per-round PoW in the final layer only",
+     layer(20, 7, 24, 47, 0, M31_6, e=6, rule="m31_6", batch=8),
+     [layer(18, 5, 47, 30, 0, M31_6, e=6, rule="m31_6")], (128.1, "proven", 128.12)),
 ]
-CHAIN_TABLE = {"T108": 107.88, "XOR-8": 110.53}
 
 
 def params(c):
@@ -139,18 +148,24 @@ def show(name, c, earlier=(), table=None):
     print(f"   logUp {r['logUp']:.2f}  comp {r['comp']:.2f}  OODS {r['OODS']:.2f}  batch {r['batch']:.2f}  "
           f"folds {folds}  query {r['query']:.2f}")
     line = f"   proven {v:.2f} (m={m}, limited by {min(r, key=r.get)})  conjectured {conjectured(c)}"
+    chain = v
     if earlier:
         layers = [proven(x)[0] for x in earlier]
-        line += f"  | earlier layers {' / '.join(f'{x:.2f}' for x in layers)}, chain (union bound) {union(layers + [v]):.2f}"
+        chain = union(layers + [v])
+        line += f"  | earlier layers {' / '.join(f'{x:.2f}' for x in layers)}, chain (union bound) {chain:.2f}"
     print(line)
+    ok = True
     if table:
-        tv, kind = table
-        got = v if kind == "proven" else conjectured(c)
-        msg = f"   table: {tv} {kind}, delta {got - tv:+.2f}"
-        if name in CHAIN_TABLE and earlier:
-            msg += f"; chain table {CHAIN_TABLE[name]}, delta {union(layers + [v]) - CHAIN_TABLE[name]:+.2f}"
-        print(msg)
+        tv, kind, ref = table
+        if kind == "proven":
+            ok = round(chain, 1) == tv and abs(chain - ref) <= 0.01
+            msg = f"   docs: {tv} proven (chain, one decimal); reference {ref}, delta {chain - ref:+.3f}"
+        else:
+            ok = conjectured(c) == tv
+            msg = f"   docs: {tv} conjectured, delta {conjectured(c) - tv:+d}"
+        print(msg + ("  OK" if ok else "  MISMATCH"))
     print()
+    return ok
 
 
 def main():
@@ -168,9 +183,9 @@ def main():
     ap.add_argument("--pow-rule", default="stwo", choices=("stwo", "m31_6", "nominal"))
     a = ap.parse_args()
     if a.log_size is None:
-        for name, c, earlier, table in ROWS:
-            show(name, c, earlier, table)
-        return
+        bad = [name for name, c, earlier, table in ROWS if not show(name, c, earlier, table)]
+        print("all rows match the docs" if not bad else "MISMATCH: " + ", ".join(bad))
+        raise SystemExit(1 if bad else 0)
     rp = [int(x) for x in a.round_pow.split(",") if x != ""]
     rp += [0] * (3 - len(rp))
     c = layer(a.log_size, a.blowup, a.queries, a.pow, a.interaction_pow, tuple(int(x) for x in a.cols.split(",")),
