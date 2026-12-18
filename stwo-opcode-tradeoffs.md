@@ -1,6 +1,6 @@
 # Opcode border line: a short answer
 
-With conjectured bits, no Stwo change is needed at any level; proven bits above about 72 need prover-side changes. None of the 7 added opcodes is Stwo-specific: 6 are generic, and OpFieldFold serves FRI-based systems only. 6 are simple and 1 (OpMerkleMultiVerify) is complex. The verifier scripts use no native inversion: inverses are checked against witness values, mostly with OpFieldBatchInv, so from step 2 on they do not need #1195's OpFieldInv. The minimum for one transaction is 3 opcodes at 96.3 proven bits (using #1195's OpFieldInv), 4 without native inversion (96.3 to 110.5 proven bits) and 6 at 128.1.
+With conjectured bits, no Stwo change is needed at any level; proven bits above about 72 need prover-side changes. None of the 7 added opcodes is Stwo-specific: 6 are generic, and OpFieldFold serves FRI-based systems only. 6 are simple and 1 (OpMerkleMultiVerify) is complex. From step 2 on, consensus never computes an inverse: OpFieldBatchInv takes one witness value w, the claimed inverse of the product of a whole batch, checks product × w = 1, and derives every inverse in the batch with multiplications only (the few single inverses are witness values checked with one OpFieldMul). The minimum for one transaction is 3 opcodes at 96.3 proven bits (using #1195's OpFieldInv), 4 without native inversion (96.3 to 110.5 proven bits) and 6 at 128.1.
 
 Proven bits are for the whole recursion chain (union bound over its layers), rounded to one decimal.
 
@@ -27,7 +27,7 @@ The 7 opcodes add about 690 lines in all; step 1 includes about 270 lines they s
 | OpFieldDot | inner products | generic | simple (no branches), ~50 | +1.86M |
 | OpGather | picks elements by index | generic | simple (branches on indices only), ~27 | +239K |
 | OpFieldBitProduct | products of bases selected by the bits of an index | generic (points selected by the bits of a query index: query points, FRI twiddles; element-wise products) | simple (branches on bits only), ~46 | +212K |
-| OpFieldBatchInv | inverses checked against one witness inverse; no native inversion | generic | simple (no branches), ~54 | +134K |
+| OpFieldBatchInv | all inverses of a batch from one witness value (the inverse of their product), checked with one comparison; multiplications only | generic | simple (no branches), ~54 | +134K |
 | OpFieldFold | 2^s → 1 FRI folding with caller-supplied twiddles | FRI-based systems only (circle or multiplicative domain) | simple (one position check), ~82 | +47K |
 | OpMerkleMultiVerify | several Merkle openings against one root | generic | complex (sorts and deduplicates positions, sibling count depends on positions, 9 failure paths), ~95 | +67K |
 | OpFieldReduce | bytes to field elements (hash to field) | generic | simple (no branches), ~58 | +3K |
