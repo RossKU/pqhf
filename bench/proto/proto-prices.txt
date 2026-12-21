@@ -1,0 +1,180 @@
+# price_bench proto_price_vs_time (REL rows: units/op, ns/op, need/charged = 1.5 x time / price)
+# fields: degree-4 shapes and the rest at the committed prices (first full run)
+REL Define BabyBear^4 x^4=11                             units/op=    10420.0 ns/op=       599.6 need/charged=  0.143
+REL BabyBear^4 x^4=11 add                                units/op=     3516.0 ns/op=       259.7 need/charged=  0.224
+REL BabyBear^4 x^4=11 sub                                units/op=     3516.0 ns/op=       191.8 need/charged=  0.220
+REL BabyBear^4 x^4=11 mul                                units/op=     4436.0 ns/op=       187.5 need/charged=  0.175
+REL BabyBear^4 x^4=11 inv                                units/op=     8596.0 ns/op=       519.2 need/charged=  0.253
+REL BabyBear^4 x^4=11 x base mul                         units/op=     4436.0 ns/op=       184.6 need/charged=  0.172
+REL BabyBear^4 x^4=11 base add                           units/op=     3054.0 ns/op=       192.9 need/charged=  0.255
+REL BabyBear^4 x^4=11 base mul                           units/op=     2984.0 ns/op=       178.7 need/charged=  0.256
+REL BabyBear^4 x^4=11 base inv                           units/op=     4258.0 ns/op=       429.3 need/charged=  0.265
+REL Dot BabyBear^4 x^4=11 top x top n=64                 units/op=    13728.0 ns/op=      1159.0 need/charged=  0.302
+REL Dot BabyBear^4 x^4=11 top x base n=64                units/op=    11808.0 ns/op=       710.0 need/charged=  0.164
+REL Dot BabyBear^4 x^4=11 base x base n=64               units/op=    11412.0 ns/op=       524.0 need/charged=  0.127
+REL BitProduct BabyBear^4 x^4=11 n=1 m=64                units/op=    15436.0 ns/op=      2570.0 need/charged=  0.369
+REL Reduce BabyBear^4 x^4=11 16B n=16                    units/op=     9104.0 ns/op=       601.4 need/charged=  0.139
+REL Reduce BabyBear^4 x^4=11 64B n=4                     units/op=     8936.0 ns/op=       975.8 need/charged=  0.293
+REL BatchInv BabyBear^4 x^4=11 n=64                      units/op=    23598.0 ns/op=      2729.0 need/charged=  0.397
+REL Fold BabyBear^4 x^4=11 s=4                           units/op=    11038.0 ns/op=       951.7 need/charged=  0.298
+REL Define KoalaBear^4 x^4=3                             units/op=    10420.0 ns/op=       327.4 need/charged=  0.124
+REL KoalaBear^4 x^4=3 add                                units/op=     3516.0 ns/op=       183.9 need/charged=  0.214
+REL KoalaBear^4 x^4=3 sub                                units/op=     3516.0 ns/op=       182.9 need/charged=  0.214
+REL KoalaBear^4 x^4=3 mul                                units/op=     4436.0 ns/op=       196.6 need/charged=  0.174
+REL KoalaBear^4 x^4=3 inv                                units/op=     8596.0 ns/op=       497.0 need/charged=  0.242
+REL KoalaBear^4 x^4=3 x base mul                         units/op=     4436.0 ns/op=       180.4 need/charged=  0.172
+REL KoalaBear^4 x^4=3 base add                           units/op=     3054.0 ns/op=       265.7 need/charged=  0.266
+REL KoalaBear^4 x^4=3 base mul                           units/op=     2984.0 ns/op=       183.9 need/charged=  0.256
+REL KoalaBear^4 x^4=3 base inv                           units/op=     4258.0 ns/op=       198.4 need/charged=  0.201
+REL Dot KoalaBear^4 x^4=3 top x top n=64                 units/op=    13728.0 ns/op=       939.5 need/charged=  0.295
+REL Dot KoalaBear^4 x^4=3 top x base n=64                units/op=    11808.0 ns/op=       352.5 need/charged=  0.128
+REL Dot KoalaBear^4 x^4=3 base x base n=64               units/op=    11412.0 ns/op=       290.0 need/charged=  0.105
+REL BitProduct KoalaBear^4 x^4=3 n=1 m=64                units/op=    15436.0 ns/op=      1074.0 need/charged=  0.296
+REL Reduce KoalaBear^4 x^4=3 16B n=16                    units/op=     9104.0 ns/op=       447.4 need/charged=  0.128
+REL Reduce KoalaBear^4 x^4=3 64B n=4                     units/op=     8936.0 ns/op=       716.6 need/charged=  0.273
+REL BatchInv KoalaBear^4 x^4=3 n=64                      units/op=    23598.0 ns/op=      2773.5 need/charged=  0.404
+REL Fold KoalaBear^4 x^4=3 s=4                           units/op=    11038.0 ns/op=       967.7 need/charged=  0.305
+REL Define KoalaBear^6 2x3                               units/op=    10760.0 ns/op=       894.6 need/charged=  0.202
+REL KoalaBear^6 2x3 add                                  units/op=     3824.0 ns/op=       287.6 need/charged=  0.249
+REL KoalaBear^6 2x3 sub                                  units/op=     3824.0 ns/op=       289.7 need/charged=  0.251
+REL KoalaBear^6 2x3 mul                                  units/op=     7324.0 ns/op=       389.9 need/charged=  0.141
+REL KoalaBear^6 2x3 inv                                  units/op=    12116.0 ns/op=      1241.0 need/charged=  0.329
+REL KoalaBear^6 2x3 x base mul                           units/op=     7324.0 ns/op=       366.1 need/charged=  0.153
+REL KoalaBear^6 2x3 base add                             units/op=     3054.0 ns/op=       311.4 need/charged=  0.321
+REL KoalaBear^6 2x3 base mul                             units/op=     2984.0 ns/op=       277.4 need/charged=  0.322
+REL KoalaBear^6 2x3 base inv                             units/op=     4258.0 ns/op=       287.4 need/charged=  0.237
+REL Dot KoalaBear^6 2x3 top x top n=64                   units/op=    18344.0 ns/op=      4739.0 need/charged=  0.628
+REL Dot KoalaBear^6 2x3 top x base n=64                  units/op=    12072.0 ns/op=       984.0 need/charged=  0.171
+REL Dot KoalaBear^6 2x3 base x base n=64                 units/op=    11412.0 ns/op=       518.5 need/charged=  0.131
+REL BitProduct KoalaBear^6 2x3 n=1 m=64                  units/op=    20556.0 ns/op=      6335.0 need/charged=  0.726
+REL Reduce KoalaBear^6 2x3 16B n=16                      units/op=     9104.0 ns/op=       447.0 need/charged=  0.140
+REL Reduce KoalaBear^6 2x3 64B n=4                       units/op=     8936.0 ns/op=      1091.4 need/charged=  0.307
+REL BatchInv KoalaBear^6 2x3 n=64                        units/op=    38006.0 ns/op=     15397.0 need/charged=  0.797
+REL Fold KoalaBear^6 2x3 s=4                             units/op=    12474.0 ns/op=      2040.0 need/charged=  0.468
+# wide shapes (degree 5, 6) and binary at the committed prices, two runs
+REL Dot GF(2^64) top x GF(2) n=64                        units/op=    13016.0 ns/op=      6375.5 need/charged=  0.846
+REL Dot GF(2^64)^3 top x first level n=64                units/op=    30632.0 ns/op=      7527.5 need/charged=  0.537
+REL Dot GF(2^64)^3 top x GF(2) n=64                      units/op=    30632.0 ns/op=      6108.0 need/charged=  0.614
+REL Dot GF(2^128) top x GF(2) n=64                       units/op=    25376.0 ns/op=      4528.0 need/charged=  0.590
+REL BabyBear^5 x^5=2 mul                                 units/op=     5240.0 ns/op=       654.5 need/charged=  0.224
+REL BabyBear^5 x^5=2 x base mul                          units/op=     5240.0 ns/op=       578.3 need/charged=  0.191
+REL BabyBear^5 x^5=2 base mul                            units/op=     2984.0 ns/op=       284.7 need/charged=  0.286
+REL Dot BabyBear^5 x^5=2 top x top n=64                  units/op=    18724.0 ns/op=      8173.5 need/charged=  0.614
+REL Dot BabyBear^5 x^5=2 top x base n=64                 units/op=    12580.0 ns/op=      1184.0 need/charged=  0.148
+REL Dot BabyBear^5 x^5=2 base x base n=64                units/op=    11540.0 ns/op=       888.5 need/charged=  0.113
+REL BitProduct BabyBear^5 x^5=2 n=1 m=64                 units/op=    20684.0 ns/op=      7325.0 need/charged=  0.666
+REL BatchInv BabyBear^5 x^5=2 n=64                       units/op=    38908.0 ns/op=     16477.0 need/charged=  0.635
+REL Fold BabyBear^5 x^5=2 s=4                            units/op=    12704.0 ns/op=      3252.3 need/charged=  0.407
+REL BabyBear^6 x^6=31 mul                                units/op=     6204.0 ns/op=       849.7 need/charged=  0.220
+REL BabyBear^6 x^6=31 x base mul                         units/op=     6204.0 ns/op=       646.8 need/charged=  0.191
+REL BabyBear^6 x^6=31 base mul                           units/op=     2984.0 ns/op=       481.1 need/charged=  0.343
+REL Dot BabyBear^6 x^6=31 top x top n=64                 units/op=    21800.0 ns/op=      8805.0 need/charged=  0.687
+REL Dot BabyBear^6 x^6=31 top x base n=64                units/op=    12840.0 ns/op=      3746.0 need/charged=  0.267
+REL Dot BabyBear^6 x^6=31 base x base n=64               units/op=    11540.0 ns/op=       788.0 need/charged=  0.134
+REL BitProduct BabyBear^6 x^6=31 n=1 m=64                units/op=    24012.0 ns/op=     11995.0 need/charged=  0.751
+REL BatchInv BabyBear^6 x^6=31 n=64                      units/op=    48428.0 ns/op=     24884.0 need/charged=  0.780
+REL Fold BabyBear^6 x^6=31 s=4                           units/op=    13680.0 ns/op=      6203.7 need/charged=  0.629
+REL M31^6 x^6=5 mul                                      units/op=     6204.0 ns/op=       735.3 need/charged=  0.181
+REL M31^6 x^6=5 x base mul                               units/op=     6204.0 ns/op=       581.0 need/charged=  0.194
+REL M31^6 x^6=5 base mul                                 units/op=     2984.0 ns/op=       474.0 need/charged=  0.332
+REL Dot M31^6 x^6=5 top x top n=64                       units/op=    21800.0 ns/op=      4467.0 need/charged=  0.642
+REL Dot M31^6 x^6=5 top x base n=64                      units/op=    12840.0 ns/op=       571.0 need/charged=  0.158
+REL Dot M31^6 x^6=5 base x base n=64                     units/op=    11540.0 ns/op=       381.0 need/charged=  0.116
+REL BitProduct M31^6 x^6=5 n=1 m=64                      units/op=    24012.0 ns/op=      4952.0 need/charged=  0.714
+REL BatchInv M31^6 x^6=5 n=64                            units/op=    48428.0 ns/op=     11432.5 need/charged=  0.768
+REL Fold M31^6 x^6=5 s=4                                 units/op=    13680.0 ns/op=      2043.0 need/charged=  0.483
+REL GF(2^64) mul                                         units/op=     3158.0 ns/op=       339.9 need/charged=  0.380
+REL Dot GF(2^64) top x top n=64                          units/op=    13016.0 ns/op=      6268.5 need/charged=  0.650
+REL BitProduct GF(2^64) n=1 m=64                         units/op=    14220.0 ns/op=      6797.5 need/charged=  0.734
+REL BatchInv GF(2^64) n=64                               units/op=    35107.0 ns/op=     14064.5 need/charged=  0.606
+REL GF(2^64)^3 mul                                       units/op=     6174.0 ns/op=      2084.6 need/charged=  0.495
+REL Dot GF(2^64)^3 top x top n=64                        units/op=   118632.0 ns/op=     19039.0 need/charged=  0.570
+REL BitProduct GF(2^64)^3 n=1 m=64                       units/op=   120844.0 ns/op=     19693.0 need/charged=  0.577
+REL BatchInv GF(2^64)^3 n=64                             units/op=   354581.0 ns/op=     52775.0 need/charged=  0.537
+REL GF(2^128) mul                                        units/op=     3516.0 ns/op=       370.1 need/charged=  0.372
+REL Dot GF(2^128) top x top n=64                         units/op=    25376.0 ns/op=      3598.5 need/charged=  0.505
+REL BitProduct GF(2^128) n=1 m=64                        units/op=    27084.0 ns/op=      3182.5 need/charged=  0.512
+REL BatchInv GF(2^128) n=64                              units/op=    72804.0 ns/op=      7479.0 need/charged=  0.448
+REL Dot GF(2^64) top x GF(2) n=64                        units/op=    13016.0 ns/op=      1948.5 need/charged=  0.645
+REL Dot GF(2^64)^3 top x first level n=64                units/op=    30632.0 ns/op=      3819.5 need/charged=  0.537
+REL Dot GF(2^64)^3 top x GF(2) n=64                      units/op=    30632.0 ns/op=      4436.0 need/charged=  0.625
+REL Dot GF(2^128) top x GF(2) n=64                       units/op=    25376.0 ns/op=      3466.0 need/charged=  0.592
+REL BabyBear^5 x^5=2 mul                                 units/op=     5240.0 ns/op=       198.4 need/charged=  0.163
+REL BabyBear^5 x^5=2 x base mul                          units/op=     5240.0 ns/op=       197.8 need/charged=  0.163
+REL BabyBear^5 x^5=2 base mul                            units/op=     2984.0 ns/op=       178.0 need/charged=  0.256
+REL Dot BabyBear^5 x^5=2 top x top n=64                  units/op=    18724.0 ns/op=      2018.0 need/charged=  0.468
+REL Dot BabyBear^5 x^5=2 top x base n=64                 units/op=    12580.0 ns/op=       320.0 need/charged=  0.110
+REL Dot BabyBear^5 x^5=2 base x base n=64                units/op=    11540.0 ns/op=       225.5 need/charged=  0.085
+REL BitProduct BabyBear^5 x^5=2 n=1 m=64                 units/op=    20684.0 ns/op=      2372.0 need/charged=  0.496
+REL BatchInv BabyBear^5 x^5=2 n=64                       units/op=    38908.0 ns/op=      5562.5 need/charged=  0.617
+REL Fold BabyBear^5 x^5=2 s=4                            units/op=    12704.0 ns/op=      1323.3 need/charged=  0.364
+REL BabyBear^6 x^6=31 mul                                units/op=     6204.0 ns/op=       215.7 need/charged=  0.150
+REL BabyBear^6 x^6=31 x base mul                         units/op=     6204.0 ns/op=       218.0 need/charged=  0.151
+REL BabyBear^6 x^6=31 base mul                           units/op=     2984.0 ns/op=       184.7 need/charged=  0.266
+REL Dot BabyBear^6 x^6=31 top x top n=64                 units/op=    21800.0 ns/op=      2806.5 need/charged=  0.557
+REL Dot BabyBear^6 x^6=31 top x base n=64                units/op=    12840.0 ns/op=       409.0 need/charged=  0.138
+REL Dot BabyBear^6 x^6=31 base x base n=64               units/op=    11540.0 ns/op=       276.5 need/charged=  0.104
+REL BitProduct BabyBear^6 x^6=31 n=1 m=64                units/op=    24012.0 ns/op=      3332.0 need/charged=  0.599
+REL BatchInv BabyBear^6 x^6=31 n=64                      units/op=    48428.0 ns/op=      7475.0 need/charged=  0.667
+REL Fold BabyBear^6 x^6=31 s=4                           units/op=    13680.0 ns/op=      1356.0 need/charged=  0.424
+REL M31^6 x^6=5 mul                                      units/op=     6204.0 ns/op=       373.1 need/charged=  0.186
+REL M31^6 x^6=5 x base mul                               units/op=     6204.0 ns/op=       347.0 need/charged=  0.177
+REL M31^6 x^6=5 base mul                                 units/op=     2984.0 ns/op=       336.0 need/charged=  0.358
+REL Dot M31^6 x^6=5 top x top n=64                       units/op=    21800.0 ns/op=      4104.0 need/charged=  0.664
+REL Dot M31^6 x^6=5 top x base n=64                      units/op=    12840.0 ns/op=       555.0 need/charged=  0.152
+REL Dot M31^6 x^6=5 base x base n=64                     units/op=    11540.0 ns/op=       356.0 need/charged=  0.108
+REL BitProduct M31^6 x^6=5 n=1 m=64                      units/op=    24012.0 ns/op=      4721.0 need/charged=  0.699
+REL BatchInv M31^6 x^6=5 n=64                            units/op=    48428.0 ns/op=      7884.5 need/charged=  0.666
+REL Fold M31^6 x^6=5 s=4                                 units/op=    13680.0 ns/op=      2224.7 need/charged=  0.498
+REL GF(2^64) mul                                         units/op=     3158.0 ns/op=       450.9 need/charged=  0.392
+REL Dot GF(2^64) top x top n=64                          units/op=    13016.0 ns/op=      3215.0 need/charged=  0.596
+REL BitProduct GF(2^64) n=1 m=64                         units/op=    14220.0 ns/op=      4435.5 need/charged=  0.755
+REL BatchInv GF(2^64) n=64                               units/op=    35107.0 ns/op=      8258.0 need/charged=  0.573
+REL GF(2^64)^3 mul                                       units/op=     6174.0 ns/op=      1274.9 need/charged=  0.496
+REL Dot GF(2^64)^3 top x top n=64                        units/op=   118632.0 ns/op=     21701.5 need/charged=  0.580
+REL BitProduct GF(2^64)^3 n=1 m=64                       units/op=   120844.0 ns/op=     22570.0 need/charged=  0.586
+REL BatchInv GF(2^64)^3 n=64                             units/op=   354581.0 ns/op=     67376.0 need/charged=  0.566
+REL GF(2^128) mul                                        units/op=     3516.0 ns/op=       932.0 need/charged=  0.429
+REL Dot GF(2^128) top x top n=64                         units/op=    25376.0 ns/op=     10733.0 need/charged=  0.503
+REL BitProduct GF(2^128) n=1 m=64                        units/op=    27084.0 ns/op=     12684.0 need/charged=  0.606
+REL BatchInv GF(2^128) n=64                              units/op=    72804.0 ns/op=     33286.5 need/charged=  0.589
+# Poseidon2 and Keccak at the committed prices (rk-opcodes-proto 48fbbf2)
+REL Poseidon2 BabyBear t=16 x^7                          units/op=     8916.0 ns/op=      1162.7 need/charged=  0.558
+REL Poseidon2Define BabyBear t=16 x^7                    units/op=     2200.0 ns/op=       222.5 need/charged=  0.433
+REL HashChain Poseidon2 BabyBear t=16 x^7 depth 1        units/op=     8884.0 ns/op=      1426.0 need/charged=  0.688
+REL HashChain Poseidon2 BabyBear t=16 x^7 depth 22       units/op=   194776.0 ns/op=     25304.5 need/charged=  0.557
+REL MerkleMulti Poseidon2 BabyBear t=16 x^7 d22 k1       units/op=   210896.0 ns/op=     25627.7 need/charged=  0.525
+REL Poseidon2 BabyBear t=24 x^7                          units/op=    14196.0 ns/op=      1873.3 need/charged=  0.568
+REL Poseidon2Define BabyBear t=24 x^7                    units/op=     2520.0 ns/op=       265.5 need/charged=  0.455
+REL HashChain Poseidon2 BabyBear t=24 x^7 depth 1        units/op=    14132.0 ns/op=      1965.0 need/charged=  0.604
+REL HashChain Poseidon2 BabyBear t=24 x^7 depth 22       units/op=   310232.0 ns/op=     41969.2 need/charged=  0.572
+REL MerkleMulti Poseidon2 BabyBear t=24 x^7 d22 k1       units/op=   331600.0 ns/op=     42007.7 need/charged=  0.547
+REL Poseidon2 KoalaBear t=16 x^3                         units/op=     8204.0 ns/op=      1054.8 need/charged=  0.552
+REL Poseidon2Define KoalaBear t=16 x^3                   units/op=     2228.0 ns/op=       386.0 need/charged=  0.505
+REL HashChain Poseidon2 KoalaBear t=16 x^3 depth 1       units/op=     8172.0 ns/op=      1147.8 need/charged=  0.600
+REL HashChain Poseidon2 KoalaBear t=16 x^3 depth 22      units/op=   179112.0 ns/op=     22579.5 need/charged=  0.541
+REL MerkleMulti Poseidon2 KoalaBear t=16 x^3 d22 k1      units/op=   194520.0 ns/op=     22825.0 need/charged=  0.508
+REL Poseidon2 KoalaBear t=24 x^3                         units/op=    12048.0 ns/op=      1537.9 need/charged=  0.545
+REL Poseidon2Define KoalaBear t=24 x^3                   units/op=     2528.0 ns/op=       345.5 need/charged=  0.482
+REL HashChain Poseidon2 KoalaBear t=24 x^3 depth 1       units/op=    11984.0 ns/op=      2227.5 need/charged=  0.660
+REL HashChain Poseidon2 KoalaBear t=24 x^3 depth 22      units/op=   262976.0 ns/op=     40036.0 need/charged=  0.596
+REL MerkleMulti Poseidon2 KoalaBear t=24 x^3 d22 k1      units/op=   282196.0 ns/op=     44311.3 need/charged=  0.544
+REL Poseidon2 Mersenne31 t=16 x^5                        units/op=     8216.0 ns/op=      1649.8 need/charged=  0.688
+REL Poseidon2Define Mersenne31 t=16 x^5                  units/op=     2204.0 ns/op=       236.0 need/charged=  0.466
+REL HashChain Poseidon2 Mersenne31 t=16 x^5 depth 1      units/op=     8184.0 ns/op=      1264.0 need/charged=  0.646
+REL HashChain Poseidon2 Mersenne31 t=16 x^5 depth 22     units/op=   179376.0 ns/op=     32434.8 need/charged=  0.620
+REL MerkleMulti Poseidon2 Mersenne31 t=16 x^5 d22 k1     units/op=   194796.0 ns/op=     33168.7 need/charged=  0.602
+REL Poseidon2 Mersenne31 t=24 x^5                        units/op=    13128.0 ns/op=      2534.9 need/charged=  0.679
+REL Poseidon2Define Mersenne31 t=24 x^5                  units/op=     2524.0 ns/op=       347.5 need/charged=  0.482
+REL HashChain Poseidon2 Mersenne31 t=24 x^5 depth 1      units/op=    13064.0 ns/op=      2772.8 need/charged=  0.719
+REL HashChain Poseidon2 Mersenne31 t=24 x^5 depth 22     units/op=   286736.0 ns/op=     51864.5 need/charged=  0.638
+REL MerkleMulti Poseidon2 Mersenne31 t=24 x^5 d22 k1     units/op=   307036.0 ns/op=     49730.3 need/charged=  0.589
+REL KeccakF1600 permutation                              units/op=     2000.0 ns/op=       543.1 need/charged=  0.786
+REL Keccak256 32 B                                       units/op=     4032.0 ns/op=       458.4 need/charged=  0.401
+REL Keccak256 64 B                                       units/op=     4032.0 ns/op=       364.8 need/charged=  0.386
+REL Keccak256 135 B                                      units/op=     4032.0 ns/op=       475.6 need/charged=  0.403
+REL Keccak256 136 B                                      units/op=     7032.0 ns/op=       772.0 need/charged=  0.377
+REL Keccak256 512 B                                      units/op=    13032.0 ns/op=       990.5 need/charged=  0.328
+REL Keccak256 4096 B                                     units/op=    94032.0 ns/op=      8739.7 need/charged=  0.338
+REL HashChain keccak depth 1                             units/op=     3032.0 ns/op=       532.8 need/charged=  0.605
+REL HashChain keccak depth 22                            units/op=    66032.0 ns/op=      8252.8 need/charged=  0.422

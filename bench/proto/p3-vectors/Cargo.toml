@@ -1,0 +1,20 @@
+[package]
+name = "p3-vectors"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Writes Poseidon2 test vectors from Plonky3's own implementations (permutations, the
+# padding-free sponge and the truncated-permutation compression) with the parameters in
+# the byte form OpPoseidon2Define takes.
+[dependencies]
+p3-baby-bear = "=0.8.0"
+p3-koala-bear = "=0.8.0"
+p3-mersenne-31 = "=0.8.0"
+p3-poseidon2 = "=0.8.0"
+p3-symmetric = "=0.8.0"
+p3-field = "=0.8.0"
+rand = "0.9"
+serde_json = "1"
+
+[workspace]
