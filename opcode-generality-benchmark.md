@@ -40,7 +40,7 @@ Extra compute mass when only that opcode is removed. The hash is taken as native
 
 Compute mass, execution only; a block holds 500,000.
 
-- Stwo: from the 128.1-bit proof with all seven opcodes ([stwo-opcode-tradeoffs.md](stwo-opcode-tradeoffs.md)), so its baseline differs from the other columns.
+- Stwo: removed from all seven opcodes on the 128.1-bit proof ([stwo-opcode-tradeoffs.md](stwo-opcode-tradeoffs.md)), not from the three. Read its column for the order of the three (Dot, then Gather, then BitProduct), not for values to compare with the other columns.
 - SP1: the scripted parts only (Basefold folds, batched openings, jagged sumcheck); the jagged evaluation, LogUp GKR and zerocheck are not included.
 - leanVM: rate 1/16. Scripted: the eq evaluation, the WHIR fold weights and a WHIR row fold, whose prices are applied to all 242,765 products. Counted at measured unit prices: the bytecode pass's 2.4M weight lookups (on a synthetic table of the real size; 2.8M) and the additions. The table copies are a model (4.3M). The native Keccak opcodes would add 0.13M. Details: [bench/leanvm/RESULTS.md](bench/leanvm/RESULTS.md).
 - leanVM and Flock: Dot and BitProduct do a product at the same price, so removing one moves the work to the other; with Gather doing the products as table lookups, Dot and BitProduct add little (for leanVM nothing: its table form uses neither).
