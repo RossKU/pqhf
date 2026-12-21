@@ -4,9 +4,12 @@ Michael Sutton [suggests](https://t.me/kasparnd/5467/17134) benchmarking the pro
 
 **Status: draft.**
 
-## In short
+## Answer
 
-- The three need no change for any system tested. The field is described by the caller, so the same opcodes run over M31, BabyBear, KoalaBear and binary fields with no added consensus code. Every system relies heavily on at least one of them.
+**Yes, the three are generic.**
+
+All five systems use them unchanged, with no consensus code added for any system: the caller describes the field, so the same opcodes run over M31, BabyBear, KoalaBear and binary fields. Every system relies heavily on at least one of them, measured on its own real proof.
+
 - Which one matters depends on the field. Over prime fields (Stwo, RISC Zero, SP1) Dot saves the most, then BitProduct. Over binary fields (leanVM, Flock) Gather saves the most: a GF(2^64)^3 or GF(2^128) product done as byte-table lookups with Gather costs about 1/100 of `OpFieldMul`.
 - What each system needs beyond the three is a native opcode for its own hash: BLAKE2s (Stwo), Poseidon2 (RISC Zero, SP1), the Keccak-f permutation (leanVM). Flock's Merkle trees can use SHA-256, which Kaspa already has.
 
