@@ -20,7 +20,7 @@ Each system's own, unmodified prover, at the largest blowup its configuration al
 
 | System | Field | Hash | Setting | Proof |
 | --- | --- | --- | --- | --- |
-| Stwo | M31^4 (QM31) | BLAKE2s | the 128.1-bit proof of [stwo-opcode-tradeoffs.md](stwo-opcode-tradeoffs.md) (changed prover) | 240,841 B |
+| Stwo | M31^4 (QM31) | BLAKE2s | the 128.1-bit proof of [stwo-opcode-tradeoffs.md](stwo-opcode-tradeoffs.md) (changed prover) | in a 240,841 B transaction |
 | RISC Zero | BabyBear^4 | Poseidon2 | blowup 4 (its only setting), 50 queries | 222,668 B |
 | SP1 | KoalaBear^4 | Poseidon2 | blowup 4 (the only setting of its recursion), 124 queries | 1,272,546 B |
 | leanVM | GF(2^64)^3 | Keccak-f | rate 1/16 | 197,896 B |
