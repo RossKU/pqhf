@@ -45,9 +45,22 @@ Compute mass, execution only; a block holds 500,000.
 
 The three opcodes need no change for any of these systems. What each system needs besides them is mostly its own hash (Poseidon2 for RISC Zero and SP1, the Keccak-f permutation for leanVM; Flock can use SHA-256, which Kaspa has). Those additions, their sizes in consensus code and their prices are in [opcode-additions.md](opcode-additions.md).
 
+## The three alone, for Stwo
+
+#1195 plus only `OpFieldDot`, `OpGather` and `OpFieldBitProduct`, without the 31-bit speedup (measured; every run accepts the proof and rejects 10 tampered variants):
+
+| Proof | Compute | Transient | One transaction |
+| --- | --- | --- | --- |
+| blowup 2^7, 10 queries, query PoW 26 (96 bits by Stwo's own count) | 405,673 | 578,812 | fits (18.9% compute left) |
+| the same, 13 queries | 486,815 | 709,380 | fits (2.6% left) |
+| the same, 14 queries | 513,781 | 752,844 | does not fit |
+| #1195's fixture (blowup 2, 70 queries) | 2,289,016 | 4,460,584 | does not fit (11 of its 70 queries fit) |
+
+With the 31-bit speedup the same script fits up to 19 queries. The three opcodes and the vector code they share are 271 lines; the measured engine also carries 73 lines of changes to #1195's existing field code (Barrett reduction, a fixed charge, recalibrated prices), which the three do not need. Details: [bench/stwo/RESULTS-nospeed.md](bench/stwo/RESULTS-nospeed.md).
+
 ## Open
 
-- Whether #1195's 96-conjectured-bit Stwo proof fits one transaction with the three opcodes and without the 31-bit speedup: *pending*.
+- leanVM's column against the three (it is now against all seven).
 
 ## Details
 
