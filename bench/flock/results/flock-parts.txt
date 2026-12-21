@@ -1,0 +1,20 @@
+Flock verifier parts as Kaspa scripts (units; compute mass = units / 100; block 500,000 compute)
+sumcheck round, GF(2^128)                         per round  base      7623431 units (     79 B script)  vector      4201371 units (    83 B script)  saved  44.9%
+sumcheck round, GF(2^256)                         per round  base     27918281 units (    224 B script)  vector     13972749 units (   198 B script)  saved  50.0%
+L0 row combination, 2 queries x 46 lanes          per query  base    238741115 units (   1952 B script)  vector    131012197 units (    44 B script)  saved  45.1%
+eq weight at an index (7 factors)                per weight  base     15234511 units (    169 B script)  vector      8379479 units (   163 B script)  saved  45.0%
+inverse, witness + OpFieldMul vs BatchInv (8)    per inverse  base      2538411 units (     33 B script)  vector      4357147 units (     5 B script)  saved -71.6%
+inverse, #1195 OpFieldInv vs BatchInv (8)       per inverse  base    639490983 units (     31 B script)  vector      4357147 units (     5 B script)  saved  99.3%
+Merkle opening, OpSHA256/OpCat vs MultiVerify (4)    per opening  base         9490 units (    132 B script)  vector        36604 units (    56 B script)  saved -285.7%
+Merkle opening, OpHashChain vs MultiVerify (4)    per opening  base        18589 units (     51 B script)  vector        36604 units (    56 B script)  saved -96.9%
+transcript squeeze 3: 4576 bytes absorbed, 16 bytes out: 31259 units, 51 B script
+transcript largest squeeze: 19216 bytes absorbed, 1904 bytes out: 3557725 units, 820 B script
+OpFieldReduce on GF(2^128): InvalidState("reduce needs a non-binary base field")
+OpFieldFold over GF(2^128) gives (e + o)(1 + alpha t), symmetric in e and o: true (Ligerito needs e + r (e + o))
+GF(2^128) products by OpGather table lookup (tables T8 131072 B and TR 65536 B on the stack):
+    1 products in one batch: 236161 units, 236161 per product (table copies included); index patterns 3138 B per product; vs OpFieldMul 11x, vs an OpFieldDot element 6x
+    8 products in one batch: 405392 units, 50674 per product (table copies included); index patterns 3138 B per product; vs OpFieldMul 50x, vs an OpFieldDot element 28x
+  127 products in one batch: 3281521 units, 25838 per product (table copies included); index patterns 3138 B per product; vs OpFieldMul 98x, vs an OpFieldDot element 54x
+  sumcheck round, GF(2^128): table 496903 units (2 batches, 3 products) against OpFieldDot 4201371 units: without OpGather +3704468 (8.5x)
+  L0 row combination, 2 queries: table 2610602 units per query (3 batches, 188 products) against OpFieldDot 131012197 per query: without OpGather +128401595 per query (50.2x)
+  building both tables in the script from 6 KB of constants: 1670335 units, script 17465 B (as literal constants instead: 196608 B of script, 0 units)

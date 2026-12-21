@@ -1,0 +1,729 @@
+diff --git a/crates/flock-core/configs/ligerito/m20_fast.toml b/crates/flock-core/configs/ligerito/m20_fast.toml
+new file mode 100644
+index 0000000..e454ab1
+--- /dev/null
++++ b/crates/flock-core/configs/ligerito/m20_fast.toml
+@@ -0,0 +1,53 @@
++m = 20
++log_n = 13
++initial_k = 6
++target_security_bits = 100
++analysis_version = "f256_split_johnson_two_point_ood_query128_c3_algebraic_row_union_over_bchks25_thm_4_6"
++field = "f256"
++hash = "blake3"
++grinding_step = "post_commit_pre_queries"
++
++[[levels]]
++log_inv_rate = 1
++log_msg_cols = 7
++log_num_interleaved = 6
++k_recursive = 6
++regime = "johnson_ood"
++eta = 0.02
++queries = 244
++grinding_bits = 16
++fold_grinding_bits = 0
++claim_batch_grinding_bits = 6
++consistency_batch_grinding_bits = 9
++ood_samples = 1
++target_security_bits = 100
++expected_eps_pg_bits = 221.0
++expected_eps_query_bits = 112.2
++expected_eps_ood_bits = 238.7
++expected_eps_claim_batch_bits = 122.9
++expected_eps_sumcheck_bits = 249.9
++expected_eps_consistency_batch_bits = 119.9
++
++[[levels]]
++log_inv_rate = 3
++log_msg_cols = 4
++log_num_interleaved = 4
++k_recursive = 4
++regime = "johnson_ood"
++eta = 0.02
++queries = 79
++grinding_bits = 16
++fold_grinding_bits = 0
++claim_batch_grinding_bits = 7
++consistency_batch_grinding_bits = 9
++ood_samples = 2
++target_security_bits = 100
++expected_eps_pg_bits = 225.8
++expected_eps_query_bits = 112.2
++expected_eps_ood_bits = 238.7
++expected_eps_claim_batch_bits = 121.9
++expected_eps_sumcheck_bits = 248.9
++expected_eps_consistency_batch_bits = 119.0
++
++[final_block]
++yr_log_n = 4
+diff --git a/crates/flock-core/configs/ligerito/m20_slim.toml b/crates/flock-core/configs/ligerito/m20_slim.toml
+new file mode 100644
+index 0000000..0f29833
+--- /dev/null
++++ b/crates/flock-core/configs/ligerito/m20_slim.toml
+@@ -0,0 +1,53 @@
++m = 20
++log_n = 13
++initial_k = 6
++target_security_bits = 100
++analysis_version = "f256_split_johnson_two_point_ood_query128_c3_algebraic_row_union_over_bchks25_thm_4_6"
++field = "f256"
++hash = "blake3"
++grinding_step = "post_commit_pre_queries"
++
++[[levels]]
++log_inv_rate = 2
++log_msg_cols = 7
++log_num_interleaved = 6
++k_recursive = 6
++regime = "johnson_ood"
++eta = 0.02
++queries = 119
++grinding_bits = 16
++fold_grinding_bits = 0
++claim_batch_grinding_bits = 6
++consistency_batch_grinding_bits = 9
++ood_samples = 1
++target_security_bits = 100
++expected_eps_pg_bits = 220.8
++expected_eps_query_bits = 112.3
++expected_eps_ood_bits = 237.7
++expected_eps_claim_batch_bits = 122.4
++expected_eps_sumcheck_bits = 249.4
++expected_eps_consistency_batch_bits = 119.5
++
++[[levels]]
++log_inv_rate = 4
++log_msg_cols = 4
++log_num_interleaved = 4
++k_recursive = 4
++regime = "johnson_ood"
++eta = 0.02
++queries = 60
++grinding_bits = 16
++fold_grinding_bits = 0
++claim_batch_grinding_bits = 7
++consistency_batch_grinding_bits = 10
++ood_samples = 2
++target_security_bits = 100
++expected_eps_pg_bits = 225.1
++expected_eps_query_bits = 113.3
++expected_eps_ood_bits = 237.7
++expected_eps_claim_batch_bits = 121.4
++expected_eps_sumcheck_bits = 248.4
++expected_eps_consistency_batch_bits = 118.8
++
++[final_block]
++yr_log_n = 4
+diff --git a/crates/flock-core/src/pcs.rs b/crates/flock-core/src/pcs.rs
+index 7cf2b5b..4bd877d 100644
+--- a/crates/flock-core/src/pcs.rs
++++ b/crates/flock-core/src/pcs.rs
+@@ -2913,6 +2913,8 @@ fn verify_batch_merged_core<Ch: Challenger>(
+         .map_err(PcsOpenError::RingSwitch)?;
+         rs_outputs.push(out);
+     }
++    #[cfg(all(feature = "mul-count", feature = "hash-count"))]
++    crate::verifier::bench_marks::mark("PCS: ring switch");
+     if trace {
+         eprintln!(
+             "        [vbm] ring_switch::verify_succinct ×{n_rs}: {}",
+@@ -2970,9 +2972,16 @@ fn verify_batch_merged_core<Ch: Challenger>(
+         } else {
+             challenger.sample_f128()
+         };
++        #[cfg(all(feature = "mul-count", feature = "hash-count"))]
++        crate::verifier::bench_marks::record(
++            "merged sumcheck round: claim g1 ginf r out",
++            crate::verifier::bench_marks::f128s(&[running, g_one, g_inf, r, fold_round_claim(running, g_one, g_inf, r)]),
++        );
+         running = fold_round_claim(running, g_one, g_inf, r);
+         rho.push(r);
+     }
++    #[cfg(all(feature = "mul-count", feature = "hash-count"))]
++    crate::verifier::bench_marks::mark("PCS: claim batching and merged sumcheck");
+ 
+     let t = Instant::now();
+     let params = JaggedParams::from_heights(heights, n_log, dense_log);
+@@ -3039,6 +3048,8 @@ fn verify_batch_merged_core<Ch: Challenger>(
+             tfmt(t.elapsed().as_secs_f64())
+         );
+     }
++    #[cfg(all(feature = "mul-count", feature = "hash-count"))]
++    crate::verifier::bench_marks::mark("PCS: fold tables and claim groups");
+     let t = Instant::now();
+     #[cfg(feature = "mul-count")]
+     let assist_start = snapshot();
+@@ -3097,6 +3108,8 @@ fn verify_batch_merged_core<Ch: Challenger>(
+             muls + invs
+         );
+     }
++    #[cfg(all(feature = "mul-count", feature = "hash-count"))]
++    crate::verifier::bench_marks::mark("PCS: jagged Frobenius assist");
+     if trace {
+         eprintln!(
+             "        [vbm] jagged::verify_frobenius_assist: {}",
+diff --git a/crates/flock-core/src/pcs/ligerito.rs b/crates/flock-core/src/pcs/ligerito.rs
+index 614dfeb..cd3a3f3 100644
+--- a/crates/flock-core/src/pcs/ligerito.rs
++++ b/crates/flock-core/src/pcs/ligerito.rs
+@@ -586,7 +586,12 @@ pub fn embedded_security_config(m: usize, profile: LigeritoProfile) -> Option<&'
+     // An affine profile commits exactly as its base does, so it reads the base TOML
+     // (for `initial_k`); its opening ladder comes from `affine_ladder_for`.
+     let profile = profile.base();
+-    EMBEDDED_CONFIGS.iter().find_map(|&(key, toml)| {
++    // Kaspa benchmark: m = 20 from derive_profile (examples/ladder.rs), Fast and Slim only.
++    const M20: &[((usize, LigeritoProfile), &str)] = &[
++        ((20, LigeritoProfile::Fast), include_str!("../../configs/ligerito/m20_fast.toml")),
++        ((20, LigeritoProfile::Slim), include_str!("../../configs/ligerito/m20_slim.toml")),
++    ];
++    EMBEDDED_CONFIGS.iter().chain(M20).find_map(|&(key, toml)| {
+         if key == (m, profile) {
+             Some(toml)
+         } else {
+diff --git a/crates/flock-core/src/pcs/ligerito/extension.rs b/crates/flock-core/src/pcs/ligerito/extension.rs
+index 284c20c..dd313aa 100644
+--- a/crates/flock-core/src/pcs/ligerito/extension.rs
++++ b/crates/flock-core/src/pcs/ligerito/extension.rs
+@@ -2982,6 +2982,8 @@ where
+         quad = RoundQuad256::from_msg(msg, claim);
+     }
+ 
++    #[cfg(all(feature = "mul-count", feature = "hash-count"))]
++    crate::verifier::bench_marks::mark("Ligerito L0: OOD and sumcheck");
+     let mut current_split_dim = log_n - initial_k + 1;
+     let Some(cap_1) = proof.recursive_caps.first() else {
+         return false;
+@@ -3056,11 +3058,35 @@ where
+     ) {
+         return false;
+     }
++    #[cfg(all(feature = "mul-count", feature = "hash-count"))]
++    {
++        use crate::verifier::bench_marks::{f128s, record};
++                record("L0 cap hashes", proof.initial_cap.as_flattened().to_vec());
++        record("L0 block_len", block_len_0.to_le_bytes().to_vec());
++        record("L0 queries", queries_0.iter().flat_map(|q| (*q as u64).to_le_bytes()).collect());
++        record("L0 paths", proof.initial_proof.merkle_proof.as_flattened().to_vec());
++        let rows: Vec<F128> = proof.initial_proof.opened_rows.iter().flatten().copied().collect();
++        record("L0 row width", proof.initial_proof.opened_rows[0].len().to_le_bytes().to_vec());
++        record("L0 opened rows", f128s(&rows));
++        let ch: Vec<F128> = initial_challenges.iter().flat_map(|c| [c.c0, c.c1]).collect();
++        record("L0 lane challenges (F256)", f128s(&ch));
++        record("L0 alpha", f128s(&alpha_0));
++    }
++    #[cfg(all(feature = "mul-count", feature = "hash-count"))]
++    crate::verifier::bench_marks::mark("Ligerito L0: queries and Merkle");
+     let enforced_0 = induce_enforced_sum(
+         &proof.initial_proof.opened_rows,
+         &initial_challenges,
+         &alpha_0,
+     );
++    #[cfg(all(feature = "mul-count", feature = "hash-count"))]
++    crate::verifier::bench_marks::record(
++        "L0 enforced sum (F256)",
++        crate::verifier::bench_marks::f128s(&[enforced_0.c0, enforced_0.c1]),
++    );
++    #[cfg(all(feature = "mul-count", feature = "hash-count"))]
++    crate::verifier::bench_marks::mark("Ligerito L0: row combination");
++
+     let Some(&msg) = proof.sumcheck_transcript_f256.get(tx) else {
+         return false;
+     };
+@@ -3103,6 +3129,17 @@ where
+         let mut challenges = Vec::with_capacity(k);
+         for _ in 0..k {
+             let challenge = challenger.sample_f256();
++            #[cfg(all(feature = "mul-count", feature = "hash-count"))]
++            {
++                let out = quad.eval(challenge);
++                crate::verifier::bench_marks::record(
++                    "F256 sumcheck round: c b a r out",
++                    crate::verifier::bench_marks::f128s(&[
++                        quad.c.c0, quad.c.c1, quad.b.c0, quad.b.c1, quad.a.c0, quad.a.c1,
++                        challenge.c0, challenge.c1, out.c0, out.c1,
++                    ]),
++                );
++            }
+             claim = quad.eval(challenge);
+             challenges.push(challenge);
+             let Some(&msg) = proof.sumcheck_transcript_f256.get(tx) else {
+@@ -3115,6 +3152,8 @@ where
+         level_challenges.push(challenges);
+         let extension_dim = current_split_dim - k;
+         let level = i + 1;
++        #[cfg(all(feature = "mul-count", feature = "hash-count"))]
++        crate::verifier::bench_marks::mark(&format!("Ligerito L{}: sumcheck", i + 1));
+ 
+         if i + 1 == rounds {
+             if tx != proof.sumcheck_transcript_f256.len()
+@@ -3166,8 +3205,13 @@ where
+             ) {
+                 return false;
+             }
++            #[cfg(all(feature = "mul-count", feature = "hash-count"))]
++            crate::verifier::bench_marks::mark(&format!("Ligerito L{} (last): queries and Merkle", i + 1));
+             let enforced =
+                 induce_enforced_sum(&proof.final_proof.opened_rows, &level_challenges[i], &alpha);
++            #[cfg(all(feature = "mul-count", feature = "hash-count"))]
++            crate::verifier::bench_marks::mark(&format!("Ligerito L{} (last): row combination", i + 1));
++
+             let Some(&nonce) = proof.claim_batch_grinding_nonces.get(claim_nonce) else {
+                 return false;
+             };
+@@ -3193,6 +3237,9 @@ where
+             if residual.len() != 1usize << extension_dim {
+                 return false;
+             }
++            #[cfg(all(feature = "mul-count", feature = "hash-count"))]
++            crate::verifier::bench_marks::mark("Ligerito: residual of the opening claims (eval_b)");
++
+             let initial_coordinate_scale = coordinate_factor_product(&level_challenges, 0);
+             for value in &mut residual {
+                 *value *= initial_coordinate_scale;
+@@ -3243,8 +3290,13 @@ where
+                 }
+             }
+ 
++            #[cfg(all(feature = "mul-count", feature = "hash-count"))]
++            crate::verifier::bench_marks::mark("Ligerito: residual of the OOD and consistency claims");
+             let final_basis = split_basis(&residual);
+             let residual_claim = split_inner_product(&proof.final_proof.yr, &final_basis);
++            #[cfg(all(feature = "mul-count", feature = "hash-count"))]
++            crate::verifier::bench_marks::mark("Ligerito: final inner product");
++
+             return residual_claim == claim
+                 && ood_index == proof.ood_values.len()
+                 && query_nonce == proof.grinding_nonces.len()
+@@ -3260,6 +3312,8 @@ where
+         };
+         cap_index += 1;
+         challenger.observe_bytes(cap.as_flattened());
++        #[cfg(all(feature = "mul-count", feature = "hash-count"))]
++        crate::verifier::bench_marks::mark(&format!("Ligerito L{}: commitment", i + 1));
+         for _ in 0..ood_count(level + 1) {
+             let point = challenger.sample_f128_vec(current_split_dim);
+             let Some(&y) = proof.ood_values.get(ood_index) else {
+@@ -3335,7 +3389,12 @@ where
+         ) {
+             return false;
+         }
++        #[cfg(all(feature = "mul-count", feature = "hash-count"))]
++        crate::verifier::bench_marks::mark(&format!("Ligerito L{}: OOD, queries and Merkle", i + 1));
+         let enforced = induce_enforced_sum(&opening.opened_rows, &level_challenges[i], &alpha);
++        #[cfg(all(feature = "mul-count", feature = "hash-count"))]
++        crate::verifier::bench_marks::mark(&format!("Ligerito L{}: row combination", i + 1));
++
+         let Some(&msg) = proof.sumcheck_transcript_f256.get(tx) else {
+             return false;
+         };
+diff --git a/crates/flock-core/src/verifier.rs b/crates/flock-core/src/verifier.rs
+index 0a1a159..c0865ee 100644
+--- a/crates/flock-core/src/verifier.rs
++++ b/crates/flock-core/src/verifier.rs
+@@ -589,6 +589,53 @@ fn verify_merged_opening<Ch: Challenger>(
+     Ok(claims.clone())
+ }
+ 
++/// Kaspa opcode benchmark: the cumulative counters at each phase mark of a
++/// verify, and values recorded for the scripts.
++#[cfg(all(feature = "mul-count", feature = "hash-count"))]
++pub mod bench_marks {
++    use std::sync::Mutex;
++    pub static MARKS: Mutex<Vec<(String, Vec<u64>)>> = Mutex::new(Vec::new());
++    pub static RECORDS: Mutex<Vec<(String, Vec<u8>)>> = Mutex::new(Vec::new());
++    /// muls (inversions inside), invs, squares, unreduced, reduces, F256 muls,
++    /// F256 x F128 muls, adds, F8 muls, F8 invs, phi8, Merkle leaf calls, leaf
++    /// compressions, pair calls, squeezes, squeezed bytes, PoW, SHA-256 calls,
++    /// SHA-256 bytes.
++    pub fn counters() -> Vec<u64> {
++        let m = crate::field::gf2_128::op_count::snapshot();
++        let x = crate::field::gf2_128::op_count::extra();
++        let h = crate::merkle::hash_count::snapshot();
++        let f = crate::challenger::fs_count::snapshot();
++        let s = (
++            crate::challenger::fs_count::SHA_CALLS.load(std::sync::atomic::Ordering::Relaxed),
++            crate::challenger::fs_count::SHA_BYTES.load(std::sync::atomic::Ordering::Relaxed),
++        );
++        let mut v = vec![m.native_muls, m.invs];
++        v.extend_from_slice(&x);
++        v.extend_from_slice(&[h.0, h.1, h.2, f.0, f.1, f.2, s.0, s.1]);
++        v
++    }
++    pub fn mark(name: &str) {
++        MARKS.lock().unwrap().push((name.to_string(), counters()));
++    }
++    /// Keeps the first record of each name.
++    pub fn record(name: &str, bytes: Vec<u8>) {
++        let mut r = RECORDS.lock().unwrap();
++        if !r.iter().any(|(n, _)| n == name) {
++            r.push((name.to_string(), bytes));
++        }
++    }
++    pub fn f128s(v: &[crate::field::F128]) -> Vec<u8> {
++        v.iter().flat_map(|x| x.lo.to_le_bytes().into_iter().chain(x.hi.to_le_bytes())).collect()
++    }
++}
++
++macro_rules! bench_mark {
++    ($name:expr) => {
++        #[cfg(all(feature = "mul-count", feature = "hash-count"))]
++        crate::verifier::bench_marks::mark($name);
++    };
++}
++
+ /// [`verify_ligerito_jagged_union_mixed_class`] over the MERGED transport.
+ ///
+ /// Same statement, same PIOP replay; only the opening differs. The element
+@@ -630,6 +677,7 @@ pub fn verify_ligerito_union_mixed_class<Ch: Challenger>(
+         a.check(union, circuits)
+             .map_err(FlockVerifyError::Lincheck)?;
+     }
++    bench_mark!("PIOP: lincheck matrix evaluation");
+     if let Some(a) = el_matrix {
+         a.check(union).map_err(FlockVerifyError::Element)?;
+     }
+@@ -876,6 +924,7 @@ fn verify_union_piops<Ch: Challenger>(
+                                 challenger,
+                             )
+                             .map_err(FlockVerifyError::Zerocheck)?;
++                            bench_mark!("PIOP: zerocheck");
+                             (
+                                 SkipPoint::Phi8(zc.z),
+                                 zc.mlv_challenges,
+@@ -923,6 +972,7 @@ fn verify_union_piops<Ch: Challenger>(
+                     challenger,
+                 )
+                 .map_err(FlockVerifyError::Lincheck)?;
++                bench_mark!("PIOP: lincheck sumcheck");
+                 matrix = Some(assertion);
+                 Some(R1csClaim {
+                     ab: ZClaim {
+diff --git a/crates/flock-field/src/gf2_128.rs b/crates/flock-field/src/gf2_128.rs
+index bb0d169..d8777de 100644
+--- a/crates/flock-field/src/gf2_128.rs
++++ b/crates/flock-field/src/gf2_128.rs
+@@ -77,6 +77,8 @@ impl F128 {
+     /// (e.g. the genus-95 samplers' x-power chains).
+     #[inline]
+     pub fn square(self) -> Self {
++        #[cfg(feature = "mul-count")]
++        op_count::bump(&op_count::SQUARES);
+         ghash_square(self)
+     }
+ 
+@@ -85,6 +87,8 @@ impl F128 {
+     /// Reduction commutes with XOR, so Σ (aᵢ·bᵢ) mod p = (Σ aᵢ·bᵢ) mod p.
+     #[inline]
+     pub fn mul_unreduced(self, rhs: Self) -> F256Unreduced {
++        #[cfg(feature = "mul-count")]
++        op_count::bump(&op_count::UNREDUCED);
+         ghash_mul_unreduced(self, rhs)
+     }
+ 
+@@ -93,6 +97,10 @@ impl F128 {
+     pub fn inv(self) -> Self {
+         #[cfg(feature = "mul-count")]
+         INVS.fetch_add(1, Ordering::Relaxed);
++        #[cfg(feature = "mul-count")]
++        if op_count::ON.load(Ordering::Relaxed) {
++            op_count::INV_INPUTS.lock().unwrap().push((self.lo, self.hi));
++        }
+         // x^{2^128 - 2} = ∏_{i=1..127} x^{2^i}
+         let mut r = Self::ONE;
+         let mut cur = self * self; // x^2
+@@ -108,6 +116,8 @@ impl Add for F128 {
+     type Output = Self;
+     #[inline]
+     fn add(self, rhs: Self) -> Self {
++        #[cfg(feature = "mul-count")]
++        op_count::bump(&op_count::ADDS);
+         Self {
+             lo: self.lo ^ rhs.lo,
+             hi: self.hi ^ rhs.hi,
+@@ -118,6 +128,8 @@ impl Add for F128 {
+ impl AddAssign for F128 {
+     #[inline]
+     fn add_assign(&mut self, rhs: Self) {
++        #[cfg(feature = "mul-count")]
++        op_count::bump(&op_count::ADDS);
+         self.lo ^= rhs.lo;
+         self.hi ^= rhs.hi;
+     }
+@@ -151,6 +163,37 @@ pub mod op_count {
+     /// of `r *= cur; cur = cur*cur`. Pinned by `inv_mul_cost_is_stable`.
+     pub const MULS_PER_INV: u64 = 255;
+ 
++    // Kaspa benchmark: the products and additions `MULS` does not see, counted
++    // only while `ON` is set (around one verify), and the inverted values.
++    pub static ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
++    pub static SQUARES: AtomicU64 = AtomicU64::new(0);
++    pub static UNREDUCED: AtomicU64 = AtomicU64::new(0);
++    pub static REDUCES: AtomicU64 = AtomicU64::new(0);
++    pub static F256_MULS: AtomicU64 = AtomicU64::new(0);
++    pub static F256_BASE_MULS: AtomicU64 = AtomicU64::new(0);
++    pub static ADDS: AtomicU64 = AtomicU64::new(0);
++    pub static F8_MULS: AtomicU64 = AtomicU64::new(0);
++    pub static F8_INVS: AtomicU64 = AtomicU64::new(0);
++    pub static PHI8: AtomicU64 = AtomicU64::new(0);
++    pub static INV_INPUTS: std::sync::Mutex<Vec<(u64, u64)>> = std::sync::Mutex::new(Vec::new());
++    #[inline]
++    pub fn bump(c: &AtomicU64) {
++        if ON.load(Relaxed) {
++            c.fetch_add(1, Relaxed);
++        }
++    }
++    /// [squares, unreduced, reduces, F256 muls, F256 x F128 muls, adds, F8 muls, F8 invs, phi8]
++    pub fn extra() -> [u64; 9] {
++        [&SQUARES, &UNREDUCED, &REDUCES, &F256_MULS, &F256_BASE_MULS, &ADDS, &F8_MULS, &F8_INVS, &PHI8]
++            .map(|c| c.load(Relaxed))
++    }
++    pub fn reset_extra() {
++        for c in [&SQUARES, &UNREDUCED, &REDUCES, &F256_MULS, &F256_BASE_MULS, &ADDS, &F8_MULS, &F8_INVS, &PHI8] {
++            c.store(0, Relaxed);
++        }
++        INV_INPUTS.lock().unwrap().clear();
++    }
++
+     pub fn reset() {
+         MULS.store(0, Relaxed);
+         INVS.store(0, Relaxed);
+@@ -265,6 +308,8 @@ impl F256Unreduced {
+ 
+     #[inline]
+     pub fn reduce(self) -> F128 {
++        #[cfg(feature = "mul-count")]
++        op_count::bump(&op_count::REDUCES);
+         ghash_reduce(self.r0, self.r1, self.r2, self.r3)
+     }
+ }
+diff --git a/crates/flock-field/src/gf2_256.rs b/crates/flock-field/src/gf2_256.rs
+index bcfaa02..aa77364 100644
+--- a/crates/flock-field/src/gf2_256.rs
++++ b/crates/flock-field/src/gf2_256.rs
+@@ -111,6 +111,8 @@ impl Mul for F256 {
+ 
+     #[inline]
+     fn mul(self, rhs: Self) -> Self {
++        #[cfg(feature = "mul-count")]
++        crate::gf2_128::op_count::bump(&crate::gf2_128::op_count::F256_MULS);
+         // Karatsuba with u^2 = u + x^-1:
+         // p0 = a0*b0, p1 = a1*b1, p2 = (a0+a1)*(b0+b1)
+         // c0 = p0 + x^-1*p1
+@@ -137,6 +139,8 @@ impl Mul<F128> for F256 {
+ 
+     #[inline]
+     fn mul(self, rhs: F128) -> Self {
++        #[cfg(feature = "mul-count")]
++        crate::gf2_128::op_count::bump(&crate::gf2_128::op_count::F256_BASE_MULS);
+         Self {
+             c0: self.c0 * rhs,
+             c1: self.c1 * rhs,
+@@ -147,6 +151,8 @@ impl Mul<F128> for F256 {
+ impl MulAssign<F128> for F256 {
+     #[inline]
+     fn mul_assign(&mut self, rhs: F128) {
++        #[cfg(feature = "mul-count")]
++        crate::gf2_128::op_count::bump(&crate::gf2_128::op_count::F256_BASE_MULS);
+         self.c0 *= rhs;
+         self.c1 *= rhs;
+     }
+diff --git a/crates/flock-field/src/gf2_8.rs b/crates/flock-field/src/gf2_8.rs
+index 3f0ee3e..dae800a 100644
+--- a/crates/flock-field/src/gf2_8.rs
++++ b/crates/flock-field/src/gf2_8.rs
+@@ -31,6 +31,8 @@ impl F8 {
+     /// Multiplicative inverse via Fermat: x^254 = x^{-1} in F_{2^8}.
+     /// Exponent bit pattern 0xFE = 0b11111110 — 7 squarings + 6 multiplies.
+     pub fn inv(self) -> Self {
++        #[cfg(feature = "mul-count")]
++        crate::gf2_128::op_count::bump(&crate::gf2_128::op_count::F8_INVS);
+         let mut result = Self::ONE;
+         let mut sq = self;
+         for i in 0..8 {
+@@ -66,6 +68,8 @@ impl Mul for F8 {
+     type Output = Self;
+     #[inline]
+     fn mul(self, rhs: Self) -> Self {
++        #[cfg(feature = "mul-count")]
++        crate::gf2_128::op_count::bump(&crate::gf2_128::op_count::F8_MULS);
+         Self(gf8_reduce(clmul8(self.0, rhs.0)))
+     }
+ }
+diff --git a/crates/flock-field/src/phi8.rs b/crates/flock-field/src/phi8.rs
+index ec0881e..c05a93c 100644
+--- a/crates/flock-field/src/phi8.rs
++++ b/crates/flock-field/src/phi8.rs
+@@ -1045,6 +1045,8 @@ pub static PHI_8_TABLE: [F128; 256] = [
+ 
+ #[inline]
+ pub fn phi8(a: F8) -> F128 {
++    #[cfg(feature = "mul-count")]
++    crate::gf2_128::op_count::bump(&crate::gf2_128::op_count::PHI8);
+     PHI_8_TABLE[a.0 as usize]
+ }
+ 
+diff --git a/crates/flock-transcript/src/challenger.rs b/crates/flock-transcript/src/challenger.rs
+index ea8bf83..8223e87 100644
+--- a/crates/flock-transcript/src/challenger.rs
++++ b/crates/flock-transcript/src/challenger.rs
+@@ -385,8 +385,25 @@ pub mod fs_count {
+     /// Number of PoW evaluations, under whichever hash the transcript uses
+     /// (1 compression each; 40 B input).
+     pub static POW_SHA256: AtomicU64 = AtomicU64::new(0);
++    /// Kaspa benchmark: SHA-256 calls of the SHA-256 discipline (squeeze blocks,
++    /// state digests, PoW checks) and the bytes they hash.
++    pub static SHA_CALLS: AtomicU64 = AtomicU64::new(0);
++    pub static SHA_BYTES: AtomicU64 = AtomicU64::new(0);
++    /// Squeezes as (absorbed prefix, output) of the SHA-256 discipline, while ON.
++    pub static ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
++    pub static SQUEEZE_LOG: std::sync::Mutex<Vec<(Vec<u8>, Vec<u8>)>> = std::sync::Mutex::new(Vec::new());
++    pub fn sha(len: u64) {
++        SHA_CALLS.fetch_add(1, Relaxed);
++        SHA_BYTES.fetch_add(len, Relaxed);
++    }
++
++    pub static POW_BITS: std::sync::Mutex<Vec<u32>> = std::sync::Mutex::new(Vec::new());
+ 
+     pub fn reset() {
++        POW_BITS.lock().unwrap().clear();
++        SHA_CALLS.store(0, Relaxed);
++        SHA_BYTES.store(0, Relaxed);
++        SQUEEZE_LOG.lock().unwrap().clear();
+         SQUEEZES.store(0, Relaxed);
+         SQUEEZED_BYTES.store(0, Relaxed);
+         POW_SHA256.store(0, Relaxed);
+@@ -665,6 +682,8 @@ pub struct FsChallenger {
+     /// Running total of absorbed transcript bytes.
+     #[cfg(feature = "hash-count")]
+     n_absorbed: u64,
++    #[cfg(feature = "hash-count")]
++    log: Vec<u8>,
+ }
+ 
+ impl FsChallenger {
+@@ -694,6 +713,8 @@ impl FsChallenger {
+             run: Vec::new(),
+             #[cfg(feature = "hash-count")]
+             n_absorbed: 0,
++            #[cfg(feature = "hash-count")]
++            log: Vec::new(),
+         };
+         c.absorb_header(OP_DOMAIN, 0, domain.len() as u64);
+         c.absorb_padded(domain);
+@@ -712,6 +733,8 @@ impl FsChallenger {
+             run: Vec::new(),
+             #[cfg(feature = "hash-count")]
+             n_absorbed: 0,
++            #[cfg(feature = "hash-count")]
++            log: Vec::new(),
+         };
+         c.absorb_header(OP_DOMAIN, 0, domain.len() as u64);
+         c.absorb_padded(domain);
+@@ -745,6 +768,9 @@ impl FsChallenger {
+         #[cfg(feature = "hash-count")]
+         {
+             self.n_absorbed = self.n_absorbed.wrapping_add(bytes.len() as u64);
++            if matches!(self.state, FsState::Sha256(_)) {
++                self.log.extend_from_slice(bytes);
++            }
+         }
+     }
+ 
+@@ -831,7 +857,11 @@ impl FsChallenger {
+             FsState::Sha256(hasher) => {
+                 let mut off = 0usize;
+                 let mut ctr: u64 = 0;
++                #[cfg(feature = "hash-count")]
++                let start = off;
+                 while off < out.len() {
++                    #[cfg(feature = "hash-count")]
++                    fs_count::sha(self.n_absorbed + 8);
+                     let mut h = hasher.clone();
+                     h.update(ctr.to_le_bytes());
+                     let block: [u8; 32] = h.finalize().into();
+@@ -840,6 +870,10 @@ impl FsChallenger {
+                     off += take;
+                     ctr = ctr.wrapping_add(1);
+                 }
++                #[cfg(feature = "hash-count")]
++                if fs_count::ON.load(std::sync::atomic::Ordering::Relaxed) {
++                    fs_count::SQUEEZE_LOG.lock().unwrap().push((self.log.clone(), out[start..].to_vec()));
++                }
+             }
+             FsState::Blake3(hasher) => hasher.finalize_xof().fill(out),
+             FsState::Blake3Chain(c) => c.squeeze_into(out),
+@@ -860,7 +894,11 @@ impl FsChallenger {
+             SQUEEZED_BYTES.fetch_add(32, Ordering::Relaxed);
+         }
+         match &mut self.state {
+-            FsState::Sha256(h) => h.clone().finalize().into(),
++            FsState::Sha256(h) => {
++                #[cfg(feature = "hash-count")]
++                fs_count::sha(self.n_absorbed);
++                h.clone().finalize().into()
++            }
+             FsState::Blake3(h) => *h.finalize().as_bytes(),
+             FsState::Blake3Chain(c) => {
+                 let mut d = [0u8; 32];
+@@ -971,6 +1009,7 @@ impl Challenger for FsChallenger {
+     }
+ 
+     fn grind_pow(&mut self, bits: u32) -> u64 {
++        let bits = kaspa_extra_bits(bits);
+         let bits = if *NO_GRIND { 0 } else { bits };
+         let kind = self.hash_kind();
+         let state_digest = self.state_digest();
+@@ -990,6 +1029,11 @@ impl Challenger for FsChallenger {
+     }
+ 
+     fn verify_pow(&mut self, nonce: u64, bits: u32) -> bool {
++        #[cfg(feature = "hash-count")]
++        if fs_count::ON.load(std::sync::atomic::Ordering::Relaxed) {
++            fs_count::POW_BITS.lock().unwrap().push(bits);
++        }
++        let bits = kaspa_extra_bits(bits);
+         let kind = self.hash_kind();
+         let state_digest = self.state_digest();
+         let ok = if bits == 0 {
+@@ -1031,6 +1075,7 @@ impl Challenger for FsChallenger {
+         if matches!(self.state, FsState::Blake3Chain(_)) {
+             return self.grind_pow_and_sample_f128(pow_bits_covering(target));
+         }
++        let target = kaspa_extra_target(target);
+         let kind = self.hash_kind();
+         let state_digest = self.state_digest();
+         let nonce = if *NO_GRIND {
+@@ -1050,6 +1095,11 @@ impl Challenger for FsChallenger {
+         if matches!(self.state, FsState::Blake3Chain(_)) {
+             return self.verify_pow_and_sample_f128(nonce, pow_bits_covering(target));
+         }
++        #[cfg(feature = "hash-count")]
++        if fs_count::ON.load(std::sync::atomic::Ordering::Relaxed) {
++            fs_count::POW_BITS.lock().unwrap().push(100 + target.leading_zeros());
++        }
++        let target = kaspa_extra_target(target);
+         let ok = pow_is_below_target(&self.state_digest(), nonce, target, self.hash_kind());
+         // Absorb regardless, as `verify_pow` does.
+         self.observe_bytes(&nonce.to_le_bytes());
+@@ -1108,6 +1158,19 @@ impl Challenger for FsChallenger {
+     }
+ }
+ 
++/// Kaspa benchmark: `FLOCK_EXTRA_POW_BITS` more leading zero bits at every PoW site
++/// that already grinds (a site at zero bits stays at zero).
++fn kaspa_extra() -> u32 {
++    static EXTRA: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
++    *EXTRA.get_or_init(|| std::env::var("FLOCK_EXTRA_POW_BITS").ok().and_then(|v| v.parse().ok()).unwrap_or(0))
++}
++fn kaspa_extra_bits(bits: u32) -> u32 {
++    if bits == 0 { 0 } else { bits + kaspa_extra() }
++}
++fn kaspa_extra_target(target: u64) -> u64 {
++    if target == u64::MAX { target } else { target >> kaspa_extra() }
++}
++
+ fn f128s_from_le_bytes(bytes: &[u8]) -> Vec<F128> {
+     debug_assert_eq!(bytes.len() % 16, 0);
+     bytes

@@ -1,6 +1,29 @@
-Flock verify: 350,784 GF(2^128) products, 433 inversions, 442 SHA-256 leaves (3918 compressions), 1854 SHA-256 nodes, 263 transcript squeezes (14,976 bytes), 119 PoW checks; proof 319,524 bytes
-hashing at native opcode prices (model): 0.90M units
-base opcodes, today's prices                         total 890.94G = 8,909.39M mass, 17,818.8 blocks; field 100.0%
-+ Dot, Gather, BitProduct, today's prices            total 489.97G = 4,899.75M mass, 9,799.5 blocks; field 100.0%
-base opcodes, binary fast path (model)               total 1.73G = 17.28M mass, 34.6 blocks; field 99.9%
-+ Dot, Gather, BitProduct, binary fast path (model)  total 0.09G = 0.85M mass, 1.7 blocks; field 98.9%
+Slim (rate 1/4, the largest blowup Flock's configs offer): 256 BLAKE3 compressions, m = 22; proof 170,212 B + commitment 2,097 B
+  Ligerito: initial_k 6, recursive_ks [4, 4], log_inv_rates [2, 4, 6], queries [119, 60, 41], query PoW [16, 16, 16], claim batch PoW [6, 7, 8], consistency batch PoW [9, 10, 11], fold PoW [0, 0, 0], OOD samples [1, 2, 2], msg cols 9 [6, 3]
+  159,271 GF(2^128) products, 5,650 GF(2^256) products among them, 425 inversions (393 challenge-dependent), 44,755,368 additions (44,508,243 in the R1CS matrix evaluation, with 50,621 products), 220 SHA-256 leaves, 1059 nodes, 391 transcript hashes (5,730,592 B), 109 PoW, 3 phi8 lookups
+  #1195 base opcodes, native SHA-256                                421.165G units =   4211.65M compute mass =    8423.3 blocks
+  + OpFieldDot, OpGather, OpFieldBitProduct                         232.645G units =   2326.45M compute mass =    4652.9 blocks
+    without OpFieldDot (model)                                      232.659G units =   2326.59M compute mass =    4653.2 blocks
+    without OpFieldBitProduct (model, at most)                      232.882G units =   2328.82M compute mass =    4657.6 blocks
+    without OpGather, as the vector form uses it (3 phi8 lookups by OpSubstr)    232.645G units =   2326.45M compute mass =    4652.9 blocks
+  products by OpGather tables (measured price, model total)           6.134G units =     61.34M compute mass =     122.7 blocks
+    without OpGather: back to OpFieldDot (model)                    226.511G units =   2265.11M compute mass =    4530.2 blocks
+  binary fast path, + the three (model, placeholder 235)              1.844G units =     18.44M compute mass =      36.9 blocks
+    of which the R1CS matrix evaluation (its O(nnz) additions)        1.780G units =     17.80M compute mass =      35.6 blocks
+  hashing 19.68M units (0.0085% of the vector total); Dot+BitProduct save 44.8%; a table product 98x cheaper than OpFieldMul, 54x than a Dot element
+
+Fast (rate 1/2, the default): 256 BLAKE3 compressions, m = 22; proof 287,868 B + commitment 4,145 B
+  Ligerito: initial_k 6, recursive_ks [4, 4], log_inv_rates [1, 2, 4], queries [244, 119, 60], query PoW [16, 16, 16], claim batch PoW [6, 6, 7], consistency batch PoW [9, 9, 10], fold PoW [0, 0, 0], OOD samples [1, 2, 2], msg cols 9 [6, 3]
+  198,706 GF(2^128) products, 10,637 GF(2^256) products among them, 425 inversions (393 challenge-dependent), 44,796,995 additions (44,508,243 in the R1CS matrix evaluation, with 50,621 products), 423 SHA-256 leaves, 1090 nodes, 493 transcript hashes (9,454,864 B), 109 PoW, 3 phi8 lookups
+  #1195 base opcodes, native SHA-256                                533.864G units =   5338.64M compute mass =   10677.3 blocks
+  + OpFieldDot, OpGather, OpFieldBitProduct                         294.566G units =   2945.66M compute mass =    5891.3 blocks
+    without OpFieldDot (model)                                      294.583G units =   2945.83M compute mass =    5891.7 blocks
+    without OpFieldBitProduct (model, at most)                      294.867G units =   2948.67M compute mass =    5897.3 blocks
+    without OpGather, as the vector form uses it (3 phi8 lookups by OpSubstr)    294.566G units =   2945.66M compute mass =    5891.3 blocks
+  products by OpGather tables (measured price, model total)           7.295G units =     72.95M compute mass =     145.9 blocks
+    without OpGather: back to OpFieldDot (model)                    287.271G units =   2872.71M compute mass =    5745.4 blocks
+  binary fast path, + the three (model, placeholder 235)              1.866G units =     18.66M compute mass =      37.3 blocks
+    of which the R1CS matrix evaluation (its O(nnz) additions)        1.780G units =     17.80M compute mass =      35.6 blocks
+  hashing 31.35M units (0.0106% of the vector total); Dot+BitProduct save 44.8%; a table product 98x cheaper than OpFieldMul, 54x than a Dot element
+
+proven bits, union bound over 109 PoW sites (100 at < 2^-128 each, Flock's rule; 9 Ligerito terms from its m22 configs): Slim 121.3, Fast 121.3 (Flock's own per-component count: 128)
