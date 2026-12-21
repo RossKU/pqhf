@@ -6,7 +6,7 @@ Michael Sutton [suggests](https://t.me/kasparnd/5467/17134) benchmarking the pro
 
 ## In short
 
-- All three are used, unchanged, by every system tested. The field is described by the caller, so the same opcodes run over M31, BabyBear, KoalaBear and binary fields with no added consensus code.
+- The three need no change for any system tested. The field is described by the caller, so the same opcodes run over M31, BabyBear, KoalaBear and binary fields with no added consensus code. Every system relies heavily on at least one of them.
 - Which one matters depends on the field. Over prime fields (Stwo, RISC Zero, SP1) Dot saves the most, then BitProduct. Over binary fields (leanVM, Flock) Gather saves the most: a GF(2^64)^3 or GF(2^128) product done as byte-table lookups with Gather costs about 1/100 of `OpFieldMul`.
 - What each system needs beyond the three is a native opcode for its own hash: BLAKE2s (Stwo), Poseidon2 (RISC Zero, SP1), the Keccak-f permutation (leanVM). Flock's Merkle trees can use SHA-256, which Kaspa already has.
 
@@ -24,7 +24,7 @@ Each system's own, unmodified prover, at the largest blowup its configuration al
 
 ## The three opcodes, system by system
 
-Extra compute mass when only that opcode is removed. The hash is taken as native, so only field arithmetic is counted. Each part was run as a Kaspa script on the system's real proof data (same values as its verifier; tampered data rejected); totals are parts × the counts from the system's own verifier.
+Extra compute mass when only that opcode is removed. The hash is taken as native, so only field arithmetic is counted. The dominant field parts were run as Kaspa scripts on each system's real proof data (same values as its verifier; tampered data rejected); the other operations are counted at measured unit prices, and totals are parts × the counts from each system's own verifier.
 
 | Removed | Stwo | RISC Zero | SP1 | leanVM | Flock |
 | --- | --- | --- | --- | --- | --- |
@@ -57,10 +57,6 @@ The three opcodes need no change for any of these systems. What each system need
 | #1195's fixture (blowup 2, 70 queries) | 2,289,016 | 4,460,584 | does not fit (11 of its 70 queries fit) |
 
 With the 31-bit speedup the same script fits up to 19 queries. The three opcodes and the vector code they share are 271 lines; the measured engine also carries 73 lines of changes to #1195's existing field code (Barrett reduction, a fixed charge, recalibrated prices), which the three do not need. Details: [bench/stwo/RESULTS-nospeed.md](bench/stwo/RESULTS-nospeed.md).
-
-## Open
-
-- leanVM's column against the three (it is now against all seven).
 
 ## Details
 

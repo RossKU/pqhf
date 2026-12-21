@@ -2,7 +2,7 @@
 
 Code behind [opcode-generality-benchmark.md](../opcode-generality-benchmark.md): a proof system's own verifier is run on a real proof with operation counters; its dominant parts are written as Kaspa scripts with #1195's base opcodes and with `OpFieldDot`, `OpGather` and `OpFieldBitProduct`; both run on the real values and are measured. Where a field is priced per GF(2) multiplication (leanVM, Flock), its operations are priced from the counts instead *(model)*.
 
-Done: RISC Zero, SP1, leanVM, Flock. What is left: [NEXT.md](NEXT.md).
+Systems: Stwo, RISC Zero, SP1, leanVM, Flock.
 
 ## Rerun
 

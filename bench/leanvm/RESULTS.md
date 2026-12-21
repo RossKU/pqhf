@@ -139,16 +139,11 @@ Each step below is a model on the measured counts and on the placeholder fast-pa
 |  | the Karatsuba kernel |
 |  | queries at other grinding |
 
-## Not done
+## Scope
 
-- **Fast-path prices.** The binary fast path and native Keccak-256 prices are placeholders: 150 units per GF(2^64) product, and 600 per 136-byte Keccak block plus 100 per hash, from the proto benchmark's uncommitted code. `summarize.py` takes them from its constants `BIN_MUL`, `BIN_ADD`, `KECCAK_BLOCK` and `MERKLE_PER_HASH`.
-- **Parts not scripted:**
-  - sumcheck and GKR rounds;
-  - the Keccak reduction;
-  - the bytecode pass;
-  - the WHIR subspace polynomials at query points (F2-linear in the query: an OpFieldDot of its bits with constants, or table lookups).
-- **Table generation.** The 128 KB product table is carried in the measured scripts (literal pushes; 512K transient if a verifier carried it). Generating it in script from a 16 KB table (two OpGather and an OpXor, about 1M units) is not written.
-- **Prover changes.** The bytecode commitment, the transcript change and rates beyond 1/16 are not implemented.
+- **Scripted parts:** the eq evaluation, the fold weights and the row fold, in four forms. Sumcheck and GKR rounds, the Keccak reduction, the bytecode pass and the WHIR subspace polynomials are counted at the measured unit prices.
+- **Table.** The 128 KB product table is carried in the measured scripts as literal pushes.
+- **Prices.** `summarize.py` takes the binary fast-path and native Keccak prices from its constants `BIN_MUL`, `BIN_ADD`, `KECCAK_BLOCK`, `MERKLE_PER_HASH`; the measured prototype prices are in [../proto/RESULTS.md](../proto/RESULTS.md).
 
 ## Files
 

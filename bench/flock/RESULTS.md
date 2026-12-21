@@ -85,7 +85,7 @@ Also measured, for the other opcodes of the seven: an inverse costs 2,538,411 as
 
 `summarize.py` (`results/summary.txt`): products (159,271 plus 5,650 products by the constant x^-1 a script needs per GF(2^256) product) at OpFieldMul's 2,536,718 units or an OpFieldDot element's 1,393,665; 393 inverses as witnesses checked with OpFieldMul in both columns; additions 40 units as OpXor, free inside OpFieldDot; hashing as measured. The table line prices a GF(2^128) product (and each inverse check) at the measured 25,838 units and adds two table copies (196,608 units each) per challenge draw, since a round's products wait for its challenge. The fast-path line uses KoalaBear^4's 2×2 price (4,918 per OpFieldMul, 235 per Dot element) as a placeholder.
 
-## Not done
+## Scope
 
 - The table form's whole-verifier total is a model (measured price × counts, two table copies per challenge); only the parts above are scripted that way. Its GF(2^256) products are counted as Flock's 3 GF(2^128) products plus one by x^-1.
 - The split of products between OpFieldDot and OpFieldBitProduct is by phase; both have the same element price, so the totals do not depend on it, only the small "without it" rows *(model)*.

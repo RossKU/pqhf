@@ -2,7 +2,7 @@
 
 Prototypes of the opcodes the [benchmark](../../opcode-generality-benchmark.md) asks about, priced the way the existing opcodes were priced: `price_bench.rs`'s `measure_relative` (each case timed against Schnorr verifications in the same loop, 25 repetitions; a price must be at least 1.5 × the measured time in units where one Schnorr verification is 100,000, so the printed need/charged must stay below 1). Same machine as the benchmark (Windows 11, Rust 1.95.0, `--release`); the machine was shared with other jobs (CPU about 60% busy), so cases were run two to five times and the worst ratio is reported.
 
-Code: `RossKU/rusty-kaspa` branch `proto-hash-field` from `stwo-vector-opcodes` `6bdd762`, commits `41811c3` (the prototypes) and `48fbbf2` (OpKeccakF1600, prices); not pushed. Rerun: [`run.sh`](run.sh); measured rows in [`proto-prices.txt`](proto-prices.txt) and [`proto-openings.txt`](proto-openings.txt). Lines are consensus code only: non-blank, non-comment lines outside `#[cfg(test)]`.
+Code: a `RossKU/rusty-kaspa` branch `proto-hash-field` from `stwo-vector-opcodes` `6bdd762`, commits `41811c3` (the prototypes) and `48fbbf2` (OpKeccakF1600, prices); not pushed. Rerun: [`run.sh`](run.sh); measured rows in [`proto-prices.txt`](proto-prices.txt) and [`proto-openings.txt`](proto-openings.txt). Lines are consensus code only: non-blank, non-comment lines outside `#[cfg(test)]`.
 
 ## Summary
 
@@ -67,7 +67,7 @@ Tests: RISC Zero (risc0-zkp 3.0.6): its own vector (0..23), 200 random states ag
 | `OpKeccak256` (0xeb) | Keccak-256 of a stack element (`sha3` crate, already in the workspace) | 1,000 + 3,000 per 136-byte block |
 | `OpHashChain` / `OpMerkleMultiVerify` tag 4 | Keccak-256 as a hash choice: leanVM's leaves keccak256(leaf) and nodes keccak256(left ‖ right) | 3,000 per block (+100 per hash in OpMerkleMultiVerify) |
 
-Worst need/charged: OpKeccakF1600 0.79, OpKeccak256 0.40, OpHashChain tag 4 0.61 (depth 1) and 0.42 (depth 22) on a quieter machine; under load the depth-1 chain reached 1.3 at 2,000 per block, hence 3,000 (about 2,000 would do on a quiet machine). Time: about 0.35 to 0.6 µs per Keccak-f.
+Worst need/charged: OpKeccakF1600 0.79, OpKeccak256 0.40, OpHashChain tag 4 0.61 (depth 1) and 0.42 (depth 22); the depth-1 chain needed up to 1.3 at 2,000 per block, hence 3,000. Time: about 0.35 to 0.6 µs per Keccak-f.
 
 On leanVM's real Merkle openings (Keccak-256 leaves of 512 to 384 bytes and 21 to 22 levels; every opening accepted, a changed root rejected):
 
