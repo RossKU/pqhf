@@ -7,29 +7,31 @@ Where the line between generic and specialized opcodes lies, for the opcodes add
 | Design | Simple ↔ complex | Generic ↔ specialized | Unchanged Stwo<br>(conjectured / proven bits) | Changed Stwo<br>(conjectured / proven bits) |
 | --- | --- | --- | --- | --- |
 | #1195 as it is | simple | generic | does not fit | does not fit |
-| + 31-bit speedup of the field arithmetic (~540 lines, no new opcode) | simple | generic | does not fit<br>(96 conjectured bits: 3 transactions plus a join) | does not fit |
-| + Dot, Gather, BitProduct, BatchInv (~445 lines) | simple | generic | about 101 / about 70 | about 116 / 110.5<br>(per-round PoW) |
-| + Fold, MerkleMultiVerify (~180 lines) | one complex opcode (MerkleMultiVerify) | Fold is FRI-only | about 101 / about 70 | about 164 / 128.1<br>(M31^6 secure field, per-round PoW in the final layer) |
+| + 31-bit speedup of the field arithmetic (~540 lines, no new opcode) | simple | generic | does not fit<br>(96 conjectured bits, 10 queries: 1.10M compute) | does not fit |
+| + Dot, Gather, BitProduct, BatchInv (~445 lines) | simple | generic | about 101 / 72.4 | about 116 / 110.5<br>(per-round PoW, 8-bit XOR tables) |
+| + Fold, MerkleMultiVerify (~180 lines) | one complex opcode (MerkleMultiVerify) | Fold is FRI-only | about 101 / 72.4 | about 164 / 128.1<br>(M31^6 secure field, per-round PoW in the final layer) |
 
-Conjectured bits count every round under the up-to-capacity conjecture, limited by the field and the earlier layers; with unchanged Stwo (QM31, no grinding before the out-of-domain step) they stop at about 101.
+Conjectured bits count every round under the up-to-capacity conjecture, limited by the field and the earlier layers; with unchanged Stwo (QM31, no grinding before the out-of-domain step) they stop at about 101. 72.4 is unchanged Stwo's chain at blowup 16 and 26 queries, measured in one transaction with all 7 opcodes and the speedup ([stwo-one-transaction.md](stwo-one-transaction.md)); with only the four of its row it was not measured.
 
-The three alone (Dot, Gather, BitProduct on #1195, 271 lines, without the speedup) already fit #1195's 96 conjectured bits in one transaction, up to 13 queries ([below](#the-three-alone-without-the-speedup)).
+The three alone (Dot, Gather, BitProduct on #1195, 271 lines, without the speedup) already verify in one transaction a proof at 96 bits by Stwo's own count: blowup 2^7, query PoW 26, the first 10 queries of a 15-query proof (up to 13 fit). #1195's own fixture (blowup 2, 70 queries) does not fit ([below](#the-three-alone-without-the-speedup)).
 
 The sections below give the details.
 
-For #1195's 96 conjectured bits, no Stwo change is needed; proven bits above about 72 need prover-side changes. None of the 7 added opcodes is Stwo-specific: 6 are generic over prime fields, and OpFieldFold serves FRI-based systems only; over binary fields OpFieldFold and OpFieldReduce do not apply ([opcode-generality-benchmark.md](opcode-generality-benchmark.md#the-other-four-of-the-seven)). 6 are simple and 1 (OpMerkleMultiVerify) is complex. Fold (FRI-only) and MerkleMultiVerify (complex) are needed only for 128.1 proven bits; up to 110.5, four generic, simple opcodes suffice. From step 2 on, consensus never computes an inverse: OpFieldBatchInv takes one witness value w, the claimed inverse of the product of a whole batch, checks product × w = 1, and derives every inverse in the batch with multiplications only (the few single inverses are witness values checked with one OpFieldMul). The minimum for one transaction is 3 opcodes at 96.3 proven bits (using #1195's OpFieldInv), 4 without native inversion (96.3 to 110.5 proven bits) and 6 at 128.1.
+For #1195's 96 conjectured bits, no Stwo change is needed; proven bits above about 72 need prover-side changes. None of the 7 added opcodes is tied to Stwo's field or hash, but measured on four other systems only Dot, Gather and BitProduct (and OpFieldFold for RISC Zero, 0.18M) save compute outside Stwo; OpFieldFold serves FRI-based systems only, and over binary fields OpFieldFold and OpFieldReduce do not apply ([opcode-additions.md](opcode-additions.md#the-other-four-of-the-seven)). 6 are simple and 1 (OpMerkleMultiVerify) is complex. Fold (FRI-only) and MerkleMultiVerify (complex) are needed only for 128.1 proven bits; up to 110.5, four generic, simple opcodes suffice. From step 2 on, consensus never computes an inverse: OpFieldBatchInv takes one witness value w, the claimed inverse of the product of a whole batch, checks product × w = 1, and derives every inverse in the batch with multiplications only (the few single inverses are witness values checked with one OpFieldMul). With the 31-bit speedup, the minimum for one transaction is 3 opcodes at 96.3 proven bits (using #1195's OpFieldInv), 4 without native inversion (96.3 to 110.5 proven bits) and 6 at 128.1.
 
 Proven bits are for the whole recursion chain; see [stwo-one-transaction.md](stwo-one-transaction.md) for how they are counted.
 
 ## Steps
 
-Each step adds to the previous one; the bits are what one transaction reaches once the step is in. The last column uses unchanged Stwo, blowup 2^7 and Stwo's own count (query PoW + log2(blowup) × queries, as #1195 counts its 96): 10 queries with a 26-bit query PoW give 96. For steps 2 to 4 the larger query counts use a 30-bit query PoW and are measured with full proofs; one more query (22 for step 2, 30 for step 4) is over the limit in a run that verifies the first k queries of a 34-query proof. Step 1 is measured on the first k queries of a 21-query proof from a per-round-PoW prover, whose setup costs 3,230 compute more (below).
+Each step adds to the previous one; the bits are what one transaction reaches once the step is in. The last column uses unchanged Stwo, blowup 2^7 and Stwo's own count (query PoW + log2(blowup) × queries, as #1195 counts its 96): 10 queries with a 26-bit query PoW give 96. For steps 2 to 4 the larger query counts use a 30-bit query PoW and are measured with full proofs; one more query (22 for step 2, 30 for step 4) is over the limit in a run that verifies the first k queries of a 34-query proof. Step 1 is measured on the first k queries of a 21-query proof from a per-round-PoW prover, whose setup costs 3,230 compute more ([bench/stwo/RESULTS-nospeed.md](bench/stwo/RESULTS-nospeed.md#not-measured)).
+
+Sources: steps 0 and 1 are measured in [bench/stwo/](bench/stwo/RESULTS-nospeed.md). Steps 2 to 4 (their query counts and margins), the opcode table's own-line counts and its "Without it" are from the measurements behind [stwo-one-transaction.md](stwo-one-transaction.md): their proofs (the 30-bit-PoW proofs, the 128.1-bit proof) are not in the opcode branch's test data, so they are not rerunnable from bench/.
 
 | Step | Adds | Lines added (total) | Proven bits | #1195's 96 conjectured bits |
 | --- | --- | --- | --- | --- |
-| 0 | 31-bit speedup of the field arithmetic (no new opcode) | ~540 (540) | does not fit one transaction | does not fit<br>(10 queries: 1.12M compute) |
+| 0 | 31-bit speedup of the field arithmetic (no new opcode) | ~540 (540) | does not fit one transaction | does not fit<br>(10 queries: 1.10M compute) |
 | 1 | Dot, Gather, BitProduct | ~390 (930) | 96.3<br>(using #1195's OpFieldInv; margins on the first 17 queries of the 108.1-bit proof: 11.7% compute, 10.5% transient) | fits<br>(up to 19 queries) |
-| 2 | + BatchInv | ~55 (985) | 96.3 to 110.5<br>(without native inversion; at 110.5: 5.9% compute, 272 B transient left) | fits<br>(up to 21 queries) |
+| 2 | + BatchInv | ~55 (985) | 96.3 to 110.5<br>(without native inversion; at 110.5: 5.9% compute, 0.1% transient (272 bytes) left) | fits<br>(up to 21 queries) |
 | 3 | + Fold, MerkleMultiVerify | ~180 (1,165) | 128.1<br>(margins: 2.8% compute, 1.8% transient) | fits<br>(up to 28 queries) |
 | 4 | + Reduce | ~60 (1,225) | 128.1<br>(margins: 3.4% compute, 3.7% transient) | fits<br>(up to 29 queries) |
 
@@ -67,14 +69,14 @@ With the 31-bit speedup (step 1 above) the same script fits up to 19 queries. Th
 | OpFieldReduce | bytes to field elements (hash to field) | generic | simple (no branches), ~58 | +3K |
 | 31-bit speedup (no new opcode) | faster extension-field arithmetic in #1195's field opcodes and in Dot, BatchInv, BitProduct and Fold, so lower prices (base-field operations, such as plain M31, keep the generic code) | 31-bit moduli (2^24 < p < 2^31, such as M31, BabyBear and KoalaBear) with binomial extensions of degree 2, 3, 2×2 or 3×2 | arithmetic only (no branches), ~540 | +391K |
 
-Without the 31-bit speedup, the only proven-bits result left in one transaction is 96.3 bits with all 7 opcodes (for conjectured bits, the three alone fit 96 bits: [above](#the-three-alone-without-the-speedup)).
+Without the 31-bit speedup, of the proven-bits proofs measured that way (96.3, 108.1 and 128.1 bits, all 7 opcodes), only 96.3 fits one transaction; the 72.4-bit proof was not measured without it (for conjectured bits, the three alone fit 96 bits: [above](#the-three-alone-without-the-speedup)).
 
 ## Stwo changes (prover only, no consensus effect)
 
 | Prover | Proven bits in one transaction |
 | --- | --- |
 | unchanged Stwo | 72.4 |
-| per-round PoW, all layers: proof of work before every challenge, nonces in the proof (about 300 lines each in Stwo and stwo-circuits) | 96.3 and 108.1 |
+| per-round PoW, all layers: proof of work before every challenge, nonces in the proof (about 300 lines in Stwo and about 290 in stwo-circuits) | 96.3 and 108.1 |
 | the same, plus a smaller final circuit (8-bit XOR tables; stwo-circuits, about 220 lines added and 580 removed) | 110.5 |
 | M31^6 secure field in both layers, per-round PoW, final layer only (8 bits before FRI batching), 8-bit XOR tables (Stwo about 1,210 lines; stwo-circuits about 880 added and 1,020 removed, plus a 1,050-line recursion-chain driver; stwo-cairo 3 lines) | 128.1 |
 
