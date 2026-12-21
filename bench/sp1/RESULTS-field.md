@@ -20,7 +20,7 @@ The same measurement as [../risc0/RESULTS-field.md](../risc0/RESULTS-field.md) f
 | Batched input openings, per query (86 columns) | 124 | 736,803 | 27,109 | 736,803 (base) | 27,109 | 27,109 |
 | Jagged sumcheck (27 rounds) | 1 | 758,267 | 81,608 | 758,267 (base) | 129,823 | 642,946 |
 | **Total (parts × counts)** | | 167.49M units, **1.67M mass** | 21.02M, **0.21M** | 167.49M, **1.67M** | 26.46M, **0.26M** | 79.37M, **0.79M** |
-| Extra over +3 | | | | **+1.47M** | **+0.05M** | **+0.58M** |
+| Extra over +3 | | | | **+1.46M** | **+0.05M** | **+0.58M** |
 
 - **Dot first, BitProduct second, Gather small**, as for RISC Zero. In the Basefold folds, BitProduct makes the 20 fold points of a query from its index bits; done bit by bit in the script, the fold costs more than the base form (1,155,522 units in place against 670,156), so without it the base form is used. In the batched openings neither Gather nor BitProduct is used.
 - **Not scripted:** the jagged evaluation, LogUp GKR, zerocheck and the prefix-sum checks. They are not in these totals: priced from counts in [RESULTS.md](RESULTS.md) *(model)*, they are 1.01M of compute mass with the three (0.37M on the 2×2 fast path) and 9.07M with #1195's opcodes only, so these totals are about a fifth of SP1's field work.

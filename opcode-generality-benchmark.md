@@ -12,10 +12,10 @@ Specification: [stwo-one-transaction.md](stwo-one-transaction.md#the-opcodes). C
 
 ## Answer
 
-**Yes.** All five systems use the three unchanged, with no consensus code added for any system: the caller describes the field, so the same opcodes run over M31, BabyBear, KoalaBear, GF(2^64)^3 and GF(2^128). Each system saves heavily with at least one of them; which one depends on the field:
+**Yes.** All five systems run the three unchanged, with no change to them for any system: the caller describes the field, so the same opcodes run over M31, BabyBear, KoalaBear, GF(2^64)^3 and GF(2^128). Each system saves heavily with at least one of them; which one depends on the field:
 
 - Prime fields (Stwo, RISC Zero, SP1): Dot saves the most, then BitProduct, then Gather.
-- Binary fields (leanVM, Flock): Gather saves the most, by doing each field product as byte-table lookups (about 1/100 to 1/190 of `OpFieldMul`). Dot and BitProduct go unused at today's prices; they pay off there only with a binary fast path.
+- Binary fields (leanVM, Flock): Gather saves the most, by doing each field product as byte-table lookups (about 1/100 to 1/190 of `OpFieldMul`). Dot and BitProduct go unused at the generic binary prices; they pay off there only with a binary fast path.
 
 What each system needs besides the three (mostly its own hash) is in [opcode-additions.md](opcode-additions.md).
 
@@ -29,7 +29,7 @@ What each system needs besides the three (mostly its own hash) is in [opcode-add
 | leanVM | GF(2^64)^3, Keccak-f | rate 1/16 | 197,896 B | 128.0 |
 | Flock | GF(2^128), SHA-256 | rate 1/4 | 172,309 B | 121.3 |
 
-Each system's own prover and verifier, unmodified apart from operation counters. Proven bits use one strict rule for all (proven bounds only), stricter than most systems' published targets. Statements, rules and each system's own count: [bench/NOTES.md](bench/NOTES.md).
+Each system's own prover and verifier, unmodified apart from operation counters. Proven bits count proven bounds only, with no proximity-gap conjecture: soundness.py's rule for Stwo, RISC Zero and SP1, leanVM's certified bound, and a union bound over Flock's 109 sites. This is stricter than most systems' published targets. Statements, rules and each system's own count: [bench/NOTES.md](bench/NOTES.md).
 
 ## The three opcodes, system by system
 
