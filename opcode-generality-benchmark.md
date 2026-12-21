@@ -12,9 +12,7 @@ Specification: [stwo-one-transaction.md](stwo-one-transaction.md#the-opcodes). C
 
 ## Answer
 
-**Generic for correctness; what they save depends on the field.**
-
-All five systems use the three unchanged, with no consensus code added for any system: the caller describes the field, so the same opcodes run over M31, BabyBear, KoalaBear, GF(2^64)^3 and GF(2^128).
+**Yes.** All five systems use the three unchanged, with no consensus code added for any system: the caller describes the field, so the same opcodes run over M31, BabyBear, KoalaBear, GF(2^64)^3 and GF(2^128). Each system saves heavily with at least one of them; which one depends on the field:
 
 - Prime fields (Stwo, RISC Zero, SP1): Dot saves the most, then BitProduct, then Gather.
 - Binary fields (leanVM, Flock): Gather saves the most, by doing each field product as byte-table lookups (about 1/100 to 1/190 of `OpFieldMul`). Dot and BitProduct go unused at today's prices; they pay off there only with a binary fast path.
