@@ -2543,7 +2543,7 @@ fn other_field_prices() {
         ("BabyBear^6 as 3x2 tower (u^3 = 31, v^2 = u)", e4(P).to_vec(), levels(Mode::Tower6), 24),
         ("KoalaBear^4, x^4 = 3 (SP1 Hypercube)", e4(KB).to_vec(), [&[4u8][..], &enc(&[3, 0, 0, 0])].concat(), 16),
         ("KoalaBear^4 as 2x2 tower (u^2 = 3, v^2 = u)", e4(KB).to_vec(), [&[2u8][..], &enc(&[3, 0]), &[2], &enc(&[0, 1, 0, 0])].concat(), 16),
-        ("KoalaBear^5, x^5 = 1 - x^2 (earlier leanMultisig)", e4(KB).to_vec(), [&[5u8][..], &enc(&[1, 0, KB - 1, 0, 0])].concat(), 20),
+        ("KoalaBear^5, x^5 = 1 - x^2 (a leanMultisig field)", e4(KB).to_vec(), [&[5u8][..], &enc(&[1, 0, KB - 1, 0, 0])].concat(), 20),
         (
             // the defining polynomials are assumed; the price depends only on their term counts
             "GF(2^64)^3, x^64 = x^4+x^3+x+1, y^3 = y+1 (leanVM)",
