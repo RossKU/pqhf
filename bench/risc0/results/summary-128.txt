@@ -1,0 +1,62 @@
+Poseidon2 permutations: native 5693 {'leaf': 24, 'path': 81, 'tops': 217, 'slices': 186, 'transcript': 32, 'control': 8}
+                         128 bits (132 queries, BabyBear^6) 14302 {'leaf': 32, 'path': 67, 'tops': 889, 'slices': 283, 'transcript': 54, 'control': 8}
+Proof bytes: native 222,668 (measured; 0.89M transient mass); 128 bits 583,516 (model; 2.33M)
+OpFieldBatchInv saves witness bytes: native 4,000 (16,000 transient mass); 128 bits 15,840 (63,360)
+Script without loops, about 1,590 bytes per Poseidon2 permutation (vector form): native 9.1 MB, 128 bits 22.7 MB (model)
+
+native (50 queries, BabyBear^4)
+   base   Deg4   total   64,528.4M units =    645.3M mass,  1,291 blocks; Poseidon2 642.0M (99.5%), field parts 3.19M, not scripted 0.083M
+   base   Tower  total   64,488.1M units =    644.9M mass,  1,290 blocks; Poseidon2 642.0M (99.6%), field parts 2.80M, not scripted 0.072M
+   vector Deg4   total    7,382.6M units =     73.8M mass,    148 blocks; Poseidon2 73.0M (98.9%), field parts 0.70M, not scripted 0.083M
+   vector Tower  total    7,345.0M units =     73.4M mass,    147 blocks; Poseidon2 73.0M (99.4%), field parts 0.34M, not scripted 0.072M
+   seven  Deg4   total    7,365.4M units =     73.7M mass,    147 blocks; Poseidon2 73.0M (99.2%), field parts 0.53M, not scripted 0.083M
+   seven  Tower  total    7,337.0M units =     73.4M mass,    147 blocks; Poseidon2 73.0M (99.6%), field parts 0.26M, not scripted 0.072M
+   without one of the 7 (compute mass, Deg4 prices):
+      OpFieldDot           +451.335M
+      OpGather             +0.538M
+      OpFieldBitProduct    +124.645M
+      OpFieldBatchInv      -0.010M
+      OpFieldFold          +0.182M
+      OpMerkleMultiVerify  +0.000M
+      OpFieldReduce        +0.000M
+      31-bit speedup       +0.284M
+
+128 proven bits (132 queries, BabyBear^6; model)
+   base   Deg6   total  162,258.5M units =  1,622.6M mass,  3,245 blocks; Poseidon2 1,612.9M (99.4%), field parts 9.60M, not scripted 0.121M
+   base   Tower6 total  162,097.1M units =  1,621.0M mass,  3,242 blocks; Poseidon2 1,612.9M (99.5%), field parts 8.00M, not scripted 0.100M
+   vector Deg6   total   18,597.5M units =    186.0M mass,    372 blocks; Poseidon2 183.5M (98.7%), field parts 2.36M, not scripted 0.121M
+   vector Tower6 total   18,448.1M units =    184.5M mass,    369 blocks; Poseidon2 183.5M (99.5%), field parts 0.89M, not scripted 0.100M
+   seven  Deg6   total   18,526.7M units =    185.3M mass,    371 blocks; Poseidon2 183.5M (99.0%), field parts 1.65M, not scripted 0.121M
+   seven  Tower6 total   18,423.0M units =    184.2M mass,    368 blocks; Poseidon2 183.5M (99.6%), field parts 0.63M, not scripted 0.100M
+   without one of the 7 (compute mass, Tower6 prices):
+      OpFieldDot           +1,133.498M
+      OpGather             +1.302M
+      OpFieldBitProduct    +313.000M
+      OpFieldBatchInv      -0.001M
+      OpFieldFold          +0.252M
+      OpMerkleMultiVerify  +0.000M
+      OpFieldReduce        +0.000M
+      31-bit speedup       +1.037M
+
+Field parts, seven form, units per call (native measured on the seal; BabyBear^6 priced):
+   DEEP-ALI per query               Deg4    279,359  2x2    145,700  x^6    429,439  3x2    157,001
+   FRI fold, round 0                Deg4     84,523  2x2     52,428  x^6    125,761  3x2     57,095
+   FRI fold, round 1                Deg4     82,915  2x2     50,340  x^6    124,085  3x2     54,939
+   FRI fold, round 2                Deg4     81,317  2x2     48,262  x^6    122,424  3x2     52,798
+   FRI final polynomial per query   Deg4     85,961  2x2     74,371  x^6     97,793  3x2     75,988
+   U values at z (once)             Deg4  5,650,124  2x2    875,886  x^6 11,893,400  3x2  1,169,837
+   constraint polynomial (once)     Deg4 16,606,457  2x2  6,234,330  x^6 29,849,655  3x2  8,155,096
+
+(b) Native Poseidon2 opcode, PLACEHOLDER price 2,850 units per permutation (+96 pushed bytes);
+    script around it measured: 347 units and 58 bytes per two-to-one hash, 212 units and 12 bytes per sponge block, 315 units and 111 bytes per opening
+    native parameters: Poseidon2 0.19M + field parts and rest 0.54M = 0.73M compute mass (execution; was 73.7M)
+    128 proven bits, blowup 4, 132 queries: Poseidon2 and Merkle paths 0.468M + field parts and rest 0.637M = 1.105M compute mass (execution; was 184.2M). Fit in one transaction, by blowup and with prover changes: onetx.py
+Without one of the 7, hash native, 128 proven bits (compute mass, 3x2 prices): blowup 4 (132 queries) and blowup 128 (39 queries)
+   OpFieldDot           +6.726M   +3.143M
+   OpGather             +0.064M   +0.075M
+   OpFieldBitProduct    +1.195M   +0.667M
+   OpFieldBatchInv      -0.001M   -0.000M
+   OpFieldFold          +0.252M   +0.074M
+   31-bit speedup       +1.046M   +0.559M
+   OpMerkleMultiVerify  not applicable (Poseidon2); if it took Poseidon2: +0.046M and 718,636 bytes; +0.020M and 322,442 bytes
+   OpFieldReduce        not applicable

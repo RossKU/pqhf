@@ -1,0 +1,63 @@
+Native Poseidon2 price: 2,850 units per permutation (PLACEHOLDER)
+Measured parts at BabyBear^6 3x2 (units): DEEP-ALI 169,280, FRI fold 54,944, final polynomial 75,988, U values 1,184,392, constraint polynomial 8,155,096 (witnessed) / 17,691,496 (layered, model)
+
+1. BabyBear^6, no PoW; Poseidon2 Merkle paths in OpMerkleMultiVerify; per-query scripts repeated; constraint polynomial witnessed (as measured)
+   blowup queries  proof B     tx B    hash   field  compute transient fits  prover LDE+trees vs native
+        4     132  583,516 1,551,926  0.423M  0.637M 2,612,235 6,207,706   no            1.0 GB      1.1x
+        8      88  429,612 1,218,898  0.317M  0.457M 1,993,041 4,875,594   no            2.0 GB      2.2x
+       16      67  349,784 1,053,582  0.261M  0.371M 1,685,278 4,214,330   no            4.0 GB      4.3x
+       32      53  300,000  946,798  0.227M  0.313M 1,486,675 3,787,194   no            8.0 GB      8.6x
+       64      45  268,576  882,806  0.204M  0.280M 1,367,480 3,531,226   no           16.1 GB     17.3x
+      128      39  244,840  834,650  0.187M  0.256M 1,277,783 3,338,602   no           32.1 GB     34.5x
+   lowest blowup that fits: none
+
+2. + verifier scripts across queries (one call per step for all queries), constraint polynomial layered (verifier only)
+   blowup queries  proof B     tx B    hash   field  compute transient fits  prover LDE+trees vs native
+        4     132  583,516  654,805  0.423M  0.452M 1,529,493 2,619,220   no            1.0 GB      1.1x
+        8      88  429,612  499,713  0.317M  0.366M 1,182,591 1,998,852   no            2.0 GB      2.2x
+       16      67  349,784  419,321  0.261M  0.324M 1,004,785 1,677,284   no            4.0 GB      4.3x
+       32      53  300,000  369,153  0.227M  0.297M  892,820 1,476,612   no            8.0 GB      8.6x
+       64      45  268,576  337,513  0.204M  0.281M  823,133 1,350,052   no           16.1 GB     17.3x
+      128      39  244,840  313,621  0.187M  0.270M  770,566 1,254,484   no           32.1 GB     34.5x
+   lowest blowup that fits: none
+
+3. + 30 bits of query PoW (prover change)
+   blowup queries  proof B     tx B    hash   field  compute transient fits  prover LDE+trees vs native
+        4     102  469,988  540,473  0.343M  0.393M 1,276,475 2,161,892   no            1.0 GB      1.1x
+        8      68  339,292  408,853  0.250M  0.326M  985,772 1,635,412   no            2.0 GB      2.2x
+       16      51  278,200  347,305  0.208M  0.293M  848,621 1,389,220   no            4.0 GB      4.3x
+       32      41  237,744  306,573  0.179M  0.274M  759,230 1,226,292   no            8.0 GB      8.6x
+       64      35  214,456  283,129  0.163M  0.262M  707,525 1,132,516   no           16.1 GB     17.3x
+      128      30  197,252  265,793  0.151M  0.252M  668,663 1,063,172   no           32.1 GB     34.5x
+   lowest blowup that fits: none
+
+4. + 47 bits of query PoW (as Stwo's 128.1-bit proof)
+   blowup queries  proof B     tx B    hash   field  compute transient fits  prover LDE+trees vs native
+        4      84  392,732  462,725  0.287M  0.358M 1,107,065 1,850,900   no            1.0 GB      1.1x
+        8      56  290,476  359,713  0.215M  0.303M  878,012 1,438,852   no            2.0 GB      2.2x
+       16      42  233,524  302,389  0.174M  0.276M  752,315 1,209,556   no            4.0 GB      4.3x
+       32      34  201,428  270,077  0.151M  0.260M  681,336 1,080,308   no            8.0 GB      8.6x
+       64      29  184,896  253,401  0.140M  0.250M  643,722 1,013,604   no           16.1 GB     17.3x
+      128      25  167,952  236,349  0.128M  0.242M  606,511   945,396   no           32.1 GB     34.5x
+   lowest blowup that fits: none
+
+5. + a smaller final recursion circuit (hypothetical: 64 data columns, half the constraints, 2^17 rows), 30-bit PoW
+   blowup queries  proof B     tx B    hash   field  compute transient fits  prover LDE+trees vs native
+        4     102  418,724  464,579  0.309M  0.257M 1,030,403 1,858,316   no            0.4 GB      0.4x
+        8      68  304,348  349,279  0.227M  0.206M  782,492 1,397,116   no            0.8 GB      0.7x
+       16      51  251,416  295,891  0.190M  0.180M  666,739 1,183,564   no            1.5 GB      1.4x
+       32      41  215,760  259,959  0.165M  0.165M  589,934 1,039,836   no            3.0 GB      2.9x
+       64      35  195,352  239,395  0.150M  0.156M  545,780   957,580   no            6.0 GB      5.8x
+      128      30  180,548  224,459  0.140M  0.149M  513,212   897,836   no           12.1 GB     11.5x
+   lowest blowup that fits: none
+
+6. same, 47-bit PoW
+   blowup queries  proof B     tx B    hash   field  compute transient fits  prover LDE+trees vs native
+        4      84  350,108  395,471  0.258M  0.230M  883,648 1,581,884   no            0.4 GB      0.4x
+        8      56  261,292  305,899  0.196M  0.188M  689,837 1,223,596   no            0.8 GB      0.7x
+       16      42  211,060  255,295  0.160M  0.167M  581,760 1,021,180   no            1.5 GB      1.4x
+       32      34  182,804  226,823  0.139M  0.155M  520,850   907,292   no            3.0 GB      2.9x
+       64      29  168,672  212,547  0.130M  0.147M  489,529   850,188  yes            6.0 GB      5.8x
+      128      25  153,648  197,415  0.119M  0.141M  457,352   789,660  yes           12.1 GB     11.5x
+   lowest blowup that fits: 64 (29 queries, query PoW 47 bits = 2^47 Poseidon2 permutations)
+

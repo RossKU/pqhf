@@ -1,8 +1,10 @@
-//! The dominant parts of RISC Zero's STARK verifier as Kaspa scripts, written twice:
-//! with #1195's base opcodes only ("base") and with OpFieldDot, OpGather and
-//! OpFieldBitProduct added ("vector"). Each part runs on the values that RISC Zero's
-//! own verifier read and computed for the real succinct seal (bench/risc0/count writes
-//! them to r0_dump.json), must give the same values, and must reject tampered data.
+//! The dominant parts of RISC Zero's STARK verifier as Kaspa scripts, written three ways:
+//! with #1195's base opcodes only ("base"), with OpFieldDot, OpGather and OpFieldBitProduct
+//! added ("vector"), and with OpFieldBatchInv (DEEP-ALI) and OpFieldFold (FRI folds) added
+//! as well ("seven"; OpMerkleMultiVerify and OpFieldReduce have no use here). Each part runs
+//! on the values that RISC Zero's own verifier read and computed for the real succinct seal
+//! (bench/risc0/count writes them to r0_dump.json), must give the same values, and must
+//! reject tampered data. `risc0_reprice` prices the same parts in BabyBear^6 (128 proven bits).
 //!
 //! Copied into rusty-kaspa's crypto/txscript/tests by bench/risc0/run.sh; run with
 //!   R0_DUMP=<path to r0_dump.json> cargo test --release -p kaspa-txscript --test risc0_parts -- --nocapture
@@ -35,7 +37,7 @@ const P: u32 = 15 * (1 << 27) + 1;
 // ---------------------------------------------------------------- field descriptors
 
 /// How the extension field is given to OpFieldDefine.
-#[derive(Clone, Copy, PartialEq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 enum Mode {
     /// BabyBear alone (Poseidon2 works in the base field).
     Base,
@@ -45,6 +47,21 @@ enum Mode {
     /// The same field as a 2x2 tower (u^2 = -11, v^2 = u; a0 + a1 X + a2 X^2 + a3 X^3
     /// maps to (a0 + a2 u) + (a1 + a3 u) v). This shape takes the 31-bit fast path.
     Tower,
+    /// BabyBear^6 for 128 proven bits as one level, x^6 = 31 (31 is neither a square nor
+    /// a cube, so x^6 - 31 is irreducible). Not a fast-path shape. Used for prices only.
+    Deg6,
+    /// The same field as a 3x2 tower (u^3 = 31, v^2 = u), a 31-bit fast-path shape.
+    /// Used for prices only.
+    Tower6,
+}
+
+/// Bytes of one extension element.
+fn ext_w(mode: Mode) -> usize {
+    match mode {
+        Mode::Base => 4,
+        Mode::Deg4 | Mode::Tower => 16,
+        Mode::Deg6 | Mode::Tower6 => 24,
+    }
 }
 
 fn e4(x: u32) -> [u8; 4] {
@@ -57,6 +74,8 @@ fn levels(mode: Mode) -> Vec<u8> {
         Mode::Base => vec![],
         Mode::Deg4 => [&[4u8][..], &enc(&[P - 11, 0, 0, 0])].concat(),
         Mode::Tower => [&[2u8][..], &enc(&[P - 11, 0]), &[2], &enc(&[0, 1, 0, 0])].concat(),
+        Mode::Deg6 => [&[6u8][..], &enc(&[31, 0, 0, 0, 0, 0])].concat(),
+        Mode::Tower6 => [&[3u8][..], &enc(&[31, 0, 0]), &[2], &enc(&[0, 1, 0, 0, 0, 0])].concat(),
     }
 }
 
@@ -105,10 +124,71 @@ fn scriptnum(n: i64) -> Vec<u8> {
 
 // ---------------------------------------------------------------- script builder
 
-#[derive(Clone, PartialEq, Debug)]
+/// Where the bytes of a stack item come from, when the builder knows (a payload range or
+/// bytes pushed by the script): lets the base-opcode forms below read an element directly.
+#[derive(Clone, Debug)]
+enum Src {
+    Pay(usize),
+    Lit(Vec<u8>),
+}
+type Prov = Option<Vec<(usize, Src)>>;
+
+fn prov_slice(p: &Prov, from: usize, to: usize) -> Prov {
+    let p = p.as_ref()?;
+    let (mut out, mut at) = (vec![], 0);
+    for (len, src) in p {
+        let (s, e) = (at, at + len);
+        let (a, b) = (from.max(s), to.min(e));
+        if a < b {
+            out.push((b - a, match src {
+                Src::Pay(o) => Src::Pay(o + a - s),
+                Src::Lit(v) => Src::Lit(v[a - s..b - s].to_vec()),
+            }));
+        }
+        at = e;
+    }
+    Some(out)
+}
+
+fn prov_cat(a: &Prov, b: &Prov) -> Prov {
+    Some([a.as_ref()?.clone(), b.as_ref()?.clone()].concat())
+}
+
+#[derive(Clone, Debug)]
 struct Slot {
     name: Option<String>,
     w: usize,
+    prov: Prov,
+}
+
+impl PartialEq for Slot {
+    fn eq(&self, o: &Self) -> bool {
+        self.name == o.name && self.w == o.w
+    }
+}
+
+// Which of OpFieldDot (1), OpGather (2), OpFieldBitProduct (3) the vector forms do without,
+// with base opcodes in its place (0: none).
+thread_local! {
+    static WITHOUT: std::cell::Cell<u8> = const { std::cell::Cell::new(0) };
+}
+
+fn without() -> u8 {
+    WITHOUT.with(|c| c.get())
+}
+
+fn set_without(k: u8) {
+    WITHOUT.with(|c| c.set(k))
+}
+
+/// How a base-opcode form reads elements of an operand.
+enum Acc {
+    /// from where its bytes come from (payload ranges, script bytes)
+    Prov(String, Prov),
+    /// computed: a copy, then the element cut out
+    Whole(String),
+    /// computed and long: split once into chunks of `per` elements
+    Chunks(Vec<String>, usize),
 }
 
 struct Sb {
@@ -152,18 +232,18 @@ impl Sb {
     }
     fn data(&mut self, d: &[u8]) {
         Self::raw_data(&mut self.s, d);
-        self.st.push(Slot { name: None, w: d.len() });
+        self.st.push(Slot { name: None, w: d.len(), prov: Some(vec![(d.len(), Src::Lit(d.to_vec()))]) });
     }
     fn num(&mut self, n: i64) {
         Self::raw_num(&mut self.s, n);
-        self.st.push(Slot { name: None, w: 0 });
+        self.st.push(Slot { name: None, w: 0, prov: None });
     }
     fn op(&mut self, code: u8, pops: usize, push: Option<usize>) {
         self.s.push(code);
         assert!(self.st.len() >= pops, "stack underflow at {code:#x}");
         self.st.truncate(self.st.len() - pops);
         if let Some(w) = push {
-            self.st.push(Slot { name: None, w });
+            self.st.push(Slot { name: None, w, prov: None });
         }
     }
     fn w(&self) -> usize {
@@ -188,6 +268,7 @@ impl Sb {
     fn pick(&mut self, n: &str) {
         let d = self.depth(n);
         let w = self.st[self.st.len() - 1 - d].w;
+        let prov = self.st[self.st.len() - 1 - d].prov.clone();
         match d {
             0 => self.op(OpDup, 0, Some(w)),
             1 => self.op(OpOver, 0, Some(w)),
@@ -196,6 +277,7 @@ impl Sb {
                 self.op(OpPick, 1, Some(w));
             }
         }
+        self.st.last_mut().unwrap().prov = prov;
     }
     fn take(&mut self, n: &str) {
         let d = self.depth(n);
@@ -210,7 +292,7 @@ impl Sb {
                 self.s.push(OpRoll);
             }
         }
-        self.st.push(Slot { name: None, w: slot.w });
+        self.st.push(Slot { name: None, w: slot.w, prov: slot.prov });
     }
     fn drop(&mut self, n: &str) {
         self.take(n);
@@ -219,12 +301,16 @@ impl Sb {
     fn cat(&mut self) {
         let n = self.st.len();
         let w = self.st[n - 1].w + self.st[n - 2].w;
+        let prov = prov_cat(&self.st[n - 2].prov, &self.st[n - 1].prov);
         self.op(OpCat, 2, Some(w));
+        self.st.last_mut().unwrap().prov = prov;
     }
     fn substr(&mut self, from: usize, to: usize) {
+        let prov = prov_slice(&self.st.last().unwrap().prov, from, to);
         self.num(from as i64);
         self.num(to as i64);
         self.op(OpSubstr, 3, Some(to - from));
+        self.st.last_mut().unwrap().prov = prov;
     }
     fn put(&mut self, bytes: &[u8]) -> usize {
         self.pay.extend_from_slice(bytes);
@@ -234,6 +320,7 @@ impl Sb {
         self.num(at as i64);
         self.num((at + len) as i64);
         self.op(OpTxPayloadSubstr, 2, Some(len));
+        self.st.last_mut().unwrap().prov = Some(vec![(len, Src::Pay(at))]);
     }
     fn read(&mut self, bytes: &[u8]) {
         let at = self.put(bytes);
@@ -265,6 +352,9 @@ impl Sb {
         self.s.push(OpEndIf);
     }
     fn dot(&mut self, n: usize, m: usize) {
+        if without() == 1 {
+            return self.dot_base(n, m);
+        }
         let w = self.st[self.st.len() - 1].w / n.max(1);
         let wa = self.st[self.st.len() - 2].w / (n * m).max(1);
         self.num(n as i64);
@@ -272,12 +362,28 @@ impl Sb {
         self.op(OpFieldDot, 4, Some(w.max(wa) * m));
     }
     fn gather(&mut self, idx: &[usize], width: usize) {
+        if without() == 2 {
+            return self.gather_base(idx, width);
+        }
+        let src = self.st.last().unwrap().prov.clone();
+        let prov = src.as_ref().map(|_| {
+            idx.iter()
+                .flat_map(|&i| match i {
+                    65535 => vec![(width, Src::Lit(vec![0; width]))],
+                    i => prov_slice(&src, i * width, (i + 1) * width).unwrap(),
+                })
+                .collect()
+        });
         self.data(&idx16(idx));
         self.num(width as i64);
         self.op(OpGather, 3, Some(idx.len() * width));
+        self.st.last_mut().unwrap().prov = prov;
     }
     /// init and bases are on the stack; the selector q is pushed by `q`.
-    fn bitprod(&mut self, q: impl FnOnce(&mut Sb), lo: u32, n: usize, m: usize) {
+    fn bitprod(&mut self, q: impl Fn(&mut Sb), lo: u32, n: usize, m: usize) {
+        if without() == 3 {
+            return self.bitprod_base(&q, lo, n, m);
+        }
         let wi = self.st[self.st.len() - 2].w / m;
         let wb = self.st[self.st.len() - 1].w / (n * m);
         q(self);
@@ -285,6 +391,18 @@ impl Sb {
         self.num(n as i64);
         self.num(m as i64);
         self.op(OpFieldBitProduct, 6, Some(wi.max(wb) * m));
+    }
+    /// The n elements and the witness (the inverse of their product, on top) are on the stack.
+    fn batch_inv(&mut self, n: usize) {
+        let w = self.w();
+        self.num(n as i64);
+        self.op(OpFieldBatchInv, 3, Some(w * n));
+    }
+    /// values, twiddles, alpha and the expected value are on the stack; the position is pushed by `pos`.
+    fn fold_op(&mut self, pos: impl FnOnce(&mut Sb)) {
+        let w = self.w();
+        pos(self);
+        self.op(OpFieldFold, 5, Some(w));
     }
     fn finish(mut self) -> (Vec<u8>, Vec<u8>) {
         while self.st.len() >= 2 {
@@ -506,11 +624,15 @@ enum P2Form {
     Vector,
     NoBitProduct,
     NoGather,
+    /// The vector form's script around the permutations with each permutation left out (the
+    /// state passed on unchanged, the root compared and dropped): what a Merkle opening costs
+    /// in script besides a native Poseidon2 opcode. Measures units only; accepts anything.
+    NativeStub,
 }
 
 impl P2Form {
     fn vector(self) -> bool {
-        matches!(self, P2Form::Vector | P2Form::NoBitProduct | P2Form::NoGather)
+        matches!(self, P2Form::Vector | P2Form::NoBitProduct | P2Form::NoGather | P2Form::NativeStub)
     }
 }
 
@@ -607,6 +729,183 @@ fn p2_vector(sb: &mut Sb, form: P2Form) {
     }
     sbox(sb);
     affine(sb, "MAZ");
+}
+
+// ---------------------------------------------------------------- the three opcodes in base opcodes
+
+impl Sb {
+    /// Names the item `d` below the top.
+    fn name_at(&mut self, d: usize, p: &str) -> String {
+        let n = self.fresh(p);
+        let i = self.st.len() - 1 - d;
+        self.st[i].name = Some(n.clone());
+        n
+    }
+    /// How to read elements of `count` x `w` bytes from the named item.
+    fn access(&mut self, name: &str, count: usize, w: usize) -> Acc {
+        let prov = self.st[self.st.len() - 1 - self.depth(name)].prov.clone();
+        if prov.is_some() {
+            return Acc::Prov(name.to_string(), prov);
+        }
+        if count <= 32 {
+            return Acc::Whole(name.to_string());
+        }
+        let per = 32usize.max(count.div_ceil(64));
+        let mut out = vec![];
+        self.chunk_rec(name.to_string(), count * w, per * w, &mut out);
+        Acc::Chunks(out, per)
+    }
+    fn chunk_rec(&mut self, x: String, len: usize, per: usize, out: &mut Vec<String>) {
+        if len <= per {
+            out.push(x);
+            return;
+        }
+        let half = (len / per).div_ceil(2) * per;
+        self.pick(&x);
+        self.substr(0, half);
+        let l = self.named("ck");
+        self.take(&x);
+        self.substr(half, len);
+        let r = self.named("ck");
+        self.chunk_rec(l, half, per, out);
+        self.chunk_rec(r, len - half, per, out);
+    }
+    /// Pushes element k (w bytes): read from its sources, or cut from a copy.
+    fn push_elem(&mut self, a: &Acc, k: usize, w: usize) {
+        match a {
+            Acc::Prov(_, p) => {
+                let segs = prov_slice(p, k * w, (k + 1) * w).unwrap();
+                for (j, (len, src)) in segs.iter().enumerate() {
+                    match src {
+                        Src::Pay(at) => self.read_at(*at, *len),
+                        Src::Lit(v) => self.data(v),
+                    }
+                    if j > 0 {
+                        self.cat();
+                    }
+                }
+            }
+            Acc::Whole(n) => {
+                self.pick(n);
+                self.substr(k * w, (k + 1) * w);
+            }
+            Acc::Chunks(c, per) => {
+                self.pick(&c[k / per]);
+                self.substr((k % per) * w, (k % per + 1) * w);
+            }
+        }
+    }
+    fn release(&mut self, a: Acc) {
+        match a {
+            Acc::Prov(n, _) | Acc::Whole(n) => self.drop(&n),
+            Acc::Chunks(c, _) => c.iter().for_each(|n| self.drop(n)),
+        }
+    }
+    /// Elements lo..hi made by `f` (one item each), concatenated as a balanced tree.
+    fn assemble(&mut self, lo: usize, hi: usize, f: &mut dyn FnMut(&mut Sb, usize)) {
+        if hi - lo == 1 {
+            return f(self, lo);
+        }
+        let mid = (lo + hi) / 2;
+        self.assemble(lo, mid, f);
+        self.assemble(mid, hi, f);
+        self.cat();
+    }
+    /// OpFieldDot by single OpFieldMul and OpFieldAdd.
+    fn dot_base(&mut self, n: usize, m: usize) {
+        let wb = self.st[self.st.len() - 1].w / n;
+        let wa = self.st[self.st.len() - 2].w / (n * m);
+        let b = self.named("eB");
+        let a = self.name_at(1, "eA");
+        let ab = self.access(&b, n, wb);
+        let aa = self.access(&a, n * m, wa);
+        self.assemble(0, m, &mut |sb, r| {
+            for i in 0..n {
+                sb.push_elem(&aa, r * n + i, wa);
+                sb.push_elem(&ab, i, wb);
+                sb.f(OpFieldMul);
+                if i > 0 {
+                    sb.f(OpFieldAdd);
+                }
+            }
+        });
+        let res = self.named("eR");
+        self.release(aa);
+        self.release(ab);
+        self.take(&res);
+    }
+    /// OpGather by reading each element and concatenating.
+    fn gather_base(&mut self, idx: &[usize], width: usize) {
+        let count = self.st.last().unwrap().w / width;
+        let s = self.named("eS");
+        let a = self.access(&s, count, width);
+        self.assemble(0, idx.len(), &mut |sb, j| match idx[j] {
+            65535 => sb.data(&vec![0; width]),
+            i => sb.push_elem(&a, i, width),
+        });
+        let res = self.named("eR");
+        self.release(a);
+        self.take(&res);
+    }
+    /// OpFieldBitProduct by single OpFieldMul, one per set bit; a selector known to the
+    /// script is resolved when the script is written, one pushed at run time is tested
+    /// bit by bit.
+    fn bitprod_base(&mut self, q: &dyn Fn(&mut Sb), lo: u32, n: usize, m: usize) {
+        let wb = self.st[self.st.len() - 1].w / (n * m);
+        let wi = self.st[self.st.len() - 2].w / m;
+        let wo = wi.max(wb);
+        let konst = {
+            let mut t = Sb { s: vec![], st: self.st.clone(), pay: vec![], ctr: 0, mode: self.mode };
+            q(&mut t);
+            match t.s.as_slice() {
+                [c] if *c == OpFalse => Some(0u64),
+                [c] if (0x51..=0x60).contains(c) => Some((*c - 0x50) as u64),
+                [l, rest @ ..] if (*l as usize) == rest.len() && rest.len() <= 8 => {
+                    Some(rest.iter().rev().fold(0u64, |a, x| (a << 8) | *x as u64))
+                }
+                _ => None,
+            }
+        };
+        let b = self.named("eB");
+        let i0 = self.name_at(1, "eI");
+        let ab = self.access(&b, n * m, wb);
+        let ai = self.access(&i0, m, wi);
+        self.assemble(0, m, &mut |sb, r| {
+            sb.push_elem(&ai, r, wi);
+            if wi < wo {
+                sb.data(&vec![0; wo - wi]);
+                sb.cat();
+            }
+            for i in 0..n {
+                let bit = lo + i as u32;
+                match konst {
+                    Some(v) => {
+                        if (v >> bit) & 1 == 1 {
+                            sb.push_elem(&ab, r * n + i, wb);
+                            sb.f(OpFieldMul);
+                        }
+                    }
+                    None => {
+                        q(sb);
+                        if bit > 0 {
+                            sb.num(1i64 << bit);
+                            sb.op(OpDiv, 2, Some(0));
+                        }
+                        sb.num(2);
+                        sb.op(OpMod, 2, Some(0));
+                        sb.iff(|sb| {
+                            sb.push_elem(&ab, r * n + i, wb);
+                            sb.f(OpFieldMul);
+                        });
+                    }
+                }
+            }
+        });
+        let res = self.named("eR");
+        self.release(ai);
+        self.release(ab);
+        self.take(&res);
+    }
 }
 
 impl Sb {
@@ -788,7 +1087,7 @@ fn merkle_opening_script(mode: Mode, form: P2Form, o: &Value) -> (Vec<u8>, Vec<u
     let node = fes(&o["node"]);
     let mut sb = Sb::new(mode);
     let c = p2_consts();
-    if vector {
+    if vector && form != P2Form::NativeStub {
         p2_vector_consts(&mut sb, &c);
     }
     sb.read(&scriptnum(idx));
@@ -809,7 +1108,9 @@ fn merkle_opening_script(mode: Mode, form: P2Form, o: &Value) -> (Vec<u8>, Vec<u
             sb.take(&st);
             sb.substr(64, 96);
             sb.cat();
-            p2_vector(&mut sb, form);
+            if form != P2Form::NativeStub {
+                p2_vector(&mut sb, form);
+            }
             perms += 1;
         }
         sb.substr(0, 32);
@@ -853,7 +1154,9 @@ fn merkle_opening_script(mode: Mode, form: P2Form, o: &Value) -> (Vec<u8>, Vec<u
         if vector {
             sb.data(&[0u8; 32]);
             sb.cat();
-            p2_vector(&mut sb, form);
+            if form != P2Form::NativeStub {
+                p2_vector(&mut sb, form);
+            }
             sb.substr(0, 32);
         } else {
             let mut x = split(&mut sb, 16);
@@ -871,7 +1174,10 @@ fn merkle_opening_script(mode: Mode, form: P2Form, o: &Value) -> (Vec<u8>, Vec<u
         perms += 1;
     }
     sb.read(&bv(&node));
-    sb.eqv();
+    match form {
+        P2Form::NativeStub => sb.op(Op2Drop, 2, None),
+        _ => sb.eqv(),
+    }
     let (s, p) = sb.finish();
     (s, p, perms)
 }
@@ -964,7 +1270,9 @@ fn taps(d: &Dump) -> Taps {
     }
 }
 
-fn deep_script(mode: Mode, vector: bool, d: &Dump, tp: &Taps, q: &Value) -> (Vec<u8>, Vec<u8>, Vec<usize>) {
+/// `batch`: with OpFieldBatchInv (the 7-opcode form; vector forms only): one witness value,
+/// the inverse of the product of the divisors, instead of one per divisor.
+fn deep_script(mode: Mode, vector: bool, batch: bool, d: &Dump, tp: &Taps, q: &Value) -> (Vec<u8>, Vec<u8>, Vec<usize>) {
     let m = mode;
     let z = d.ext("z")[0];
     let back_one = fe(d.u("back_one")[0]);
@@ -1015,7 +1323,11 @@ fn deep_script(mode: Mode, vector: bool, d: &Dump, tp: &Taps, q: &Value) -> (Vec
     let chk_at = sb.put(&ev(m, &chkp));
     let cu_at = sb.put(&ev(m, &combo_u));
     let zb_at = sb.put(&ev(m, &zbl));
-    let w_at = sb.put(&ev(m, &wit));
+    let batch = batch && vector;
+    let w_at = match batch {
+        true => sb.put(&ee(m, divs.iter().fold(Ee::ONE, |a, d| a * *d).inv())),
+        false => sb.put(&ev(m, &wit)),
+    };
     let want_at = sb.put(&ee(m, want));
     let mut tamper = vec![rows_at + 4 * 7, check_at + 4, mix_at + 16 * 3, cu_at + 16 * 20, w_at, want_at];
     if vector {
@@ -1097,17 +1409,27 @@ fn deep_script(mode: Mode, vector: bool, d: &Dump, tp: &Taps, q: &Value) -> (Vec
         sb.gather(&rest, 16);
         sb.bitprod(|sb| sb.num(31), 0, 5, nc + 1);
         let dn = sb.named("D");
-        // the witness inverses: d * w = 1 for all at once
-        sb.read_at(w_at, 16 * wit.len());
-        let w = sb.named("W");
-        sb.take(&dn);
-        sb.pick(&w);
-        sb.bitprod(|sb| sb.num(1), 0, 1, nc + 1);
-        sb.data(&ev(m, &vec![Ee::ONE; nc + 1]));
-        sb.eqv();
-        sb.take(&num);
-        sb.take(&w);
-        sb.dot(nc + 1, 1);
+        if batch {
+            // all inverses from one witness value, checked inside OpFieldBatchInv
+            sb.read_at(w_at, 16);
+            sb.batch_inv(nc + 1);
+            let w = sb.named("W");
+            sb.take(&num);
+            sb.take(&w);
+            sb.dot(nc + 1, 1);
+        } else {
+            // the witness inverses: d * w = 1 for all at once
+            sb.read_at(w_at, 16 * wit.len());
+            let w = sb.named("W");
+            sb.take(&dn);
+            sb.pick(&w);
+            sb.bitprod(|sb| sb.num(1), 0, 1, nc + 1);
+            sb.data(&ev(m, &vec![Ee::ONE; nc + 1]));
+            sb.eqv();
+            sb.take(&num);
+            sb.take(&w);
+            sb.dot(nc + 1, 1);
+        }
     } else {
         tamper.push(zb_at + 16 * 2);
         tamper.push(cu_at + 16);
@@ -1201,7 +1523,44 @@ fn interp_matrix() -> Vec<Vec<Fe>> {
     (0..16).map(|k| (0..16).map(|j| cols[j][k]).collect()).collect()
 }
 
-fn fold_script(mode: Mode, vector: bool, d: &Dump, f: &Value) -> (Vec<u8>, Vec<u8>, Vec<usize>) {
+fn bitrev(i: usize, bits: u32) -> usize {
+    if bits == 0 { 0 } else { i.reverse_bits() >> (usize::BITS - bits) }
+}
+
+/// OpFieldFold as the engine computes it: adjacent pairs (e, o) become
+/// (e + o) + alpha * t * (e - o), alpha squared after each layer; twiddles layer by layer.
+fn fold_native(vals: &[Ee], tw: &[Fe], alpha: Ee) -> Ee {
+    let (mut cur, mut a, mut off) = (vals.to_vec(), alpha, 0);
+    while cur.len() > 1 {
+        let half = cur.len() / 2;
+        cur = (0..half).map(|j| cur[2 * j] + cur[2 * j + 1] + (cur[2 * j] - cur[2 * j + 1]) * tw[off + j] * a).collect();
+        off += half;
+        if cur.len() > 1 {
+            a = a * a;
+        }
+    }
+    cur[0]
+}
+
+/// The constants of the 15 twiddles of a 16-to-1 OpFieldFold of risc0's row: the row's
+/// element k sits at x0 w16^k; in bit-reversed order the pairs of layer l are
+/// +-x0^(2^l) w16^(2^l k), and the twiddle is 1 / (x0^(2^l) w16^(2^l k)) = inv_x0^(2^l) c.
+fn fold_consts() -> (Vec<Fe>, Vec<usize>) {
+    let w16_inv = Fe::ROU_REV[4];
+    let (mut c, mut layer) = (vec![], vec![]);
+    for l in 0..4u32 {
+        let n = 16usize >> l;
+        for j in 0..n / 2 {
+            let k = bitrev(2 * j, 4 - l);
+            c.push(w16_inv.pow((1usize << l) * k));
+            layer.push(l as usize);
+        }
+    }
+    (c, layer)
+}
+
+/// `fold_op`: with OpFieldFold (the 7-opcode form; vector forms only).
+fn fold_script(mode: Mode, vector: bool, fold_op: bool, d: &Dump, f: &Value) -> (Vec<u8>, Vec<u8>, Vec<usize>) {
     let m = mode;
     let domain = f["domain"].as_u64().unwrap() as usize;
     let pos = f["pos"].as_u64().unwrap() as usize;
@@ -1225,7 +1584,15 @@ fn fold_script(mode: Mode, vector: bool, d: &Dump, f: &Value) -> (Vec<u8>, Vec<u
     let y = mix * w.pow(group);
     let coeffs: Vec<Ee> = (0..16).map(|k| (0..16).fold(Ee::ZERO, |a, j| a + vals[j] * mt[k][j])).collect();
     assert_eq!(coeffs.iter().rev().fold(Ee::ZERO, |a, c| a * y + *c), goal_out, "native fold");
+    // The same fold by OpFieldFold's rule: values in bit-reversed order, twiddles 1/x;
+    // the result is 16 times risc0's (no halving per layer).
+    let (consts, layer) = fold_consts();
+    let inv_x0 = w.pow(group);
+    let tw: Vec<Fe> = consts.iter().zip(&layer).map(|(c, l)| *c * inv_x0.pow(1 << l)).collect();
+    let rev_vals: Vec<Ee> = (0..16).map(|i| vals[bitrev(i, 4)]).collect();
+    assert_eq!(fold_native(&rev_vals, &tw, mix), goal_out * Fe::new(16), "native OpFieldFold rule");
     let order: [usize; 4] = if m == Mode::Tower { [0, 2, 1, 3] } else { [0, 1, 2, 3] };
+    let fold_op = fold_op && vector;
 
     let mut sb = Sb::new(mode);
     sb.read(&scriptnum(pos as i64));
@@ -1243,6 +1610,45 @@ fn fold_script(mode: Mode, vector: bool, d: &Dump, f: &Value) -> (Vec<u8>, Vec<u
     let mix_at = sb.put(&ee(m, mix));
     let want_at = sb.put(&ee(m, goal_out));
     let tamper = vec![data_at + 4 * 5, data_at + 4 * (16 * 2 + quot), gin_at, mix_at, want_at];
+    if fold_op {
+        // twiddles: inv_x0^(2^l), l = 0..3, in one OpFieldBitProduct from the bits of group,
+        // spread to the 15 pairs and multiplied by the constants
+        let nb = bits_of(domain) as usize;
+        sb.data(&bv(&[Fe::ONE; 4]));
+        let bases: Vec<Fe> = (0..4).flat_map(|l| (0..nb).map(move |i| w.pow(1usize << (l + i)))).collect();
+        sb.data(&bv(&bases));
+        sb.bitprod(|sb| sb.pick("group"), 0, nb, 4);
+        sb.gather(&layer, 4);
+        sb.data(&bv(&consts));
+        sb.bitprod(|sb| sb.num(1), 0, 1, 15);
+        let tw = sb.named("TW");
+        // the 16 values in bit-reversed order, then the fold; it checks the opened value
+        // at bitrev(quot) against the goal
+        sb.read_at(data_at, 4 * 64);
+        let idx: Vec<usize> = (0..16).flat_map(|i| order.map(|j| 16 * j + bitrev(i, 4))).collect();
+        sb.gather(&idx, 4);
+        sb.take(&tw);
+        sb.read_at(mix_at, 16);
+        sb.read_at(gin_at, 16);
+        sb.fold_op(|sb| {
+            for i in 0..4u32 {
+                sb.bit("quot", i);
+                if i < 3 {
+                    sb.num(1 << (3 - i));
+                    sb.op(OpMul, 2, Some(0));
+                }
+                if i > 0 {
+                    sb.op(OpAdd, 2, Some(0));
+                }
+            }
+        });
+        sb.data(&eb(Fe::new(16).inv()));
+        sb.f(OpFieldMul);
+        sb.read_at(want_at, 16);
+        sb.eqv();
+        let (s, p) = sb.finish();
+        return (s, p, tamper);
+    }
     // y = mix * w^group
     sb.read_at(mix_at, 16);
     power_from_bits(&mut sb, vector, "group", w, bits_of(domain));
@@ -1883,6 +2289,19 @@ fn risc0_parts() {
             }
         }
     }
+    // the script around the permutations (for a native Poseidon2 opcode), on every tree
+    for tree in 0..7u64 {
+        let (s, p, perms) = merkle_opening_script(Mode::Base, P2Form::NativeStub, pick_open(tree, 0));
+        let m = run(&s, &p).unwrap();
+        out.row(
+            &format!("Poseidon2 opening, tree {tree}"),
+            Mode::Base,
+            "NativeStub",
+            1,
+            m,
+            &format!(" permutations={perms} units_per_permutation={}", m.units / perms as u64),
+        );
+    }
     // other real openings, vector form
     for (tree, k) in [(6u64, 9usize), (4, 3), (1, 5)] {
         let (s, p, _) = merkle_opening_script(Mode::Base, P2Form::Vector, pick_open(tree, k));
@@ -1894,14 +2313,19 @@ fn risc0_parts() {
         for (code, wa, wb, name) in [(OpFieldMul, 16, 16, "mul ext*ext"), (OpFieldMul, 16, 4, "mul ext*base"), (OpFieldAdd, 16, 16, "add ext")] {
             out.line(format!("single op {name:14} {mode:?} units={}", single_op(mode, code, wa, wb)));
         }
-        for vector in [false, true] {
-            let form = if vector { "vector" } else { "base" };
-            let (s, p, t) = deep_script(mode, vector, &d, &tp, &d.j["queries"][0]);
+        // "seven": the vector form with OpFieldBatchInv (DEEP-ALI) and OpFieldFold (FRI folds);
+        // the other parts have no use for them, so their seven form is the vector form.
+        for (vector, seven) in [(false, false), (true, false), (true, true)] {
+            let form = if seven { "seven" } else if vector { "vector" } else { "base" };
+            let (s, p, t) = deep_script(mode, vector, seven, &d, &tp, &d.j["queries"][0]);
             out.row("DEEP-ALI per query", mode, form, 50, accept_reject("deep", &s, &p, &t), "");
             for k in 0..3 {
                 let f = &d.j["folds"][k];
-                let (s, p, t) = fold_script(mode, vector, &d, f);
+                let (s, p, t) = fold_script(mode, vector, seven, &d, f);
                 out.row(&format!("FRI fold, round {k}"), mode, form, 50, accept_reject("fold", &s, &p, &t), &format!(" domain={}", f["domain"]));
+            }
+            if seven {
+                continue;
             }
             let (s, p, t) = final_script(mode, vector, &d, &d.j["finals"][0]);
             out.row("FRI final polynomial per query", mode, form, 50, accept_reject("final", &s, &p, &t), "");
@@ -1913,11 +2337,17 @@ fn risc0_parts() {
     }
     // other real queries as spot checks
     for qi in [17usize, 49] {
-        for vector in [false, true] {
-            let (s, p, t) = deep_script(Mode::Deg4, vector, &d, &tp, &d.j["queries"][qi]);
+        for (vector, seven) in [(false, false), (true, false), (true, true)] {
+            let (s, p, t) = deep_script(Mode::Deg4, vector, seven, &d, &tp, &d.j["queries"][qi]);
             accept_reject("deep spot check", &s, &p, &t);
-            let (s, p, t) = fold_script(Mode::Tower, vector, &d, &d.j["folds"][3 * qi + 2]);
-            accept_reject("fold spot check", &s, &p, &t);
+            let (s, p, t) = deep_script(Mode::Tower, vector, seven, &d, &tp, &d.j["queries"][qi]);
+            accept_reject("deep spot check", &s, &p, &t);
+            for r in 0..3 {
+                let (s, p, t) = fold_script(Mode::Tower, vector, seven, &d, &d.j["folds"][3 * qi + r]);
+                accept_reject("fold spot check", &s, &p, &t);
+                let (s, p, t) = fold_script(Mode::Deg4, vector, seven, &d, &d.j["folds"][3 * qi + r]);
+                accept_reject("fold spot check", &s, &p, &t);
+            }
             let (s, p, t) = final_script(Mode::Deg4, vector, &d, &d.j["finals"][qi]);
             accept_reject("final spot check", &s, &p, &t);
         }
@@ -2038,11 +2468,17 @@ fn risc0_profile() {
     show(&format!("Poseidon2 ({perms} permutations)"), Mode::Base, 1, (s, p), &prices(Mode::Base));
     for mode in [Mode::Deg4, Mode::Tower] {
         let pr = prices(mode);
-        let (s, p, _) = deep_script(mode, true, &d, &tp, &d.j["queries"][0]);
+        let (s, p, _) = deep_script(mode, true, false, &d, &tp, &d.j["queries"][0]);
         show("DEEP-ALI per query", mode, 50, (s, p), &pr);
         for k in 0..3 {
-            let (s, p, _) = fold_script(mode, true, &d, &d.j["folds"][k]);
+            let (s, p, _) = fold_script(mode, true, false, &d, &d.j["folds"][k]);
             show(&format!("FRI fold, round {k}"), mode, 50, (s, p), &pr);
+        }
+        let (s, p, _) = deep_script(mode, true, true, &d, &tp, &d.j["queries"][0]);
+        show("DEEP-ALI per query, seven", mode, 50, (s, p), &pr);
+        for k in 0..3 {
+            let (s, p, _) = fold_script(mode, true, true, &d, &d.j["folds"][k]);
+            show(&format!("FRI fold, round {k}, seven"), mode, 50, (s, p), &pr);
         }
         let (s, p, _) = final_script(mode, true, &d, &d.j["finals"][0]);
         show("FRI final polynomial per query", mode, 50, (s, p), &pr);
@@ -2103,6 +2539,8 @@ fn other_field_prices() {
     let cases: Vec<(&str, Vec<u8>, Vec<u8>, usize)> = vec![
         ("BabyBear^4, x^4 = -11 (RISC Zero; SP1 uses x^4 = 11)", e4(P).to_vec(), levels(Mode::Deg4), 16),
         ("BabyBear^4 as 2x2 tower", e4(P).to_vec(), levels(Mode::Tower), 16),
+        ("BabyBear^6, x^6 = 31 (RISC Zero at 128 proven bits)", e4(P).to_vec(), levels(Mode::Deg6), 24),
+        ("BabyBear^6 as 3x2 tower (u^3 = 31, v^2 = u)", e4(P).to_vec(), levels(Mode::Tower6), 24),
         ("KoalaBear^4, x^4 = 3 (SP1 Hypercube)", e4(KB).to_vec(), [&[4u8][..], &enc(&[3, 0, 0, 0])].concat(), 16),
         ("KoalaBear^4 as 2x2 tower (u^2 = 3, v^2 = u)", e4(KB).to_vec(), [&[2u8][..], &enc(&[3, 0]), &[2], &enc(&[0, 1, 0, 0])].concat(), 16),
         ("KoalaBear^5, x^5 = 1 - x^2 (earlier leanMultisig)", e4(KB).to_vec(), [&[5u8][..], &enc(&[1, 0, KB - 1, 0, 0])].concat(), 20),
@@ -2125,5 +2563,342 @@ fn other_field_prices() {
     }
     if let Ok(path) = std::env::var("R0_FIELDS") {
         std::fs::write(path, lines.join("\n") + "\n").unwrap();
+    }
+}
+
+// ---------------------------------------------------------------- the parts at another field, and without one opcode
+
+/// One field-opcode call (or OpGather) by its operand shapes: all its price depends on.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+enum Call {
+    Dot { wa: usize, wb: usize, n: usize, m: usize },
+    BitProduct { wi: usize, wb: usize, n: usize, m: usize },
+    BatchInv { w: usize, n: usize },
+    Fold { wv: usize, n: usize, wt: usize, wa: usize },
+    Bin { code: u8, wa: usize, wb: usize },
+    Gather { src: usize, count: usize, width: usize },
+    Define,
+}
+
+/// The element 1 of a field element of w bytes (coordinate 0 is the constant term in every
+/// encoding here). Prices depend only on sizes, so 1 serves for every operand.
+fn one_of(w: usize) -> Vec<u8> {
+    let mut v = vec![0u8; w];
+    v[0] = 1;
+    v
+}
+
+/// The units each executed opcode of a script consumes (name, units), in order.
+fn step_units(redeem: &[u8], payload: &[u8]) -> Vec<(String, u64)> {
+    use kaspa_txscript::parse_script;
+    let mut sig = vec![];
+    Sb::raw_data(&mut sig, redeem);
+    let outpoint = TransactionOutpoint::new(TransactionId::from_bytes([9; 32]), 0);
+    let input = TransactionInput::new_with_compute_budget(outpoint, sig, MAX_TX_IN_SEQUENCE_NUM, 0);
+    let entry = UtxoEntry::new(VALUE, pay_to_script_hash_script(redeem), 0, false, None);
+    let out = TransactionOutput::new(VALUE - FEE, pay_to_script_hash_script(&[OpTrue]));
+    let tx = Transaction::new(1, vec![input], vec![out], 0, SUBNETWORK_ID_NATIVE, 0, payload.to_vec());
+    let populated = MutableTransaction::with_entries(tx.clone(), vec![entry.clone()]);
+    let verifiable = populated.as_verifiable();
+    let covenants = CovenantsContext::from_tx(&verifiable).unwrap();
+    let cache = Cache::new(10);
+    let reused = SigHashReusedValuesUnsync::new();
+    let ctx = EngineCtx::new(&cache).with_reused(&reused).with_covenants_ctx(&covenants);
+    let mut vm = TxScriptEngine::from_transaction_input_with_script_units_limit(
+        &verifiable,
+        &tx.inputs[0],
+        0,
+        &entry,
+        ctx,
+        Default::default(),
+        ScriptUnits(u64::MAX),
+    );
+    let mut v = vec![];
+    for op in parse_script::<_, SigHashReusedValuesUnsync>(redeem) {
+        let op = op.unwrap();
+        let name = if op.is_push_opcode() { "(push)".to_string() } else { format!("{op}").split(' ').next().unwrap().to_string() };
+        let before = vm.used_script_units().0;
+        vm.execute_opcode(op).unwrap_or_else(|e| panic!("{name}: {e}"));
+        v.push((name, vm.used_script_units().0 - before));
+    }
+    v
+}
+
+/// Units of one call in a field: what the opcode consumes when the engine executes it.
+fn call_units(mode: Mode, c: &Call, cache: &mut HashMap<(Mode, Call), u64>) -> u64 {
+    if let Some(u) = cache.get(&(mode, c.clone())) {
+        return *u;
+    }
+    let rep = |w: usize, n: usize| one_of(w).repeat(n);
+    let mut sb = Sb::new(mode);
+    let target = match c {
+        Call::Dot { wa, wb, n, m } => {
+            sb.data(&rep(*wa, n * m));
+            sb.data(&rep(*wb, *n));
+            sb.dot(*n, *m);
+            "OpFieldDot"
+        }
+        Call::BitProduct { wi, wb, n, m } => {
+            sb.data(&rep(*wi, *m));
+            sb.data(&rep(*wb, n * m));
+            sb.bitprod(|sb| sb.num(1), 0, *n, *m);
+            "OpFieldBitProduct"
+        }
+        Call::BatchInv { w, n } => {
+            sb.data(&rep(*w, *n));
+            sb.data(&one_of(*w));
+            sb.batch_inv(*n);
+            "OpFieldBatchInv"
+        }
+        Call::Fold { wv, n, wt, wa } => {
+            sb.data(&rep(*wv, *n));
+            sb.data(&rep(*wt, n - 1));
+            sb.data(&one_of(*wa));
+            sb.data(&one_of(*wv));
+            sb.fold_op(|sb| sb.num(0));
+            "OpFieldFold"
+        }
+        Call::Bin { code, wa, wb } => {
+            sb.data(&one_of(*wa));
+            sb.data(&one_of(*wb));
+            sb.f(*code);
+            match *code {
+                OpFieldMul => "OpFieldMul",
+                OpFieldAdd => "OpFieldAdd",
+                _ => "OpFieldSub",
+            }
+        }
+        Call::Gather { src, count, width } => {
+            sb.data(&vec![0u8; *src]);
+            sb.gather(&vec![0; *count], *width);
+            "OpGather"
+        }
+        Call::Define => "OpFieldDefine",
+    };
+    let (s, p) = sb.finish();
+    let found: Vec<u64> = step_units(&s, &p).into_iter().filter(|(n, _)| n == target).map(|(_, u)| u).collect();
+    assert_eq!(found.len(), 1, "{c:?} in {mode:?}");
+    cache.insert((mode, c.clone()), found[0]);
+    found[0]
+}
+
+/// A part's units in another field: every field opcode and OpGather priced at its shape in
+/// `to` (extension elements of `from` become extension elements of `to`), the other opcodes'
+/// units scaled by `scale` (they are charged by pushed bytes). Also the units of OpFieldDot,
+/// OpFieldBitProduct and OpGather and what the same work costs without each: the arithmetic
+/// as single OpFieldMul and OpFieldAdd, the gathered elements read and concatenated by base
+/// opcodes (one read each, a balanced tree of OpCat).
+#[derive(Default, Debug)]
+struct Walk {
+    total: u64,
+    other: u64,
+    by: HashMap<&'static str, (u64, u64)>,
+    /// with from == to: calls whose price differs from the units charged (should be none)
+    off: Vec<String>,
+}
+
+fn reprice(redeem: &[u8], payload: &[u8], from: Mode, to: Mode, scale: f64, cache: &mut HashMap<(Mode, Call), u64>) -> Walk {
+    use kaspa_txscript::parse_script;
+    let mut sig = vec![];
+    Sb::raw_data(&mut sig, redeem);
+    let outpoint = TransactionOutpoint::new(TransactionId::from_bytes([9; 32]), 0);
+    let input = TransactionInput::new_with_compute_budget(outpoint, sig, MAX_TX_IN_SEQUENCE_NUM, 0);
+    let entry = UtxoEntry::new(VALUE, pay_to_script_hash_script(redeem), 0, false, None);
+    let out = TransactionOutput::new(VALUE - FEE, pay_to_script_hash_script(&[OpTrue]));
+    let tx = Transaction::new(1, vec![input], vec![out], 0, SUBNETWORK_ID_NATIVE, 0, payload.to_vec());
+    let populated = MutableTransaction::with_entries(tx.clone(), vec![entry.clone()]);
+    let verifiable = populated.as_verifiable();
+    let covenants = CovenantsContext::from_tx(&verifiable).unwrap();
+    let cache_sig = Cache::new(10);
+    let reused = SigHashReusedValuesUnsync::new();
+    let ctx = EngineCtx::new(&cache_sig).with_reused(&reused).with_covenants_ctx(&covenants);
+    let mut vm = TxScriptEngine::from_transaction_input_with_script_units_limit(
+        &verifiable,
+        &tx.inputs[0],
+        0,
+        &entry,
+        ctx,
+        Default::default(),
+        ScriptUnits(u64::MAX),
+    );
+    let mw = |w: usize| if w == ext_w(from) { ext_w(to) } else { w };
+    let mut walk = Walk::default();
+    let mut other = 0u64;
+    for op in parse_script::<_, SigHashReusedValuesUnsync>(redeem) {
+        let op = op.unwrap();
+        let name = if op.is_push_opcode() { "(push)".to_string() } else { format!("{op}").split(' ').next().unwrap().to_string() };
+        let st = vm.stacks().dstack;
+        let n_st = st.len();
+        let item = |k: usize| st[n_st - 1 - k].to_vec();
+        let mut priced: Option<(&'static str, u64, u64)> = None;
+        if vm.is_executing() {
+            let mut cu = |c: Call| call_units(to, &c, cache);
+            if name.contains("OpFieldDot") {
+                let (m, n) = (snum(&item(0)) as usize, snum(&item(1)) as usize);
+                let (wa, wb) = (mw(item(3).len() / (n * m)), mw(item(2).len() / n));
+                let mul = cu(Call::Bin { code: OpFieldMul, wa: wa.max(wb), wb: wa.min(wb) });
+                let add = cu(Call::Bin { code: OpFieldAdd, wa: wa.max(wb), wb: wa.max(wb) });
+                let eq = (n * m) as u64 * mul + ((n - 1) * m) as u64 * add;
+                priced = Some(("OpFieldDot", cu(Call::Dot { wa, wb, n, m }), eq));
+            } else if name.contains("OpFieldBitProduct") {
+                let (m, n, lo, q) = (snum(&item(0)) as usize, snum(&item(1)) as usize, snum(&item(2)), snum(&item(3)));
+                let (wi, wb) = (mw(item(5).len() / m), mw(item(4).len() / (n * m)));
+                let set = ((q >> lo) & ((1u64 << n) - 1)).count_ones() as u64;
+                let mul = cu(Call::Bin { code: OpFieldMul, wa: wi.max(wb), wb: wi.min(wb) });
+                priced = Some(("OpFieldBitProduct", cu(Call::BitProduct { wi, wb, n, m }), m as u64 * set * mul));
+            } else if name.contains("OpFieldBatchInv") {
+                let n = snum(&item(0)) as usize;
+                priced = Some(("OpFieldBatchInv", cu(Call::BatchInv { w: mw(item(1).len()), n }), 0));
+            } else if name.contains("OpFieldFold") {
+                let we = item(1).len();
+                let n = item(4).len() / we;
+                let c = Call::Fold { wv: mw(we), n, wt: mw(item(3).len() / (n - 1)), wa: mw(item(2).len()) };
+                priced = Some(("OpFieldFold", cu(c), 0));
+            } else if name.contains("OpFieldMul") || name.contains("OpFieldAdd") || name.contains("OpFieldSub") {
+                let code = if name.contains("Mul") { OpFieldMul } else if name.contains("Add") { OpFieldAdd } else { OpFieldSub };
+                let (wb, wa) = (mw(item(0).len()), mw(item(1).len()));
+                priced = Some(("single field ops", cu(Call::Bin { code, wa, wb }), 0));
+            } else if name.contains("OpGather") {
+                let (width, count, src) = (snum(&item(0)) as usize, item(1).len() / 2, item(2).len());
+                let w2 = mw(width);
+                let out = (count * w2) as u64;
+                let eq = out + out * (usize::BITS - count.saturating_sub(1).leading_zeros()) as u64;
+                priced = Some(("OpGather", cu(Call::Gather { src: src / width * w2, count, width: w2 }), eq));
+            } else if name.contains("OpFieldDefine") {
+                priced = Some(("OpFieldDefine", cu(Call::Define), 0));
+            }
+        }
+        let before = vm.used_script_units().0;
+        vm.execute_opcode(op).unwrap();
+        let spent = vm.used_script_units().0 - before;
+        match priced {
+            Some((k, u, eq)) => {
+                if from == to && u != spent && walk.off.len() < 8 {
+                    walk.off.push(format!("{name}: charged {spent}, priced {u}"));
+                }
+                let e = walk.by.entry(k).or_default();
+                e.0 += u;
+                e.1 += eq;
+                walk.total += u;
+            }
+            None => other += spent,
+        }
+    }
+    walk.other = (other as f64 * scale).round() as u64;
+    walk.total += walk.other;
+    walk
+}
+
+#[test]
+fn risc0_reprice() {
+    let d = Dump::load();
+    let tp = taps(&d);
+    let poly = poly_native(&d);
+    let mut cache = HashMap::new();
+    let mut lines = vec![];
+    let mut put = |l: String| {
+        println!("{l}");
+        lines.push(l);
+    };
+    // field prices used by the model (single opcodes on extension and base elements)
+    for mode in [Mode::Deg4, Mode::Tower, Mode::Deg6, Mode::Tower6] {
+        let e = ext_w(mode);
+        for (code, wa, wb, name) in [(OpFieldMul, e, e, "mul ext*ext"), (OpFieldMul, e, 4, "mul ext*base"), (OpFieldAdd, e, e, "add ext")] {
+            put(format!("single op {name:14} {mode:?} units={}", call_units(mode, &Call::Bin { code, wa, wb }, &mut cache)));
+        }
+        let dot = |n: usize, c: &mut HashMap<(Mode, Call), u64>| call_units(mode, &Call::Dot { wa: e, wb: e, n, m: 1 }, c);
+        let dotb = |n: usize, c: &mut HashMap<(Mode, Call), u64>| call_units(mode, &Call::Dot { wa: e, wb: 4, n, m: 1 }, c);
+        put(format!(
+            "dot element    {mode:?} ext*ext={} ext*base={}",
+            (dot(8, &mut cache) - dot(4, &mut cache)) / 4,
+            (dotb(8, &mut cache) - dotb(4, &mut cache)) / 4
+        ));
+    }
+    // the parts: base, vector (three opcodes) and seven forms, at their own field (a check:
+    // the sum must equal the units the engine charged) and at BabyBear^6
+    let parts: Vec<(&str, u64, Box<dyn Fn(Mode, bool, bool) -> (Vec<u8>, Vec<u8>, Vec<usize>)>)> = vec![
+        ("DEEP-ALI per query", 50, Box::new(|m, v, s| deep_script(m, v, s, &d, &tp, &d.j["queries"][0]))),
+        ("FRI fold, round 0", 50, Box::new(|m, v, s| fold_script(m, v, s, &d, &d.j["folds"][0]))),
+        ("FRI fold, round 1", 50, Box::new(|m, v, s| fold_script(m, v, s, &d, &d.j["folds"][1]))),
+        ("FRI fold, round 2", 50, Box::new(|m, v, s| fold_script(m, v, s, &d, &d.j["folds"][2]))),
+        ("FRI final polynomial per query", 50, Box::new(|m, v, _| final_script(m, v, &d, &d.j["finals"][0]))),
+        ("U values at z (once)", 1, Box::new(|m, v, _| evalu_script(m, v, &d, &tp))),
+        ("constraint polynomial (once)", 1, Box::new(|m, v, _| poly_script(m, v, &d, &poly))),
+    ];
+    for (from, to) in [(Mode::Deg4, Mode::Deg4), (Mode::Tower, Mode::Tower), (Mode::Deg4, Mode::Deg6), (Mode::Tower, Mode::Tower6)] {
+        let scale = if from == to { 1.0 } else { 1.5 };
+        for (vector, seven, form) in [(false, false, "base"), (true, false, "vector"), (true, true, "seven")] {
+            for (part, count, f) in &parts {
+                let (s, p, _) = f(from, vector, seven);
+                let mut w = reprice(&s, &p, from, to, scale, &mut cache);
+                // the units the opcodes consume, and the rest of the input's units (the P2SH
+                // redeem script pushed and checked), charged by bytes like the other opcodes
+                let stepped: u64 = step_units(&s, &p).iter().map(|x| x.1).sum();
+                let overhead = run(&s, &p).unwrap().units - stepped;
+                if from == to {
+                    assert_eq!(w.total, stepped, "{part} {form} {from:?}: repricing must reproduce the charged units; {:?}", w.off);
+                }
+                let extra = (overhead as f64 * scale).round() as u64;
+                w.other += extra;
+                w.total += extra;
+                let mut ks: Vec<_> = w.by.iter().collect();
+                ks.sort_by_key(|(k, _)| *k);
+                let by: Vec<String> = ks.iter().map(|(k, (u, e))| format!("{}={u}/{e}", k.replace(' ', "_"))).collect();
+                put(format!(
+                    "REPRICE {part:30} from={from:?} to={to:?} form={form:6} count={count} units={} other={} {}",
+                    w.total,
+                    w.other,
+                    by.join(" ")
+                ));
+            }
+        }
+    }
+    if let Ok(path) = std::env::var("R0_REPRICE") {
+        std::fs::write(path, lines.join("\n") + "\n").unwrap();
+    }
+}
+
+// ---------------------------------------------------------------- field parts without one of the three
+
+/// The field parts (not Poseidon2) in base opcodes, with the three opcodes, and with the
+/// three less one (that one's work done by base opcodes: single OpFieldMul and OpFieldAdd for
+/// OpFieldDot, one OpFieldMul per set bit for OpFieldBitProduct, elements read and
+/// concatenated for OpGather), on the real seal's values, accepting it and rejecting
+/// tampered payloads; RISC Zero's field and its 2x2 re-encoding.
+#[test]
+fn risc0_field_without() {
+    let d = Dump::load();
+    let tp = taps(&d);
+    let poly = poly_native(&d);
+    let mut out = Out { lines: vec![] };
+    for mode in [Mode::Deg4, Mode::Tower] {
+        for (vector, k, form) in [(false, 0u8, "base"), (true, 0, "vector"), (true, 1, "noDot"), (true, 2, "noGather"), (true, 3, "noBitProduct")] {
+            set_without(k);
+            let (s, p, t) = deep_script(mode, vector, false, &d, &tp, &d.j["queries"][0]);
+            out.row("DEEP-ALI per query", mode, form, 50, accept_reject("deep", &s, &p, &t), "");
+            for r in 0..3 {
+                let (s, p, t) = fold_script(mode, vector, false, &d, &d.j["folds"][r]);
+                out.row(&format!("FRI fold, round {r}"), mode, form, 50, accept_reject("fold", &s, &p, &t), "");
+            }
+            let (s, p, t) = final_script(mode, vector, &d, &d.j["finals"][0]);
+            out.row("FRI final polynomial per query", mode, form, 50, accept_reject("final", &s, &p, &t), "");
+            let (s, p, t) = evalu_script(mode, vector, &d, &tp);
+            out.row("U values at z (once)", mode, form, 1, accept_reject("evalu", &s, &p, &t), "");
+            let (s, p, t) = poly_script(mode, vector, &d, &poly);
+            out.row("constraint polynomial (once)", mode, form, 1, accept_reject("poly", &s, &p, &t), "");
+            // spot checks on other queries
+            for qi in [17usize, 49] {
+                let (s, p, t) = deep_script(mode, vector, false, &d, &tp, &d.j["queries"][qi]);
+                accept_reject("deep spot check", &s, &p, &t);
+                let (s, p, t) = fold_script(mode, vector, false, &d, &d.j["folds"][3 * qi + 2]);
+                accept_reject("fold spot check", &s, &p, &t);
+                let (s, p, t) = final_script(mode, vector, &d, &d.j["finals"][qi]);
+                accept_reject("final spot check", &s, &p, &t);
+            }
+        }
+    }
+    set_without(0);
+    if let Ok(path) = std::env::var("R0_FIELD") {
+        std::fs::write(path, out.lines.join("\n") + "\n").unwrap();
     }
 }

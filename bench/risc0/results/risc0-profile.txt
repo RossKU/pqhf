@@ -23,6 +23,27 @@ PROFILE FRI fold, round 2              Deg4   OpFieldMul           calls=    4 u
 PROFILE FRI fold, round 2              Deg4   OpFieldDefine        calls=    1 units=     10420 arithmetic_as_single_ops=          0 count=50
 PROFILE FRI fold, round 2              Deg4   OpFieldBitProduct    calls=    1 units=      5040 arithmetic_as_single_ops=       9168 count=50
 PROFILE FRI fold, round 2              Deg4   OpGather             calls=    1 units=      3076 arithmetic_as_single_ops=          0 count=50
+PROFILE DEEP-ALI per query, seven      Deg4   OpFieldDot           calls=   13 units=    146786 arithmetic_as_single_ops=    2468012 count=50
+PROFILE DEEP-ALI per query, seven      Deg4   OpFieldBitProduct    calls=    2 units=     57850 arithmetic_as_single_ops=     206656 count=50
+PROFILE DEEP-ALI per query, seven      Deg4   OpFieldBatchInv      calls=    1 units=     33905 arithmetic_as_single_ops=          0 count=50
+PROFILE DEEP-ALI per query, seven      Deg4   OpGather             calls=    4 units=     12475 arithmetic_as_single_ops=          0 count=50
+PROFILE DEEP-ALI per query, seven      Deg4   OpFieldDefine        calls=    1 units=     10420 arithmetic_as_single_ops=          0 count=50
+PROFILE DEEP-ALI per query, seven      Deg4   OpFieldMul           calls=    2 units=      6108 arithmetic_as_single_ops=          0 count=50
+PROFILE FRI fold, round 0, seven       Deg4   OpFieldFold          calls=    1 units=     45079 arithmetic_as_single_ops=          0 count=50
+PROFILE FRI fold, round 0, seven       Deg4   OpFieldBitProduct    calls=    2 units=     15944 arithmetic_as_single_ops=     155856 count=50
+PROFILE FRI fold, round 0, seven       Deg4   OpFieldDefine        calls=    1 units=     10420 arithmetic_as_single_ops=          0 count=50
+PROFILE FRI fold, round 0, seven       Deg4   OpFieldMul           calls=    1 units=      5766 arithmetic_as_single_ops=          0 count=50
+PROFILE FRI fold, round 0, seven       Deg4   OpGather             calls=    2 units=      5711 arithmetic_as_single_ops=          0 count=50
+PROFILE FRI fold, round 1, seven       Deg4   OpFieldFold          calls=    1 units=     45079 arithmetic_as_single_ops=          0 count=50
+PROFILE FRI fold, round 1, seven       Deg4   OpFieldBitProduct    calls=    2 units=     14472 arithmetic_as_single_ops=     131408 count=50
+PROFILE FRI fold, round 1, seven       Deg4   OpFieldDefine        calls=    1 units=     10420 arithmetic_as_single_ops=          0 count=50
+PROFILE FRI fold, round 1, seven       Deg4   OpFieldMul           calls=    1 units=      5766 arithmetic_as_single_ops=          0 count=50
+PROFILE FRI fold, round 1, seven       Deg4   OpGather             calls=    2 units=      5711 arithmetic_as_single_ops=          0 count=50
+PROFILE FRI fold, round 2, seven       Deg4   OpFieldFold          calls=    1 units=     45079 arithmetic_as_single_ops=          0 count=50
+PROFILE FRI fold, round 2, seven       Deg4   OpFieldBitProduct    calls=    2 units=     13000 arithmetic_as_single_ops=      82512 count=50
+PROFILE FRI fold, round 2, seven       Deg4   OpFieldDefine        calls=    1 units=     10420 arithmetic_as_single_ops=          0 count=50
+PROFILE FRI fold, round 2, seven       Deg4   OpFieldMul           calls=    1 units=      5766 arithmetic_as_single_ops=          0 count=50
+PROFILE FRI fold, round 2, seven       Deg4   OpGather             calls=    2 units=      5711 arithmetic_as_single_ops=          0 count=50
 PROFILE FRI final polynomial per query Deg4   OpFieldDot           calls=    7 units=     53024 arithmetic_as_single_ops=     808514 count=50
 PROFILE FRI final polynomial per query Deg4   OpFieldMul           calls=    5 units=     15270 arithmetic_as_single_ops=          0 count=50
 PROFILE FRI final polynomial per query Deg4   OpFieldDefine        calls=    1 units=     10420 arithmetic_as_single_ops=          0 count=50
@@ -56,6 +77,27 @@ PROFILE FRI fold, round 2              Tower  OpFieldMul           calls=    4 u
 PROFILE FRI fold, round 2              Tower  OpFieldDefine        calls=    1 units=     10600 arithmetic_as_single_ops=          0 count=50
 PROFILE FRI fold, round 2              Tower  OpFieldBitProduct    calls=    1 units=      5280 arithmetic_as_single_ops=       8958 count=50
 PROFILE FRI fold, round 2              Tower  OpGather             calls=    1 units=      3076 arithmetic_as_single_ops=          0 count=50
+PROFILE DEEP-ALI per query, seven      Tower  OpFieldDot           calls=   13 units=     82738 arithmetic_as_single_ops=    2147012 count=50
+PROFILE DEEP-ALI per query, seven      Tower  OpFieldBitProduct    calls=    2 units=     16240 arithmetic_as_single_ops=     180386 count=50
+PROFILE DEEP-ALI per query, seven      Tower  OpGather             calls=    4 units=     12475 arithmetic_as_single_ops=          0 count=50
+PROFILE DEEP-ALI per query, seven      Tower  OpFieldDefine        calls=    1 units=     10600 arithmetic_as_single_ops=          0 count=50
+PROFILE DEEP-ALI per query, seven      Tower  OpFieldMul           calls=    2 units=      5968 arithmetic_as_single_ops=          0 count=50
+PROFILE DEEP-ALI per query, seven      Tower  OpFieldBatchInv      calls=    1 units=      5846 arithmetic_as_single_ops=          0 count=50
+PROFILE FRI fold, round 0, seven       Tower  OpFieldBitProduct    calls=    2 units=     18314 arithmetic_as_single_ops=     152286 count=50
+PROFILE FRI fold, round 0, seven       Tower  OpFieldFold          calls=    1 units=     11266 arithmetic_as_single_ops=          0 count=50
+PROFILE FRI fold, round 0, seven       Tower  OpFieldDefine        calls=    1 units=     10600 arithmetic_as_single_ops=          0 count=50
+PROFILE FRI fold, round 0, seven       Tower  OpGather             calls=    2 units=      5711 arithmetic_as_single_ops=          0 count=50
+PROFILE FRI fold, round 0, seven       Tower  OpFieldMul           calls=    1 units=      4916 arithmetic_as_single_ops=          0 count=50
+PROFILE FRI fold, round 1, seven       Tower  OpFieldBitProduct    calls=    2 units=     16362 arithmetic_as_single_ops=     128398 count=50
+PROFILE FRI fold, round 1, seven       Tower  OpFieldFold          calls=    1 units=     11266 arithmetic_as_single_ops=          0 count=50
+PROFILE FRI fold, round 1, seven       Tower  OpFieldDefine        calls=    1 units=     10600 arithmetic_as_single_ops=          0 count=50
+PROFILE FRI fold, round 1, seven       Tower  OpGather             calls=    2 units=      5711 arithmetic_as_single_ops=          0 count=50
+PROFILE FRI fold, round 1, seven       Tower  OpFieldMul           calls=    1 units=      4916 arithmetic_as_single_ops=          0 count=50
+PROFILE FRI fold, round 2, seven       Tower  OpFieldBitProduct    calls=    2 units=     14410 arithmetic_as_single_ops=      80622 count=50
+PROFILE FRI fold, round 2, seven       Tower  OpFieldFold          calls=    1 units=     11266 arithmetic_as_single_ops=          0 count=50
+PROFILE FRI fold, round 2, seven       Tower  OpFieldDefine        calls=    1 units=     10600 arithmetic_as_single_ops=          0 count=50
+PROFILE FRI fold, round 2, seven       Tower  OpGather             calls=    2 units=      5711 arithmetic_as_single_ops=          0 count=50
+PROFILE FRI fold, round 2, seven       Tower  OpFieldMul           calls=    1 units=      4916 arithmetic_as_single_ops=          0 count=50
 PROFILE FRI final polynomial per query Tower  OpFieldDot           calls=    7 units=     41346 arithmetic_as_single_ops=     724504 count=50
 PROFILE FRI final polynomial per query Tower  OpFieldMul           calls=    5 units=     14920 arithmetic_as_single_ops=          0 count=50
 PROFILE FRI final polynomial per query Tower  OpFieldDefine        calls=    1 units=     10600 arithmetic_as_single_ops=          0 count=50

@@ -1,0 +1,25 @@
+Native (the seal as RISC Zero makes it): BabyBear^4 (2^123.6), blowup 4, 50 queries, no PoW
+   seal layer: logUp 93.2  comp 107.6  OODS 98.0  batch 67.0  fold0 70.0  fold1 74.0  fold2 78.0  fold3 82.0  fold4 88.3  query 49.1
+   seal layer 49.10 (m = 40, limited by query); segment layer 49.10; chain of the two 48.10 proven bits
+
+BabyBear^4: at any query count, rounds under 128 bits: {'logUp': 96.7, 'comp': 111.1, 'OODS': 101.4, 'batch': 84.7, 'fold0': 87.7, 'fold1': 91.7, 'fold2': 95.7, 'fold3': 99.7, 'fold4': 106.0}
+BabyBear^5: at any query count, rounds under 128 bits: {'logUp': 127.6, 'batch': 115.5, 'fold0': 118.6, 'fold1': 122.6, 'fold2': 126.6}
+
+128 proven bits (used in RESULTS-128.md): BabyBear^6 (2^185.4), blowup 4, 132 queries, no PoW
+   seal layer: logUp 155.2  comp 169.6  OODS 159.9  batch 129.5  fold0 132.6  fold1 136.6  fold2 140.6  fold3 144.6  fold4 150.9  query 129.4
+   seal layer 129.37 (m = 36, limited by query); segment layer 128.79; chain of the two 128.05 proven bits
+
+same, 20 bits of query grinding: BabyBear^6 (2^185.4), blowup 4, 112 queries, query PoW 20
+   seal layer: logUp 155.2  comp 169.6  OODS 160.0  batch 129.7  fold0 132.8  fold1 136.8  fold2 140.8  fold3 144.8  fold4 151.1  query 129.7
+   seal layer 129.69 (m = 35, limited by batch); segment layer 129.14; chain of the two 128.39 proven bits
+
+blowup 16: BabyBear^6 (2^185.4), blowup 16, 67 queries, no PoW
+   seal layer: logUp 154.8  comp 169.3  OODS 159.6  batch 130.7  fold0 133.8  fold1 137.8  fold2 141.8  fold3 145.8  fold4 152.1  query 130.8
+   seal layer 130.67 (m = 15, limited by batch); segment layer 130.05; chain of the two 129.33 proven bits
+
+chain of 2 proofs (every segment, lift and join proof counts): about 132 queries
+chain of 4 proofs (every segment, lift and join proof counts): about 134 queries
+chain of 8 proofs (every segment, lift and join proof counts): about 136 queries
+
+RISC Zero's own calculator (BCIKS20, m = 16, terms summed):
+   native: 46.0 proven bits; BabyBear^6, blowup 4, 132 queries: 108.3
