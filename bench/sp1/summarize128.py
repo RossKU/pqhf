@@ -126,11 +126,11 @@ def fixed6(q):
     return fixed - fixed_ef + 1.5 * fixed_ef + (q - q_native) / 8
 
 
-def perms(q, b):
+def perm_count(q, b):
     return round(fixed6(q) + per_query6(b) * q)
 
 
-perms128 = perms(q128, 2)
+perms128 = perm_count(q128, 2)
 
 # proof bytes: per query, the input openings (86 values and two 22-level paths) and the fold
 # openings (two extension values and a path per round); the rest scales with the extension degree
@@ -198,7 +198,7 @@ print(f"field-dependent rounds, unique-decoding bound (model): KoalaBear^4 ({bit
       f"KoalaBear^6 ({bits6:.1f} bits) -> {field_rounds_bits(bits6):.1f} bits")
 print(f"Poseidon2 permutations: native {total['poseidon2']:,} ({merkle:,} in Merkle openings, {per_query4:.1f} per query); "
       f"128 bits {perms128:,} at blowup 4 ({per_query6(2):.1f} per query x {q128} + {fixed6(q128):,.0f}), "
-      f"{perms(q128_b16, 4):,} at blowup 16, {perms(q_ud, 2):,} with the unique-decoding rule (model)")
+      f"{perm_count(q128_b16, 4):,} at blowup 16, {perm_count(q_ud, 2):,} with the unique-decoding rule (model)")
 for label, q, b in [("blowup 4", q128, 2), ("blowup 16", q128_b16, 4), ("unique decoding", q_ud, 2)]:
     pb = proof_bytes6(q, b)
     print(f"proof bytes at 128 bits, {label}: about {pb:,.0f} (model) = {4 * pb / TBLOCK:.1f} blocks of transient mass")
@@ -211,10 +211,10 @@ rows = [
     ("128 bits, base opcodes (KoalaBear^6 2x3)", perms128, perm("Base"), "Deg4", "base", deg6, q128),
     ("128 bits, + Dot, Gather, BitProduct", perms128, perm("Vector"), "Deg4", "vector", deg6, q128),
     ("128 bits, + three, a 2x3 fast-path shape (model)", perms128, perm("Vector"), "Tower", "vector", fast6, q128),
-    ("128 bits, blowup 16, base opcodes", perms(q128_b16, 4), perm("Base"), "Deg4", "base", deg6, q128_b16),
-    ("128 bits, blowup 16, + three", perms(q128_b16, 4), perm("Vector"), "Deg4", "vector", deg6, q128_b16),
-    ("128 bits, unique-decoding rule, base opcodes", perms(q_ud, 2), perm("Base"), "Deg4", "base", deg6, q_ud),
-    ("128 bits, unique-decoding rule, + three", perms(q_ud, 2), perm("Vector"), "Deg4", "vector", deg6, q_ud),
+    ("128 bits, blowup 16, base opcodes", perm_count(q128_b16, 4), perm("Base"), "Deg4", "base", deg6, q128_b16),
+    ("128 bits, blowup 16, + three", perm_count(q128_b16, 4), perm("Vector"), "Deg4", "vector", deg6, q128_b16),
+    ("128 bits, unique-decoding rule, base opcodes", perm_count(q_ud, 2), perm("Base"), "Deg4", "base", deg6, q_ud),
+    ("128 bits, unique-decoding rule, + three", perm_count(q_ud, 2), perm("Vector"), "Deg4", "vector", deg6, q_ud),
 ]
 res_rows = {}
 for label, perms, pu, mode, form, pr, q in rows:
@@ -248,3 +248,44 @@ p2b = perms128 * perm("Base")
 print(f"  Poseidon2 part at 128 bits: base {m(p2b) / 1e6:,.0f}M mass, with the three {m(v[0]) / 1e6:,.1f}M ({100 * v[0] / v[3]:.2f}% of the verifier)")
 print(f"  fits one transaction (500,000 compute, 1,000,000 transient)? no: {m(v[3]) / BLOCK:,.0f}x the compute limit, "
       f"{4 * bytes128 / TBLOCK:.1f}x the transient limit for the proof bytes alone")
+
+# ---------------------------------------------------------------- 128 proven bits by blowup (model)
+print()
+print("128 proven bits by blowup (KoalaBear^6, 16-bit PoW, the shared rule; model)")
+print(f"{'blowup':>7} {'queries':>8} {'bits':>7} {'Poseidon2':>10} {'base opcodes':>24} {'+ the three':>22} {'proof bytes':>12} {'transient':>10} {'LDE vs blowup 4':>16}")
+for b in range(2, 8):
+    q = SS.queries_for(128.0, b, POW, 6)
+    bits = SS.chain(b, q, POW, 6)[0]
+    n = perm_count(q, b)
+    tb = sum(whole(n, perm("Base"), "Deg4", "base", deg6, q))
+    tv = sum(whole(n, perm("Vector"), "Deg4", "vector", deg6, q))
+    pb = proof_bytes6(q, b)
+    print(f"{2**b:>7} {q:>8} {bits:>7.1f} {n:>10,} {m(tb) / 1e6:>10,.0f}M ({blocks(tb):>6,.0f} bl.) {m(tv) / 1e6:>8,.0f}M ({blocks(tv):>5,.0f} bl.) "
+          f"{pb:>12,.0f} {4 * pb / TBLOCK:>8.1f} bl. {2**(b - 2):>14}x")
+
+# ---------------------------------------------------------------- with a native Poseidon2 opcode (model)
+# Price per permutation: from bench/proto/RESULTS.md (pqhf-proto, branch bench-proto) once it is
+# committed; until then a PLACEHOLDER: OpBlake2s on a 64-byte input (1,500 fixed + 900 per block).
+# Override with P2_OPCODE_UNITS=<units>. Around each call the Merkle script still reads the
+# sibling, picks the side by the index bit and joins the halves: about 150 units and 16 script
+# bytes per permutation (model).
+import os  # noqa: E402
+
+P2_OPCODE = int(os.environ.get("P2_OPCODE_UNITS", 1500 + 900))
+P2_PLACEHOLDER = "P2_OPCODE_UNITS" not in os.environ
+P2_MOVE, P2_SCRIPT_BYTES = 150, 16
+print()
+print(f"128 proven bits with a native Poseidon2 opcode at {P2_OPCODE:,} units per permutation"
+      f"{' (PLACEHOLDER: OpBlake2s on 64 bytes)' if P2_PLACEHOLDER else ''} + {P2_MOVE} around it (model)")
+print(f"{'blowup':>7} {'Poseidon2 part':>15} {'field, 2x3 generic':>19} {'total':>16} {'field, 2x3 fast shape':>22} {'total':>16} {'transient (proof + script)':>27} fits?")
+for b in range(2, 8):
+    q = SS.queries_for(128.0, b, POW, 6)
+    n = perm_count(q, b)
+    p2 = n * (P2_OPCODE + P2_MOVE)
+    _, f, un = whole(n, 0, "Deg4", "vector", deg6, q)
+    _, ff, unf = whole(n, 0, "Tower", "vector", fast6, q)
+    t, tf = p2 + f + un, p2 + ff + unf
+    trans = 4 * (proof_bytes6(q, b) + n * P2_SCRIPT_BYTES + 6_000)
+    fits = m(tf) <= BLOCK and trans <= TBLOCK
+    print(f"{2**b:>7} {m(p2) / 1e6:>13.2f}M {m(f + un) / 1e6:>17.2f}M {m(t) / 1e6:>8.2f}M ({blocks(t):>4.1f} bl.) "
+          f"{m(ff + unf) / 1e6:>20.2f}M {m(tf) / 1e6:>8.2f}M ({blocks(tf):>4.1f} bl.) {trans / 1e6:>21.2f}M ({trans / TBLOCK:.1f} bl.) {'yes' if fits else 'no'}")

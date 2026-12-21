@@ -25,6 +25,36 @@ Compute mass is execution only (units / 100); a block holds 500,000 compute and 
 - **SP1's own rule (note).** SP1 counts queries in the unique-decoding regime (`unique_decoding_queries` in `sp1-primitives`): 0.678 bits per query at blowup 4 plus 16 bits of PoW, 124 queries for its 100-bit target. At a 128-bit target it gives 166 queries: 56,534 permutations, 3,667M compute mass with base opcodes and 385M (770 blocks) with the three, a 1.77 MB proof *(model)*.
 - **Prover.** SP1 cannot produce these proofs: its recursion circuits fix KoalaBear^4 and the 124-query configuration (the recursion verifying keys depend on them). The 128-bit column therefore takes the parts measured on the native proof and scales the counts: 326 Poseidon2 permutations per query instead of 306 (a fold leaf of two degree-6 values is two sponge blocks; 22 more per query for each doubling of the blowup), the transcript's extension elements absorbed as 6 words instead of 4, the field parts at degree-6 prices.
 
+## 128 proven bits by blowup *(model)*
+
+KoalaBear^6 (2×3), 16-bit PoW, the shared rule ([soundness_sp1.py](soundness_sp1.py)); Stwo's 128.1-bit row uses blowup 128. Compute mass in millions (blocks); transient is the proof's bytes × 4.
+
+| Blowup | Queries | Proven bits (chain) | Poseidon2 permutations | Base opcodes | + Dot, Gather, BitProduct | Proof bytes | Transient | Prover: LDE and Merkle trees vs blowup 4 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 4 | 117 | 128.5 | 40,536 | 2,633M (5,266) | 277M (553) | 1,273,371 | 5.1 blocks | 1× |
+| 8 | 78 | 128.7 | 29,519 | 1,920M (3,841) | 202M (404) | 935,475 | 3.7 blocks | 2× |
+| 16 | 59 | 129.1 | 24,196 | 1,576M (3,152) | 166M (332) | 772,267 | 3.1 blocks | 4× |
+| 32 | 47 | 128.5 | 20,785 | 1,356M (2,711) | 143M (286) | 667,595 | 2.7 blocks | 8× |
+| 64 | 40 | 129.5 | 18,917 | 1,235M (2,470) | 130M (260) | 610,467 | 2.4 blocks | 16× |
+| 128 | 34 | 128.3 | 17,178 | 1,122M (2,245) | 118M (237) | 557,075 | 2.2 blocks | 32× |
+
+Prover cost: the committed codewords (the LDE) and their Merkle trees grow with the blowup, 2^20 rows × blowup per stacked column, so the commit phase's time and memory are about blowup/4 times those at blowup 4 (32× at blowup 128; the native proof took about 4 minutes and 16 GB at blowup 4, not all of it in the commit) *(model)*.
+
+### With a native Poseidon2 opcode *(model)*
+
+Priced at **2,400 units per permutation, a placeholder**: OpBlake2s on a 64-byte input (1,500 fixed + 900 per block), until the prototype's price in bench/proto/RESULTS.md (pqhf-proto, branch bench-proto) is committed (`P2_OPCODE_UNITS=<units> python3 summarize128.py` reprices). Around each call the script still reads the sibling, picks the side by the index bit and joins the halves: about 150 units and 16 script bytes per permutation. Field parts with the three opcodes.
+
+| Blowup | Poseidon2 part | Field parts, 2×3 generic | Total | Field parts, a 2×3 fast-path shape | Total | Transient (proof + script) | Fits one transaction? |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 4 | 1.03M | 2.81M | 3.85M (7.7) | 0.64M | 1.67M (3.3) | 7.7 blocks | no |
+| 16 | 0.62M | 2.47M | 3.09M (6.2) | 0.52M | 1.14M (2.3) | 4.7 blocks | no |
+| 32 | 0.53M | 2.40M | 2.93M (5.9) | 0.49M | 1.02M (2.0) | 4.0 blocks | no |
+| 64 | 0.48M | 2.36M | 2.84M (5.7) | 0.48M | 0.96M (1.9) | 3.7 blocks | no |
+| 128 | 0.44M | 2.32M | 2.76M (5.5) | 0.47M | 0.91M (1.8) | 3.4 blocks | no |
+
+- **No blowup up to 128 fits one transaction.** At blowup 128 the compute is 0.91M with a 2×3 fast-path shape (1.8 times the limit) and 2.76M without it; the proof alone is 2.2 times the transient limit, and the Merkle scripts (17,178 permutations × 16 bytes) add 1.1 blocks more.
+- **What then matters most:** the field arithmetic, no longer Poseidon2. Without OpFieldDot and OpFieldBitProduct the field parts cost 13.2M (blowup 128) to 15.7M (blowup 4) instead of 2.3M to 2.8M. The 31-bit speedup comes next, but only with a 2×3 shape for KoalaBear^6 (2.3M → 0.47M); today it does not apply. Of what is left, the unscripted per-proof work (jagged evaluation, LogUp GKR, zerocheck: 2.12M generic, 0.40M with a 2×3 shape) dominates, and on the transient side a multi-opening form of the Poseidon2 Merkle check, as OpMerkleMultiVerify does for byte hashes, would remove the per-permutation script bytes and the repeated tree nodes. OpGather and OpFieldBatchInv save little; OpFieldFold, OpFieldReduce and OpMerkleMultiVerify (byte hashes only) do not apply.
+
 ## Opcodes and hashes (compute saved by each, or the cost of each hash part)
 
 | Row | Native (124 queries, KoalaBear^4) | 128 proven bits (117 queries, blowup 4, KoalaBear^6) |
