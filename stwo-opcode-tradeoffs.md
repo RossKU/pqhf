@@ -24,12 +24,14 @@ Each step adds to the previous one; the bits are what one transaction reaches on
 | Step | Adds | Lines added (total) | Proven bits | #1195's 96 conjectured bits |
 | --- | --- | --- | --- | --- |
 | 0 | 31-bit speedup of the field arithmetic (no new opcode) | ~540 (540) | does not fit one transaction | does not fit<br>(10 queries: 1.12M compute) |
-| 1 | Dot, Gather, BitProduct | ~390 (930) | 96.3<br>(using #1195's OpFieldInv; margins: 3.0% compute, 12.4% transient) | fits<br>(up to 17 queries) |
+| 1 | Dot, Gather, BitProduct | ~390 (930) | 96.3<br>(using #1195's OpFieldInv; margins: 3.0% compute, 12.4% transient) | fits<br>(up to 19 queries) |
 | 2 | + BatchInv | ~55 (985) | 96.3 to 110.5<br>(without native inversion; at 110.5: 5.9% compute, 272 B transient left) | fits<br>(up to 21 queries) |
 | 3 | + Fold, MerkleMultiVerify | ~180 (1,165) | 128.1<br>(margins: 2.8% compute, 1.8% transient) | fits<br>(up to 28 queries) |
 | 4 | + Reduce | ~60 (1,225) | 128.1<br>(margins: 3.4% compute, 3.7% transient) | fits<br>(up to 29 queries) |
 
 Queries beyond 10 add margin, not conjectured bits.
+
+Step 1's query count is measured with the replacement script of [bench/stwo/RESULTS-nospeed.md](bench/stwo/RESULTS-nospeed.md) (`ops3-measurement.patch`, with the speedup), on the first k queries of the branch's 21-query proof: 19 queries take 483,466 compute and 981,584 transient; 20 are over both limits. The 17 given here before came from step 1's original substitute scripts, which are not in the branch. Its 96.3-bit margins also come from those scripts: the 96.3-bit proof is not in the branch's test data, so they are not re-measured. With the replacement script, the first 17 queries of the 108.1-bit proof (same prover, same circuit size) take 441,714 compute (11.7% left) and 894,576 transient (10.5% left).
 
 The 7 opcodes add about 690 lines in all.
 

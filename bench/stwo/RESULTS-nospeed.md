@@ -19,12 +19,17 @@ The blowup-128 proof in the branch's test data (`circuit_proof_b7_q15_sc4d8a7a0.
 | 13 | 486,815 | 709,380 | **yes** (2.6% compute left) | | | |
 | 14 | 513,781 | 752,844 | no (compute) | | | |
 | 15 | 540,847 | 796,308 | no (compute) | 396,547 | 796,308 | yes |
-| 19 | | | | 483,466 | 981,584 | **yes** (q21 proof) |
+| 16 | | | | 420,845 | 851,100 | yes (q21 proof) |
+| 17 | | | | 441,714 | 894,576 | yes (q21 proof) |
+| 18 | | | | 462,592 | 938,088 | yes (q21 proof) |
+| 19 | | | | 483,466 | 981,584 | **yes** (q21 proof; 3.3% compute, 1.8% transient left) |
 | 20 | | | | 504,340 | 1,025,080 | no (both) |
 
 Each further query adds about 27,040 compute and 43,500 transient without the speedup (20,880 compute with it; transient is the same). Bytes per transaction are a quarter of the transient mass.
 
-[stwo-opcode-tradeoffs.md](../../stwo-opcode-tradeoffs.md) step 1 gives 17 queries with the speedup. Its substitute scripts are not in the branch; the ones written here fit 19 with the speedup, so the speedup is worth 6 queries in this script (19 → 13), and 10 queries fit either way.
+The speedup columns are [stwo-opcode-tradeoffs.md](../../stwo-opcode-tradeoffs.md)'s step 1 (the three opcodes, the speedup, #1195's OpFieldInv), measured with this script: up to 19 queries. That page gave 17 before, from step 1's original substitute scripts, which are not in the branch. The speedup is worth 6 queries in this script (19 → 13), and 10 queries fit either way.
+
+Step 1's 96.3-proven-bit proof (per-round PoW, 17 queries; [soundness.py](../../soundness.py)) is not in the branch's test data, so its row is not re-measured. The first 17 queries of the 108.1-bit proof `qm31_proof_b7_q21.json` (same prover, same circuit size, one more PoW check) take 441,714 compute (11.7% left) and 894,576 transient (10.5% left) with this script and the speedup.
 
 For reference, all 7 opcodes without the speedup: 10 queries 330,994 compute, 15 queries 428,965 (fits).
 
@@ -53,7 +58,7 @@ From the stripped engine, against #1195 (68f1444), compiled:
 ## Not measured
 
 - Full proofs with exactly k queries and a 30-bit query PoW (as step 1 used): not generated. Queries 1 to 15 are the first k queries of the 15-query proof, 16 to 21 of the 21-query proof (a per-round-PoW prover; its setup costs 3,230 compute more).
-- Step 1's own substitutes, so its 17 is not reproduced.
+- Step 1's original substitutes (its 17 queries and its 96.3-bit margins, 3.0% compute and 12.4% transient), and the 96.3-bit proof itself.
 - Run time: the prices are the branch's; the substitute scripts were not timed against them.
 
 ## Rerun
