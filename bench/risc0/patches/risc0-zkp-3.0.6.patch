@@ -1,0 +1,436 @@
+diff --git a/src/core/hash/poseidon2/mod.rs b/src/core/hash/poseidon2/mod.rs
+index d5bd9eb..54c7022 100644
+--- a/src/core/hash/poseidon2/mod.rs
++++ b/src/core/hash/poseidon2/mod.rs
+@@ -46,6 +46,7 @@ struct Poseidon2HashFn;
+ 
+ impl HashFn<BabyBear> for Poseidon2HashFn {
+     fn hash_pair(&self, a: &Digest, b: &Digest) -> Box<Digest> {
++        risc0_core::counters::bump(risc0_core::counters::HASH_PAIR);
+         let both: Vec<BabyBearElem> = a
+             .as_words()
+             .iter()
+@@ -60,10 +61,14 @@ impl HashFn<BabyBear> for Poseidon2HashFn {
+     }
+ 
+     fn hash_elem_slice(&self, slice: &[BabyBearElem]) -> Box<Digest> {
++        risc0_core::counters::bump(risc0_core::counters::HASH_SLICE);
++        risc0_core::counters::bump_by(risc0_core::counters::HASH_ELEMS, slice.len() as u64);
+         to_digest(unpadded_hash(slice.iter()))
+     }
+ 
+     fn hash_ext_elem_slice(&self, slice: &[BabyBearExtElem]) -> Box<Digest> {
++        risc0_core::counters::bump(risc0_core::counters::HASH_SLICE);
++        risc0_core::counters::bump_by(risc0_core::counters::HASH_ELEMS, 4 * slice.len() as u64);
+         to_digest(unpadded_hash(
+             slice.iter().flat_map(|ee| ee.subelems().iter()),
+         ))
+@@ -200,6 +205,8 @@ fn partial_round(cells: &mut [BabyBearElem; CELLS], round: usize) {
+ 
+ /// The raw sponge mixing function
+ pub fn poseidon2_mix(cells: &mut [BabyBearElem; CELLS]) {
++    risc0_core::counters::bump(risc0_core::counters::P2_PERM);
++    let _g = risc0_core::counters::Suppress::new();
+     let mut round = 0;
+ 
+     // First linear layer.
+diff --git a/src/core/hash/poseidon2/rng.rs b/src/core/hash/poseidon2/rng.rs
+index de17a70..e7fde77 100644
+--- a/src/core/hash/poseidon2/rng.rs
++++ b/src/core/hash/poseidon2/rng.rs
+@@ -49,6 +49,35 @@ impl Poseidon2Rng {
+ 
+ impl Rng<BabyBear> for Poseidon2Rng {
+     fn mix(&mut self, val: &Digest) {
++        let old = risc0_core::counters::set_phase(risc0_core::counters::TRANSCRIPT);
++        self.mix_inner(val);
++        risc0_core::counters::set_phase(old);
++    }
++
++    fn random_bits(&mut self, bits: usize) -> u32 {
++        let old = risc0_core::counters::set_phase(risc0_core::counters::TRANSCRIPT);
++        let r = self.random_bits_inner(bits);
++        risc0_core::counters::set_phase(old);
++        r
++    }
++
++    fn random_elem(&mut self) -> Elem {
++        let old = risc0_core::counters::set_phase(risc0_core::counters::TRANSCRIPT);
++        let r = self.random_elem_inner();
++        risc0_core::counters::set_phase(old);
++        r
++    }
++
++    fn random_ext_elem(&mut self) -> BabyBearExtElem {
++        let old = risc0_core::counters::set_phase(risc0_core::counters::TRANSCRIPT);
++        let r = self.random_ext_elem_inner();
++        risc0_core::counters::set_phase(old);
++        r
++    }
++}
++
++impl Poseidon2Rng {
++    fn mix_inner(&mut self, val: &Digest) {
+         // if switching from squeezing, do a mix
+         if self.pool_used != 0 {
+             poseidon2_mix(&mut self.cells);
+@@ -62,7 +91,7 @@ impl Rng<BabyBear> for Poseidon2Rng {
+         poseidon2_mix(&mut self.cells);
+     }
+ 
+-    fn random_bits(&mut self, bits: usize) -> u32 {
++    fn random_bits_inner(&mut self, bits: usize) -> u32 {
+         let mut val = self.random_elem().as_u32();
+         for _ in 0..3 {
+             let new_val = self.random_elem().as_u32();
+@@ -73,7 +102,7 @@ impl Rng<BabyBear> for Poseidon2Rng {
+         ((1 << bits) - 1) & val
+     }
+ 
+-    fn random_elem(&mut self) -> Elem {
++    fn random_elem_inner(&mut self) -> Elem {
+         if self.pool_used == CELLS_RATE {
+             poseidon2_mix(&mut self.cells);
+             self.pool_used = 0;
+@@ -83,7 +112,7 @@ impl Rng<BabyBear> for Poseidon2Rng {
+         out
+     }
+ 
+-    fn random_ext_elem(&mut self) -> BabyBearExtElem {
++    fn random_ext_elem_inner(&mut self) -> BabyBearExtElem {
+         ExtElem::from_subelems((0..4).map(|_| self.random_elem()))
+     }
+ }
+diff --git a/src/lib.rs b/src/lib.rs
+index de0ffeb..5bc27b0 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -20,6 +20,25 @@
+ extern crate alloc;
+ 
+ pub mod adapter;
++/// Benchmark harness helpers (not upstream).
++pub mod bench_dump {
++    use alloc::{format, string::String};
++    use risc0_core::field::Elem;
++    /// Space-separated u32 words (Montgomery form for BabyBear) of a slice of elements.
++    pub fn w<E: Elem>(xs: &[E]) -> String {
++        let mut s = String::new();
++        for x in xs {
++            for v in x.to_u32_words() {
++                s += &format!(" {v}");
++            }
++        }
++        s
++    }
++    /// Records one dump line.
++    pub fn put(line: String) {
++        risc0_core::counters::dump(line);
++    }
++}
+ pub mod core;
+ #[cfg(feature = "prove")]
+ pub mod hal;
+diff --git a/src/verify/fri.rs b/src/verify/fri.rs
+index 2eefff5..5e474fc 100644
+--- a/src/verify/fri.rs
++++ b/src/verify/fri.rs
+@@ -53,7 +53,11 @@ impl<'a, F: Field> VerifyRoundInfo<'a, F> {
+                 FRI_FOLD * F::ExtElem::EXT_SIZE,
+                 QUERIES,
+             )?,
+-            mix: iop.random_ext_elem(),
++            mix: {
++                let m = iop.random_ext_elem();
++                crate::bench_dump::put(alloc::format!("fri_mix domain {}{}", domain, crate::bench_dump::w(&[m])));
++                m
++            },
+         })
+     }
+ }
+@@ -73,6 +77,8 @@ where
+         // Get the column data
+         let hashfn = self.suite.hashfn.as_ref();
+         let data = round.merkle.verify(self.iop().deref_mut(), hashfn, group)?;
++        let old = risc0_core::counters::set_phase(risc0_core::counters::FRI_GATHER);
++        let goal_in = *goal;
+         let mut data_ext: Vec<F::ExtElem> = (0..FRI_FOLD)
+             .map(|i| {
+                 let mut inps = Vec::with_capacity(F::ExtElem::EXT_SIZE);
+@@ -87,12 +93,23 @@ where
+             return Err(VerificationError::InvalidProof);
+         }
+         // Compute the new goal + pos
++        risc0_core::counters::set_phase(risc0_core::counters::FRI_FOLD);
+         let root_po2 = log2_ceil(FRI_FOLD * round.domain);
+         let inv_wk = F::Elem::ROU_REV[root_po2].pow(group);
+ 
+         interpolate_ntt::<F::Elem, F::ExtElem>(&mut data_ext);
+         bit_reverse(&mut data_ext);
+         *goal = self.poly_eval(&data_ext, round.mix * inv_wk);
++        risc0_core::counters::set_phase(old);
++        crate::bench_dump::put(alloc::format!(
++            "fold domain {} pos {} quot {quot} group {group} goal_in{} data{} inv_wk{} goal_out{}",
++            round.domain,
++            *pos,
++            crate::bench_dump::w(&[goal_in]),
++            crate::bench_dump::w(data),
++            crate::bench_dump::w(&[inv_wk]),
++            crate::bench_dump::w(&[*goal])
++        ));
+ 
+         *pos = group;
+         Ok(())
+@@ -131,8 +148,11 @@ where
+         let final_coeffs = self
+             .iop()
+             .read_field_elem_slice(F::ExtElem::EXT_SIZE * degree)?;
++        let old = risc0_core::counters::set_phase(risc0_core::counters::COMMIT_HASH);
+         let final_digest = hashfn.hash_elem_slice(final_coeffs);
++        risc0_core::counters::set_phase(old);
+         self.iop().commit(&final_digest);
++        crate::bench_dump::put(alloc::format!("final_coeffs degree {degree}{}", crate::bench_dump::w(final_coeffs)));
+         // Get the generator for the final polynomial evaluations
+         let gen = <F::Elem as RootsOfUnity>::ROU_FWD[log2_ceil(domain)];
+         // Do queries
+@@ -146,6 +166,7 @@ where
+                 self.verify_query(round, &mut pos, &mut goal)?;
+             }
+             // Do final verification
++            let old = risc0_core::counters::set_phase(risc0_core::counters::FRI_FINAL);
+             let x = gen.pow(pos);
+ 
+             poly_buf.clear();
+@@ -155,6 +176,8 @@ where
+                 )
+             }));
+             let fx = self.poly_eval(poly_buf.as_slice(), F::ExtElem::from_subfield(&x));
++            risc0_core::counters::set_phase(old);
++            crate::bench_dump::put(alloc::format!("final pos {pos} x{} fx{}", crate::bench_dump::w(&[x]), crate::bench_dump::w(&[fx])));
+             if fx != goal {
+                 return Err(VerificationError::InvalidProof);
+             }
+diff --git a/src/verify/merkle.rs b/src/verify/merkle.rs
+index b636147..5add91e 100644
+--- a/src/verify/merkle.rs
++++ b/src/verify/merkle.rs
+@@ -40,6 +40,24 @@ pub(crate) struct MerkleTreeVerifier<'a> {
+     // These are the rest of the tree.  These have the virtual indexes [1, top_size).
+     #[allow(clippy::vec_box)]
+     rest: Vec<Box<Digest>>,
++
++    // Benchmark harness: tree number in the order the trees are read.
++    id: usize,
++}
++
++static TREE_ID: core::sync::atomic::AtomicUsize = core::sync::atomic::AtomicUsize::new(0);
++
++/// Resets the tree numbering (benchmark harness).
++pub fn reset_tree_ids() {
++    TREE_ID.store(0, core::sync::atomic::Ordering::Relaxed);
++}
++
++fn digest_words(d: &Digest) -> alloc::string::String {
++    let mut s = alloc::string::String::new();
++    for w in d.as_words() {
++        s += &alloc::format!(" {w}");
++    }
++    s
+ }
+ 
+ // Translates from virtual indexes to indexes in the "top" and "rest" arrays.
+@@ -89,6 +107,9 @@ impl<'a> MerkleTreeVerifier<'a> {
+         queries: usize,
+     ) -> Result<Self, VerificationError> {
+         let params = MerkleTreeParams::new(row_size, col_size, queries);
++        let id = TREE_ID.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
++        crate::bench_dump::put(alloc::format!("tree {id} rows {row_size} cols {col_size} top {}", params.top_size));
++        let old_phase = risc0_core::counters::set_phase(risc0_core::counters::MERKLE_TOP);
+ 
+         // Fill top vector with digests from IOP.
+         let top = iop.read_pod_slice(params.top_size)?;
+@@ -125,7 +146,9 @@ impl<'a> MerkleTreeVerifier<'a> {
+         };
+ 
+         // Commit to root (index 1).
+-        let verifier = MerkleTreeVerifier { params, top, rest };
++        risc0_core::counters::set_phase(old_phase);
++        let verifier = MerkleTreeVerifier { params, top, rest, id };
++        crate::bench_dump::put(alloc::format!("root {id}{}", digest_words(verifier.root())));
+         iop.commit(verifier.root());
+         Ok(verifier)
+     }
+@@ -154,8 +177,14 @@ impl<'a> MerkleTreeVerifier<'a> {
+         }
+         // Initialize a vector to hold field elements.
+         let out: &[F::Elem] = iop.read_field_elem_slice(self.params.col_size)?;
++        risc0_core::counters::bump(risc0_core::counters::MERKLE_OPEN);
++        let old_phase = risc0_core::counters::set_phase(risc0_core::counters::MERKLE_LEAF);
++        let mut line = alloc::format!("open {} {idx} leaf{}", self.id, crate::bench_dump::w(out));
+         // Get the hash at the leaf of the tree by hashing these field elements.
+         let mut cur = hashfn.hash_elem_slice(out);
++        line += &alloc::format!(" leafhash{}", digest_words(&cur));
++        risc0_core::counters::set_phase(risc0_core::counters::MERKLE_PATH);
++        line += " sib";
+         // Shift idx to start of the row
+         idx += self.params.row_size;
+         while idx >= 2 * self.params.top_size {
+@@ -173,6 +202,7 @@ impl<'a> MerkleTreeVerifier<'a> {
+             }
+             // Now ascend to the parent index, and compute the hash there.
+             idx /= 2;
++            line += &digest_words(other);
+             if low_bit == 1 {
+                 cur = hashfn.hash_pair(other, &cur);
+             } else {
+@@ -186,6 +216,9 @@ impl<'a> MerkleTreeVerifier<'a> {
+         } else {
+             &self.rest[self.params.idx_to_rest(idx)]
+         };
++        risc0_core::counters::set_phase(old_phase);
++        line += &alloc::format!(" node{}", digest_words(present_hash));
++        crate::bench_dump::put(line);
+         if *present_hash == *cur {
+             Ok(out)
+         } else {
+diff --git a/src/verify/mod.rs b/src/verify/mod.rs
+index e7ddb1a..fd43cfe 100644
+--- a/src/verify/mod.rs
++++ b/src/verify/mod.rs
+@@ -187,10 +187,12 @@ impl<'a, F: Field> Verifier<'a, F> {
+         // At the start of the protocol, seed the Fiat-Shamir transcript with context information
+         // about the proof system and circuit.
+         let hashfn = self.suite.hashfn.as_ref();
+-        self.iop()
+-            .commit(&hashfn.hash_elem_slice(&PROOF_SYSTEM_INFO.encode()));
+-        self.iop()
+-            .commit(&hashfn.hash_elem_slice(&circuit_info.encode()));
++        let old = risc0_core::counters::set_phase(risc0_core::counters::COMMIT_HASH);
++        let a = hashfn.hash_elem_slice(&PROOF_SYSTEM_INFO.encode());
++        let b = hashfn.hash_elem_slice(&circuit_info.encode());
++        risc0_core::counters::set_phase(old);
++        self.iop().commit(&a);
++        self.iop().commit(&b);
+     }
+ 
+     /// Read in the next merkle group in the seal.  `reg_group_id` should be the group ID
+@@ -242,6 +244,7 @@ impl<'a, F: Field> Verifier<'a, F> {
+         tap_mix_pows: &[F::ExtElem],
+         check_mix_pows: &[F::ExtElem],
+     ) -> F::ExtElem {
++        let old = risc0_core::counters::set_phase(risc0_core::counters::DEEP);
+         let mut tot = vec![F::ExtElem::ZERO; self.taps.combos_size() + 1];
+         let combo_count = self.taps.combos_size();
+         let x = F::ExtElem::from_subfield(&x);
+@@ -269,6 +272,7 @@ impl<'a, F: Field> Verifier<'a, F> {
+         let check_num = tot[combo_count] - combo_u[self.taps.tot_combo_backs];
+         let check_div = x - z.pow(INV_RATE);
+         ret += check_num * check_div.inv();
++        risc0_core::counters::set_phase(old);
+         ret
+     }
+ 
+@@ -294,6 +298,7 @@ impl<'a, F: Field> Verifier<'a, F> {
+         // Get a pseudorandom value with which to mix the constraint polynomials.
+         // See DEEP-ALI protocol from DEEP-FRI paper for details on constraint mixing.
+         let poly_mix = self.iop().random_ext_elem();
++        crate::bench_dump::put(alloc::format!("poly_mix{}", crate::bench_dump::w(&[poly_mix])));
+         trace_if_enabled!("Poly mix: {poly_mix:?}");
+ 
+         let hashfn = self.suite.hashfn.as_ref();
+@@ -321,13 +326,19 @@ impl<'a, F: Field> Verifier<'a, F> {
+         // NOTE: There is one ROU for each po2. If not, this will panic.
+         trace_if_enabled!("Z = {z:?}");
+         let back_one = F::Elem::ROU_REV[self.po2];
++        crate::bench_dump::put(alloc::format!("z{}", crate::bench_dump::w(&[z])));
++        crate::bench_dump::put(alloc::format!("back_one{}", crate::bench_dump::w(&[back_one])));
++        crate::bench_dump::put(alloc::format!("po2 {}", self.po2));
+ 
+         // Read the U coeffs (the interpolations of the taps) + commit their hash.
+         let num_taps = self.taps.tap_size();
+         let coeff_u = self
+             .iop()
+             .read_field_elem_slice(num_taps + Self::CHECK_SIZE)?;
++        crate::bench_dump::put(alloc::format!("coeff_u{}", crate::bench_dump::w(coeff_u)));
++        let old = risc0_core::counters::set_phase(risc0_core::counters::COMMIT_HASH);
+         let hash_u = hashfn.hash_ext_elem_slice(coeff_u);
++        risc0_core::counters::set_phase(risc0_core::counters::EVAL_U);
+         self.iop().commit(&hash_u);
+ 
+         // Now, convert U polynomials from coefficient form to evaluation form
+@@ -348,7 +359,11 @@ impl<'a, F: Field> Verifier<'a, F> {
+         #[cfg(not(target_os = "zkvm"))]
+         tracing::debug!("> compute_polynomial");
+ 
++        crate::bench_dump::put(alloc::format!("eval_u{}", crate::bench_dump::w(&eval_u)));
++        risc0_core::counters::set_phase(risc0_core::counters::POLY_EXT);
+         let result = validity_fn(&poly_mix, &eval_u);
++        risc0_core::counters::set_phase(risc0_core::counters::CHECK);
++        crate::bench_dump::put(alloc::format!("result{}", crate::bench_dump::w(&[result])));
+         trace_if_enabled!("Computed polynomial: {result:?}");
+ 
+         // Now generate the check polynomial
+@@ -383,8 +398,11 @@ impl<'a, F: Field> Verifier<'a, F> {
+             return Err(VerificationError::InvalidProof);
+         }
+ 
++        risc0_core::counters::set_phase(old);
+         // Set the mix value, pseudorandom value used for FRI batching
+         let mix = self.iop().random_ext_elem();
++        crate::bench_dump::put(alloc::format!("mix{}", crate::bench_dump::w(&[mix])));
++        let old = risc0_core::counters::set_phase(risc0_core::counters::COMBO);
+         trace_if_enabled!("FRI mix = {mix:?}");
+ 
+         // Fill in
+@@ -426,10 +444,17 @@ impl<'a, F: Field> Verifier<'a, F> {
+             Self::CHECK_SIZE,
+             "Miscalculated capacity for check_mix_pows"
+         );
++        risc0_core::counters::set_phase(old);
++        crate::bench_dump::put(alloc::format!("combo_u{}", crate::bench_dump::w(&combo_u)));
++        crate::bench_dump::put(alloc::format!("tap_mix_pows{}", crate::bench_dump::w(&tap_mix_pows)));
++        crate::bench_dump::put(alloc::format!("check_mix_pows{}", crate::bench_dump::w(&check_mix_pows)));
+         let gen = <F::Elem as RootsOfUnity>::ROU_FWD[log2_ceil(domain)];
++        crate::bench_dump::put(alloc::format!("gen{}", crate::bench_dump::w(&[gen])));
+         let hashfn = self.suite.hashfn.as_ref();
+         self.fri_verify(|idx| {
++            let old = risc0_core::counters::set_phase(risc0_core::counters::QUERY_X);
+             let x = gen.pow(idx);
++            risc0_core::counters::set_phase(old);
+             let rows= self
+                 .merkle_verifiers
+                 .iter()
+@@ -441,6 +466,12 @@ impl<'a, F: Field> Verifier<'a, F> {
+                 .collect::<Result<Vec<_>,_>>()?;
+             let check_row = check_merkle.verify(self.iop().deref_mut(), hashfn, idx)?;
+             let ret = self.fri_eval_taps(&combo_u, check_row, back_one, x, z, &rows, &tap_mix_pows, &check_mix_pows);
++            let mut line = alloc::format!("query {idx} x{}", crate::bench_dump::w(&[x]));
++            for r in rows.iter() {
++                line += &alloc::format!(" row{}", crate::bench_dump::w(r));
++            }
++            line += &alloc::format!(" check{} deep{}", crate::bench_dump::w(check_row), crate::bench_dump::w(&[ret]));
++            crate::bench_dump::put(line);
+             Ok(ret)
+         })?;
+         Ok(())
+@@ -456,7 +487,11 @@ impl<'a, F: Field> Verifier<'a, F> {
+         size: usize,
+     ) -> Result<(&'a [F::Elem], usize), VerificationError> {
+         let slice = self.iop().read_field_elem_slice(size + 1)?;
+-        self.iop().commit(&self.suite.hashfn.hash_elem_slice(slice));
++        let old = risc0_core::counters::set_phase(risc0_core::counters::COMMIT_HASH);
++        let h = self.suite.hashfn.hash_elem_slice(slice);
++        risc0_core::counters::set_phase(old);
++        self.iop().commit(&h);
++        crate::bench_dump::put(alloc::format!("globals{}", crate::bench_dump::w(slice)));
+ 
+         // Extract the out buffer and po2 from slice while checking sizes.
+         let (out, &[po2_elem]) = slice.split_at(size) else {
+@@ -533,6 +568,7 @@ where
+ 
+     // Fill in accum mix
+     let mix = verifier.read_rng(C::MIX_SIZE);
++    crate::bench_dump::put(alloc::format!("accum_mix{}", crate::bench_dump::w(&mix)));
+ 
+     // Get merkle root for the accum merkle tree.
+     // The accum merkle tree contains the accumulations for two permutation check

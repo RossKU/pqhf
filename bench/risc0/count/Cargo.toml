@@ -1,0 +1,26 @@
+[package]
+name = "risc0-count"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Runs RISC Zero's own STARK verifier (risc0-zkp 3.0.6, recursion circuit as in Kaspa's zk_precompiles) on the real succinct seal, with operation counters and a dump of the verifier's values"
+
+[dependencies]
+risc0-core = { version = "=3.0.2", default-features = false }
+risc0-zkp = { version = "=3.0.6", default-features = false, features = ["std"] }
+kaspa-r0-recursion-legacy = { package = "kaspa-r0-recursion-legacy", version = "=0.1.0" }
+serde_json = "1"
+hex = "0.4"
+
+[target.'cfg(windows)'.dependencies]
+risc0-zkvm-platform = { version = "=2.2.3", features = ["export-syscalls"] }
+
+# The counters and the dump live in patched copies of the crates; tools/prepare.sh
+# copies the published crates here and applies ../patches.
+[patch.crates-io]
+risc0-core = { path = "vendor/risc0-core-3.0.2" }
+risc0-zkp = { path = "vendor/risc0-zkp-3.0.6" }
+kaspa-r0-recursion-legacy = { path = "vendor/kaspa-r0-recursion-legacy-0.1.0" }
+
+[profile.release]
+debug = false

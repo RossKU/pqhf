@@ -1,0 +1,354 @@
+diff --git a/src/counters.rs b/src/counters.rs
+new file mode 100644
+index 0000000..51472c5
+--- /dev/null
++++ b/src/counters.rs
+@@ -0,0 +1,168 @@
++//! Operation counters for the benchmark harness (not part of upstream risc0-core).
++//!
++//! Every BabyBear and extension-field operation bumps one counter, indexed by
++//! the current phase (set by the instrumented verifier in risc0-zkp) and the
++//! operation kind. Work done inside a composite operation (an extension-field
++//! multiplication, an inverse, a power, a Poseidon2 permutation) is counted
++//! once as that composite, not as its base-field parts.
++#![allow(missing_docs)]
++
++extern crate std;
++
++use core::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering::Relaxed};
++use std::{string::String, sync::Mutex, vec::Vec};
++
++pub const KINDS: usize = 18;
++pub const PHASES: usize = 16;
++
++pub const B_ADD: usize = 0;
++pub const B_SUB: usize = 1;
++pub const B_MUL: usize = 2;
++pub const B_INV: usize = 3;
++pub const B_POW: usize = 4;
++pub const E_ADD: usize = 5;
++pub const E_SUB: usize = 6;
++pub const E_MUL: usize = 7;
++pub const EB_MUL: usize = 8;
++pub const E_INV: usize = 9;
++pub const E_POW: usize = 10;
++pub const P2_PERM: usize = 11;
++pub const HASH_PAIR: usize = 12;
++pub const HASH_SLICE: usize = 13;
++pub const HASH_ELEMS: usize = 14;
++pub const B_POW_BITS: usize = 15;
++pub const E_POW_BITS: usize = 16;
++pub const MERKLE_OPEN: usize = 17;
++
++pub const KIND_NAMES: [&str; KINDS] = [
++    "base add",
++    "base sub",
++    "base mul",
++    "base inv",
++    "base pow",
++    "ext add",
++    "ext sub",
++    "ext*ext mul",
++    "ext*base mul",
++    "ext inv",
++    "ext pow",
++    "Poseidon2 permutations",
++    "hash_pair",
++    "hash_elem_slice",
++    "elements hashed (slices)",
++    "base pow exponent bits",
++    "ext pow exponent bits",
++    "Merkle openings",
++];
++
++pub const OTHER: usize = 0;
++pub const TRANSCRIPT: usize = 1;
++pub const MERKLE_TOP: usize = 2;
++pub const MERKLE_LEAF: usize = 3;
++pub const MERKLE_PATH: usize = 4;
++pub const EVAL_U: usize = 5;
++pub const POLY_EXT: usize = 6;
++pub const CHECK: usize = 7;
++pub const COMBO: usize = 8;
++pub const QUERY_X: usize = 9;
++pub const DEEP: usize = 10;
++pub const FRI_FOLD: usize = 11;
++pub const FRI_FINAL: usize = 12;
++pub const COMMIT_HASH: usize = 13;
++pub const CONTROL: usize = 14;
++pub const FRI_GATHER: usize = 15;
++
++pub const PHASE_NAMES: [&str; PHASES] = [
++    "other",
++    "Fiat-Shamir transcript",
++    "Merkle top rows (once per tree)",
++    "Merkle leaf hashing (per query)",
++    "Merkle path hashing (per query)",
++    "DEEP: U coefficients to values at z",
++    "constraint polynomial (poly_ext)",
++    "check polynomial at z",
++    "combo_u mixing",
++    "query point x = g^idx",
++    "DEEP-ALI combination per query",
++    "FRI fold per query and round",
++    "FRI final polynomial per query",
++    "hashing committed slices",
++    "control-root inclusion",
++    "FRI gather and goal check",
++];
++
++pub static PHASE: AtomicUsize = AtomicUsize::new(0);
++static SUPPRESS: AtomicU32 = AtomicU32::new(0);
++static COUNTS: [[AtomicU64; KINDS]; PHASES] = [const { [const { AtomicU64::new(0) }; KINDS] }; PHASES];
++static DUMP: Mutex<Vec<String>> = Mutex::new(Vec::new());
++
++#[inline]
++pub fn bump(kind: usize) {
++    bump_by(kind, 1)
++}
++
++#[inline]
++pub fn bump_by(kind: usize, n: u64) {
++    if SUPPRESS.load(Relaxed) == 0 {
++        COUNTS[PHASE.load(Relaxed)][kind].fetch_add(n, Relaxed);
++    }
++}
++
++/// Counts `kind` once and suppresses counting of the work inside `f`.
++#[inline]
++pub fn composite<T>(kind: usize, f: impl FnOnce() -> T) -> T {
++    bump(kind);
++    SUPPRESS.fetch_add(1, Relaxed);
++    let out = f();
++    SUPPRESS.fetch_sub(1, Relaxed);
++    out
++}
++
++pub fn set_phase(p: usize) -> usize {
++    PHASE.swap(p, Relaxed)
++}
++
++pub fn snapshot() -> [[u64; KINDS]; PHASES] {
++    let mut out = [[0u64; KINDS]; PHASES];
++    for p in 0..PHASES {
++        for k in 0..KINDS {
++            out[p][k] = COUNTS[p][k].load(Relaxed);
++        }
++    }
++    out
++}
++
++pub fn reset() {
++    for p in 0..PHASES {
++        for k in 0..KINDS {
++            COUNTS[p][k].store(0, Relaxed);
++        }
++    }
++    DUMP.lock().unwrap().clear();
++}
++
++/// Records one line of verifier data ("key value value ...") for the harness.
++pub fn dump(line: String) {
++    DUMP.lock().unwrap().push(line);
++}
++
++pub fn take_dump() -> Vec<String> {
++    core::mem::take(&mut *DUMP.lock().unwrap())
++}
++
++/// Suppresses counting until dropped.
++pub struct Suppress;
++
++impl Suppress {
++    #[allow(clippy::new_without_default)]
++    pub fn new() -> Self {
++        SUPPRESS.fetch_add(1, Relaxed);
++        Suppress
++    }
++}
++
++impl Drop for Suppress {
++    fn drop(&mut self) {
++        SUPPRESS.fetch_sub(1, Relaxed);
++    }
++}
+diff --git a/src/field/baby_bear.rs b/src/field/baby_bear.rs
+index 989a827..c60ea53 100644
+--- a/src/field/baby_bear.rs
++++ b/src/field/baby_bear.rs
+@@ -103,7 +103,7 @@ impl field::Elem for Elem {
+     /// Note that if computed this way, the *inverse* of zero comes out as zero,
+     /// which we allow because it is convenient in many cases.
+     fn inv(self) -> Self {
+-        self.ensure_valid().pow((P - 2) as usize)
++        crate::counters::composite(crate::counters::B_INV, || self.ensure_valid().pow((P - 2) as usize))
+     }
+ 
+     /// Generate a random value within the Baby Bear field
+@@ -227,6 +227,7 @@ impl ops::Add for Elem {
+ 
+     /// Addition for Baby Bear [Elem]
+     fn add(self, rhs: Self) -> Self {
++        crate::counters::bump(crate::counters::B_ADD);
+         Elem(add(self.ensure_valid().0, rhs.ensure_valid().0))
+     }
+ }
+@@ -234,6 +235,7 @@ impl ops::Add for Elem {
+ impl ops::AddAssign for Elem {
+     /// Simple addition case for Baby Bear [Elem]
+     fn add_assign(&mut self, rhs: Self) {
++        crate::counters::bump(crate::counters::B_ADD);
+         self.0 = add(self.ensure_valid().0, rhs.ensure_valid().0)
+     }
+ }
+@@ -243,6 +245,7 @@ impl ops::Sub for Elem {
+ 
+     /// Subtraction for Baby Bear [Elem]
+     fn sub(self, rhs: Self) -> Self {
++        crate::counters::bump(crate::counters::B_SUB);
+         Elem(sub(self.ensure_valid().0, rhs.ensure_valid().0))
+     }
+ }
+@@ -250,6 +253,7 @@ impl ops::Sub for Elem {
+ impl ops::SubAssign for Elem {
+     /// Simple subtraction case for Baby Bear [Elem]
+     fn sub_assign(&mut self, rhs: Self) {
++        crate::counters::bump(crate::counters::B_SUB);
+         self.0 = sub(self.ensure_valid().0, rhs.ensure_valid().0)
+     }
+ }
+@@ -259,6 +263,7 @@ impl ops::Mul for Elem {
+ 
+     /// Multiplication for Baby Bear [Elem]
+     fn mul(self, rhs: Self) -> Self {
++        crate::counters::bump(crate::counters::B_MUL);
+         Elem(mul(self.ensure_valid().0, rhs.ensure_valid().0))
+     }
+ }
+@@ -266,6 +271,7 @@ impl ops::Mul for Elem {
+ impl ops::MulAssign for Elem {
+     /// Simple multiplication case for Baby Bear [Elem]
+     fn mul_assign(&mut self, rhs: Self) {
++        crate::counters::bump(crate::counters::B_MUL);
+         self.0 = mul(self.ensure_valid().0, rhs.ensure_valid().0)
+     }
+ }
+@@ -443,6 +449,8 @@ impl field::Elem for ExtElem {
+ 
+     /// Raise a [ExtElem] to a power of `n`.
+     fn pow(self, n: usize) -> Self {
++        crate::counters::bump_by(crate::counters::E_POW_BITS, (usize::BITS - n.leading_zeros()) as u64);
++        crate::counters::composite(crate::counters::E_POW, || {
+         let mut n = n;
+         let mut tot = ExtElem::ONE;
+         let mut x = *self.ensure_valid();
+@@ -454,10 +462,12 @@ impl field::Elem for ExtElem {
+             x *= x;
+         }
+         tot
++        })
+     }
+ 
+     /// Compute the multiplicative inverse of an `ExtElem`.
+     fn inv(self) -> Self {
++        crate::counters::composite(crate::counters::E_INV, || {
+         let a = &self.ensure_valid().0;
+         // Compute the multiplicative inverse by looking at `ExtElem` as a composite
+         // field and using the same basic methods used to invert complex
+@@ -490,6 +500,7 @@ impl field::Elem for ExtElem {
+             -a[0] * b2 + a[2] * b0,
+             a[1] * b2 - a[3] * b0,
+         ])
++        })
+     }
+ 
+     /// Convert from a u64 to a base field elem, then cast to the extension field.
+@@ -633,9 +644,11 @@ impl ops::Add for ExtElem {
+ impl ops::AddAssign for ExtElem {
+     /// Simple addition case for Baby Bear [ExtElem]
+     fn add_assign(&mut self, rhs: Self) {
++        crate::counters::composite(crate::counters::E_ADD, || {
+         for i in 0..self.0.len() {
+             self.0[i] += rhs.0[i];
+         }
++        })
+     }
+ }
+ 
+@@ -664,7 +677,7 @@ impl ops::Add<ExtElem> for Elem {
+ impl ops::AddAssign<Elem> for ExtElem {
+     /// Promoting addition case for BabyBear [Elem]
+     fn add_assign(&mut self, rhs: Elem) {
+-        self.0[0] += rhs;
++        crate::counters::composite(crate::counters::E_ADD, || self.0[0] += rhs)
+     }
+ }
+ 
+@@ -682,9 +695,11 @@ impl ops::Sub for ExtElem {
+ impl ops::SubAssign for ExtElem {
+     /// Simple subtraction case for Baby Bear [ExtElem]
+     fn sub_assign(&mut self, rhs: Self) {
++        crate::counters::composite(crate::counters::E_SUB, || {
+         for i in 0..self.0.len() {
+             self.0[i] -= rhs.0[i];
+         }
++        })
+     }
+ }
+ 
+@@ -713,7 +728,7 @@ impl ops::Sub<ExtElem> for Elem {
+ impl ops::SubAssign<Elem> for ExtElem {
+     /// Promoting subtraction case for BabyBear [Elem]
+     fn sub_assign(&mut self, rhs: Elem) {
+-        self.0[0] -= rhs;
++        crate::counters::composite(crate::counters::E_SUB, || self.0[0] -= rhs)
+     }
+ }
+ 
+@@ -721,9 +736,11 @@ impl ops::MulAssign<Elem> for ExtElem {
+     /// Simple multiplication case by a
+     /// Baby Bear [Elem]
+     fn mul_assign(&mut self, rhs: Elem) {
++        crate::counters::composite(crate::counters::EB_MUL, || {
+         for i in 0..self.0.len() {
+             self.0[i] *= rhs;
+         }
++        })
+     }
+ }
+ 
+@@ -757,6 +774,8 @@ impl ops::MulAssign for ExtElem {
+     #[inline(always)]
+     fn mul_assign(&mut self, rhs: Self) {
+         // Rename the element arrays to something small for readability.
++        crate::counters::bump(crate::counters::E_MUL);
++        let _g = crate::counters::Suppress::new();
+         let a = &self.0;
+         let b = &rhs.0;
+         self.0 = [
+diff --git a/src/field/mod.rs b/src/field/mod.rs
+index 9f516a8..442c6e4 100644
+--- a/src/field/mod.rs
++++ b/src/field/mod.rs
+@@ -78,6 +78,9 @@ pub trait Elem: 'static
+ 
+     /// Return an element raised to the given power.
+     fn pow(self, exp: usize) -> Self {
++        crate::counters::bump_by(crate::counters::B_POW_BITS, (usize::BITS - exp.leading_zeros()) as u64);
++        crate::counters::bump(crate::counters::B_POW);
++        let _g = crate::counters::Suppress::new();
+         debug_assert!(self.is_valid());
+         let mut n = exp;
+         let mut tot = Self::ONE;
+diff --git a/src/lib.rs b/src/lib.rs
+index 7b2699e..718917c 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -25,6 +25,7 @@
+ 
+ extern crate alloc;
+ 
++pub mod counters;
+ pub mod field;
+ #[cfg(feature = "perf")]
+ pub mod perf;

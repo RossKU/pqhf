@@ -1,0 +1,8 @@
+FIELD BabyBear^4, x^4 = -11 (RISC Zero; SP1 uses x^4 = 11) OpFieldMul=     5768 OpFieldDot_per_more_element=     1642
+FIELD BabyBear^4 as 2x2 tower                              OpFieldMul=     4918 OpFieldDot_per_more_element=      235
+FIELD KoalaBear^4, x^4 = 3 (SP1 Hypercube)                 OpFieldMul=     5768 OpFieldDot_per_more_element=     1642
+FIELD KoalaBear^4 as 2x2 tower (u^2 = 3, v^2 = u)          OpFieldMul=     4918 OpFieldDot_per_more_element=      235
+FIELD KoalaBear^5, x^5 = 1 - x^2 (earlier leanMultisig)    OpFieldMul=     7872 OpFieldDot_per_more_element=     2812
+FIELD GF(2^64)^3, x^64 = x^4+x^3+x+1, y^3 = y+1 (leanVM)   OpFieldMul=  8481526 OpFieldDot_per_more_element=  4663336
+FIELD GF(2^128), x^128 = x^7+x^2+x+1 (Flock)               OpFieldMul=  2536718 OpFieldDot_per_more_element=  1393665
+FIELD GF(2^128) as a 7-level binary tower                  OpFieldMul= 41993318 OpFieldDot_per_more_element= 23094795

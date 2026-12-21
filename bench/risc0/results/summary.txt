@@ -1,0 +1,21 @@
+Per part (units; Deg4 = RISC Zero's degree-4 field, generic path; Tower = 2x2 re-encoding, 31-bit fast path)
+part                             count    base Deg4  vector Deg4   base Tower vector Tower
+Poseidon2 permutation             5693   11,277,212    1,283,003   10,964,408    1,517,369
+DEEP-ALI per query                  50    2,192,191      259,696    1,915,769      145,654
+FRI fold, round 0                   50      548,257      204,617      487,325      104,006
+FRI fold, round 1                   50      541,980      204,214      481,188      103,483
+FRI fold, round 2                   50      529,615      203,812      469,103      102,961
+FRI final polynomial per query      50      632,439       85,961      553,677       74,371
+U values at z (once)                 1   27,284,851    5,650,124   23,787,399      875,886
+constraint polynomial (once)         1   69,438,793   16,606,457   60,575,441    6,234,330
+
+Whole verifier
+base opcodes, Deg4 (path taken)                total    64,528.4M = 645.3M mass, 1,291 blocks; Poseidon2 99.5%, field parts 318.9M, not scripted 8.3M (model)
++ Dot, Gather, BitProduct, Deg4 (path taken)   total     7,382.6M = 73.8M mass, 148 blocks; Poseidon2 98.9%, field parts 70.2M, not scripted 8.3M (model)
+base opcodes, 2x2 re-encoding                  total    62,707.3M = 627.1M mass, 1,254 blocks; Poseidon2 99.5%, field parts 279.7M, not scripted 7.2M (model)
++ Dot, Gather, BitProduct, 2x2 re-encoding     total     7,345.0M = 73.4M mass, 147 blocks; Poseidon2 99.4%, field parts 33.6M, not scripted 7.2M (model)
+
+Without one opcode (Poseidon2, measured on one opening; x 5,693 permutations)
+NoDot             9,161,420 per permutation, +7,878,417 (+44,851.8M units, +448.5M mass)
+NoBitProduct      3,463,147 per permutation, +2,180,144 (+12,411.6M units, +124.1M mass)
+NoGather          1,291,659 per permutation, +8,656 (+49.3M units, +0.5M mass)

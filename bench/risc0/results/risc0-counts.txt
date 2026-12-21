@@ -1,0 +1,93 @@
+RISC Zero succinct receipt (recursion circuit, Poseidon2), seal 222668 bytes
+risc0-zkp 3.0.6, risc0-core 3.0.2, kaspa-r0-recursion-legacy 0.1.0 (port of risc0-circuit-recursion 4.0.4)
+verify: accepted; native time with counters 38.72 ms
+tampered (seal word 27833 changed): rejected
+tampered (seal word 55627 changed): rejected
+tampered (claim changed): rejected
+
+[other]
+  Merkle openings              350
+[Fiat-Shamir transcript]
+  base add                     96
+  Poseidon2 permutations       32
+[Merkle top rows (once per tree)]
+  Poseidon2 permutations       217
+  hash_pair                    217
+[Merkle leaf hashing (per query)]
+  Poseidon2 permutations       1200
+  hash_elem_slice              350
+  elements hashed (slices)     18550
+[Merkle path hashing (per query)]
+  Poseidon2 permutations       4050
+  hash_pair                    4050
+[DEEP: U coefficients to values at z]
+  base pow                     643
+  ext add                      3435
+  ext*ext mul                  6870
+  ext*base mul                 643
+  base pow exponent bits       1440
+[constraint polynomial (poly_ext)]
+  ext add                      5289
+  ext sub                      1385
+  ext*ext mul                  7287
+[check polynomial at z]
+  ext add                      16
+  ext sub                      1
+  ext*ext mul                  34
+  ext pow                      17
+  ext pow exponent bits        39
+[combo_u mixing]
+  ext add                      659
+  ext*ext mul                  838
+[query point x = g^idx]
+  base pow                     50
+  base pow exponent bits       953
+[DEEP-ALI combination per query]
+  base pow                     1000
+  ext add                      10250
+  ext sub                      1350
+  ext*ext mul                  3300
+  ext*base mul                 9950
+  ext inv                      300
+  ext pow                      50
+  base pow exponent bits       2250
+  ext pow exponent bits        150
+[FRI fold per query and round]
+  base mul                     4800
+  base inv                     150
+  base pow                     150
+  ext add                      7200
+  ext sub                      4800
+  ext*ext mul                  4800
+  ext*base mul                 7350
+  base pow exponent bits       1631
+[FRI final polynomial per query]
+  base pow                     50
+  ext add                      3200
+  ext*ext mul                  6400
+  base pow exponent bits       331
+[hashing committed slices]
+  Poseidon2 permutations       186
+  hash_elem_slice              5
+  elements hashed (slices)     2957
+[control-root inclusion]
+  Poseidon2 permutations       8
+  hash_pair                    8
+[total]
+  base add                     96
+  base mul                     4800
+  base inv                     150
+  base pow                     1893
+  ext add                      30049
+  ext sub                      7536
+  ext*ext mul                  29529
+  ext*base mul                 17943
+  ext inv                      300
+  ext pow                      67
+  Poseidon2 permutations       5693
+  hash_pair                    4275
+  hash_elem_slice              355
+  elements hashed (slices)     21507
+  base pow exponent bits       6605
+  ext pow exponent bits        189
+  Merkle openings              350

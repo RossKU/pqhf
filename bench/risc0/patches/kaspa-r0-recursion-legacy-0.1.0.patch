@@ -1,0 +1,13 @@
+diff --git a/src/lib.rs b/src/lib.rs
+index 7d9ec48..927020f 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -32,7 +32,7 @@ extern crate alloc;
+ pub mod control_id;
+ mod info;
+ pub mod layout;
+-mod poly_ext;
++pub mod poly_ext;
+ #[cfg(feature = "prove")]
+ pub mod prove;
+ mod taps;

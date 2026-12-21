@@ -1,0 +1,48 @@
+Poseidon2 opening, tree 6      Base   Base         units=   78941097 compute_mass=  984593 transient_mass=  779292 script= 194231 payload=    386 count=    1 units_x_count=      78941097 permutations=7 units_per_permutation=11277299
+Poseidon2 opening, tree 2      Base   Base         units=  180435407 compute_mass= 2250052 transient_mass= 1781528 script= 444613 payload=    563 count=    1 units_x_count=     180435407 permutations=16 units_per_permutation=11277212
+Poseidon2 opening, tree 6      Base   Vector       units=    9016369 compute_mass=  128663 transient_mass=  152772 script=  37603 payload=    386 count=    1 units_x_count=       9016369 permutations=7 units_per_permutation=1288052
+Poseidon2 opening, tree 2      Base   Vector       units=   20528059 compute_mass=  258252 transient_mass=  210728 script=  51915 payload=    563 count=    1 units_x_count=      20528059 permutations=16 units_per_permutation=1283003
+Poseidon2 opening, tree 6      Base   NoDot        units=   64130553 compute_mass=  838341 transient_mass=  786684 script= 196079 payload=    386 count=    1 units_x_count=      64130553 permutations=7 units_per_permutation=9161507
+Poseidon2 opening, tree 2      Base   NoDot        units=  146582735 compute_mass= 1915776 transient_mass= 1798424 script= 448837 payload=    563 count=    1 units_x_count=     146582735 permutations=16 units_per_permutation=9161420
+Poseidon2 opening, tree 6      Base   NoBitProduct units=   24277377 compute_mass=  303271 transient_mass=  240804 script=  59611 payload=    386 count=    1 units_x_count=      24277377 permutations=7 units_per_permutation=3468196
+Poseidon2 opening, tree 2      Base   NoBitProduct units=   55410363 compute_mass=  657458 transient_mass=  411952 script= 102219 payload=    563 count=    1 units_x_count=      55410363 permutations=16 units_per_permutation=3463147
+Poseidon2 opening, tree 6      Base   NoGather     units=    9076961 compute_mass=  123943 transient_mass=  131492 script=  32283 payload=    386 count=    1 units_x_count=       9076961 permutations=7 units_per_permutation=1296708
+Poseidon2 opening, tree 2      Base   NoGather     units=   20666555 compute_mass=  247492 transient_mass=  162088 script=  39755 payload=    563 count=    1 units_x_count=      20666555 permutations=16 units_per_permutation=1291659
+Poseidon2 opening, tree 6      Tower  Base         units=   76751789 compute_mass=  962719 transient_mass=  779396 script= 194257 payload=    386 count=    1 units_x_count=      76751789 permutations=7 units_per_permutation=10964541
+Poseidon2 opening, tree 2      Tower  Base         units=  175430539 compute_mass= 2200078 transient_mass= 1781632 script= 444639 payload=    563 count=    1 units_x_count=     175430539 permutations=16 units_per_permutation=10964408
+Poseidon2 opening, tree 6      Tower  Vector       units=   10657251 compute_mass=  145089 transient_mass=  152876 script=  37629 payload=    386 count=    1 units_x_count=      10657251 permutations=7 units_per_permutation=1522464
+Poseidon2 opening, tree 2      Tower  Vector       units=   24277911 compute_mass=  295778 transient_mass=  210832 script=  51941 payload=    563 count=    1 units_x_count=      24277911 permutations=16 units_per_permutation=1517369
+single op mul ext*ext    Deg4 units=5768
+single op mul ext*base   Deg4 units=5768
+single op add ext        Deg4 units=3918
+DEEP-ALI per query             Deg4   base         units=    2192191 compute_mass=   30607 transient_mass=   33348 script=   3766 payload=   4367 count=   50 units_x_count=     109609550
+FRI fold, round 0              Deg4   base         units=     548257 compute_mass=    7580 transient_mass=    7240 script=   1299 payload=    307 count=   50 units_x_count=      27412850 domain=65536
+FRI fold, round 1              Deg4   base         units=     541980 compute_mass=    7513 transient_mass=    6972 script=   1232 payload=    307 count=   50 units_x_count=      27099000 domain=4096
+FRI fold, round 2              Deg4   base         units=     529615 compute_mass=    7248 transient_mass=    6712 script=   1168 payload=    306 count=   50 units_x_count=      26480750 domain=256
+FRI final polynomial per query Deg4   base         units=     632439 compute_mass=    8685 transient_mass=    8060 script=    769 payload=   1042 count=   50 units_x_count=      31621950
+U values at z (once)           Deg4   base         units=   27284851 compute_mass=  334114 transient_mass=  243776 script=  40148 payload=  20592 count=    1 units_x_count=      27284851
+constraint polynomial (once)   Deg4   base         units=   69438793 compute_mass= 1270085 transient_mass= 2301660 script= 347273 payload= 227936 count=    1 units_x_count=      69438793
+DEEP-ALI per query             Deg4   vector       units=     259696 compute_mass=    9523 transient_mass=   26612 script=    930 payload=   5519 count=   50 units_x_count=      12984800
+FRI fold, round 0              Deg4   vector       units=     204617 compute_mass=    4265 transient_mass=    7580 script=   1384 payload=    307 count=   50 units_x_count=      10230850 domain=65536
+FRI fold, round 1              Deg4   vector       units=     204214 compute_mass=    4247 transient_mass=    7508 script=   1366 payload=    307 count=   50 units_x_count=      10210700 domain=4096
+FRI fold, round 2              Deg4   vector       units=     203812 compute_mass=    4230 transient_mass=    7440 script=   1350 payload=    306 count=   50 units_x_count=      10190600 domain=256
+FRI final polynomial per query Deg4   vector       units=      85961 compute_mass=    2578 transient_mass=    5632 script=    163 payload=   1042 count=   50 units_x_count=       4298050
+U values at z (once)           Deg4   vector       units=    5650124 compute_mass=   79815 transient_mass=   91780 script=   2149 payload=  20592 count=    1 units_x_count=       5650124
+constraint polynomial (once)   Deg4   vector       units=   16606457 compute_mass=  443734 transient_mass= 1109456 script=  65304 payload= 211856 count=    1 units_x_count=      16606457
+single op mul ext*ext    Tower units=4918
+single op mul ext*base   Tower units=4918
+single op add ext        Tower units=3518
+DEEP-ALI per query             Tower  base         units=    1915769 compute_mass=   27816 transient_mass=   33384 script=   3775 payload=   4367 count=   50 units_x_count=      95788450
+FRI fold, round 0              Tower  base         units=     487325 compute_mass=    6989 transient_mass=    7276 script=   1308 payload=    307 count=   50 units_x_count=      24366250 domain=65536
+FRI fold, round 1              Tower  base         units=     481188 compute_mass=    6922 transient_mass=    7008 script=   1241 payload=    307 count=   50 units_x_count=      24059400 domain=4096
+FRI fold, round 2              Tower  base         units=     469103 compute_mass=    6657 transient_mass=    6748 script=   1177 payload=    306 count=   50 units_x_count=      23455150 domain=256
+FRI final polynomial per query Tower  base         units=     553677 compute_mass=    7894 transient_mass=    8096 script=    778 payload=   1042 count=   50 units_x_count=      27683850
+U values at z (once)           Tower  base         units=   23787399 compute_mass=  299123 transient_mass=  243812 script=  40157 payload=  20592 count=    1 units_x_count=      23787399
+constraint polynomial (once)   Tower  base         units=   60575441 compute_mass= 1181494 transient_mass= 2301696 script= 347282 payload= 227936 count=    1 units_x_count=      60575441
+DEEP-ALI per query             Tower  vector       units=     145654 compute_mass=    8432 transient_mass=   26648 script=    939 payload=   5519 count=   50 units_x_count=       7282700
+FRI fold, round 0              Tower  vector       units=     104006 compute_mass=    3274 transient_mass=    7616 script=   1393 payload=    307 count=   50 units_x_count=       5200300 domain=65536
+FRI fold, round 1              Tower  vector       units=     103483 compute_mass=    3256 transient_mass=    7544 script=   1375 payload=    307 count=   50 units_x_count=       5174150 domain=4096
+FRI fold, round 2              Tower  vector       units=     102961 compute_mass=    3239 transient_mass=    7476 script=   1359 payload=    306 count=   50 units_x_count=       5148050 domain=256
+FRI final polynomial per query Tower  vector       units=      74371 compute_mass=    2487 transient_mass=    5668 script=    172 payload=   1042 count=   50 units_x_count=       3718550
+U values at z (once)           Tower  vector       units=     875886 compute_mass=   32024 transient_mass=   91816 script=   2158 payload=  20592 count=    1 units_x_count=        875886
+constraint polynomial (once)   Tower  vector       units=    6234330 compute_mass=  340043 transient_mass= 1109492 script=  65313 payload= 211856 count=    1 units_x_count=       6234330

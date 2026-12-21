@@ -1,0 +1,3 @@
+target/
+risc0/count/vendor/
+risc0/results/r0_dump.json
