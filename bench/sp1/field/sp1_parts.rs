@@ -5,8 +5,8 @@
 //! (bench/sp1 writes them to sp1_dump.json), must give the same values, and must reject
 //! tampered data.
 //!
-//! (Copy from branch bench-sp1 for the field-parts benchmark: `sp1_field_without` added at
-//! the end; bench_common.rs here is the patched copy. Run by bench/sp1/field/run.sh.)
+//! (Copy of bench/sp1/kaspa/sp1_parts.rs for the field-parts benchmark: `sp1_field_without`
+//! added at the end; bench_common.rs here is the extended copy. Run by bench/sp1/field/run.sh.)
 //!
 //! Copied into rusty-kaspa's crypto/txscript/tests with bench_common.rs by bench/sp1/run.sh:
 //!   SP1_DUMP=<sp1_dump.json> cargo test --release -p kaspa-txscript --test sp1_parts -- --nocapture

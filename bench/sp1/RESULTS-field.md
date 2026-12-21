@@ -1,6 +1,6 @@
 # SP1: the field parts with and without each of the three opcodes
 
-The same measurement as [../risc0/RESULTS-field.md](../risc0/RESULTS-field.md) for SP1's compressed proof (native parameters: KoalaBear^4, blowup 4, 124 queries), on the scripted field parts of branch `bench-sp1` (copied to [field/](field/): its `sp1_parts.rs` with the test `sp1_field_without` added, and a copy of `bench_common.rs` with the base-opcode forms). Every part runs on the values SP1's verifier read and computed, gives the same values, and rejects the payload with one byte changed. Totals are parts × counts; "without X" is the cheaper of the in-place form and the base form, "(base)" where the base form is cheaper.
+The same measurement as [../risc0/RESULTS-field.md](../risc0/RESULTS-field.md) for SP1's compressed proof (native parameters: KoalaBear^4, blowup 4, 124 queries), on the scripted field parts of [RESULTS.md](RESULTS.md) ([field/](field/): `sp1_parts.rs` with the test `sp1_field_without`, and `bench_common.rs` with the base-opcode forms). Every part runs on the values SP1's verifier read and computed, gives the same values, and rejects the payload with one byte changed. Totals are parts × counts; "without X" is the cheaper of the in-place form and the base form, "(base)" where the base form is cheaper.
 
 ## SP1's field (x^4 = 3, one level; generic path)
 
@@ -23,5 +23,5 @@ The same measurement as [../risc0/RESULTS-field.md](../risc0/RESULTS-field.md) f
 | Extra over +3 | | | | **+1.47M** | **+0.05M** | **+0.58M** |
 
 - **Dot first, BitProduct second, Gather small**, as for RISC Zero. In the Basefold folds, BitProduct makes the 20 fold points of a query from its index bits; done bit by bit in the script, the fold costs more than the base form (1,155,522 units in place against 670,156), so without it the base form is used. In the batched openings neither Gather nor BitProduct is used.
-- **Not scripted:** the jagged evaluation, LogUp GKR, zerocheck and the prefix-sum checks (priced from counts in [RESULTS.md](RESULTS.md) on branch bench-sp1, *model*); they are not in these totals.
-- Run: [field/run.sh](field/run.sh) (needs `results/sp1_dump.json` of branch bench-sp1); output [field/sp1-field.txt](field/sp1-field.txt), tables [field/summary-field.txt](field/summary-field.txt).
+- **Not scripted:** the jagged evaluation, LogUp GKR, zerocheck and the prefix-sum checks. They are not in these totals: priced from counts in [RESULTS.md](RESULTS.md) *(model)*, they are 1.01M of compute mass with the three (0.37M on the 2×2 fast path) and 9.07M with #1195's opcodes only, so these totals are about a fifth of SP1's field work.
+- Run: [field/run.sh](field/run.sh) (needs `results/sp1_dump.json`, written by [run.sh](run.sh)); output [field/sp1-field.txt](field/sp1-field.txt), tables [field/summary-field.txt](field/summary-field.txt).

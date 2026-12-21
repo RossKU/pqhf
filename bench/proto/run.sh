@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Reruns the prototype measurements (bench/proto/RESULTS.md).
-#   RK         rusty-kaspa checkout with the prototypes (branch proto-hash-field);
-#              default: ../../../rk-opcodes-proto next to this repository
+#   RK         rusty-kaspa checkout with the prototypes, branch proto-hash-field
+#              (https://github.com/RossKU/rusty-kaspa/tree/proto-hash-field); default:
+#              rk-opcodes-proto next to this repository, made from the repository root by
+#              git clone --branch proto-hash-field https://github.com/RossKU/rusty-kaspa ../rk-opcodes-proto
 #   TOOLCHAIN  cargo toolchain (Rust 1.95); default +1.95.0
 #   SETS       price sets: poseidon2, keccak, fields, binary (default: all)
 set -euo pipefail

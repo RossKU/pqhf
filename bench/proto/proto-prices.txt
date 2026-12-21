@@ -1,5 +1,5 @@
 # price_bench proto_price_vs_time (REL rows: units/op, ns/op, need/charged = 1.5 x time / price)
-# fields: degree-4 shapes and the rest at the committed prices (first full run)
+# fields: degree-4 shapes and the rest at the branch's prices
 REL Define BabyBear^4 x^4=11                             units/op=    10420.0 ns/op=       599.6 need/charged=  0.143
 REL BabyBear^4 x^4=11 add                                units/op=     3516.0 ns/op=       259.7 need/charged=  0.224
 REL BabyBear^4 x^4=11 sub                                units/op=     3516.0 ns/op=       191.8 need/charged=  0.220
@@ -51,7 +51,7 @@ REL Reduce KoalaBear^6 2x3 16B n=16                      units/op=     9104.0 ns
 REL Reduce KoalaBear^6 2x3 64B n=4                       units/op=     8936.0 ns/op=      1091.4 need/charged=  0.307
 REL BatchInv KoalaBear^6 2x3 n=64                        units/op=    38006.0 ns/op=     15397.0 need/charged=  0.797
 REL Fold KoalaBear^6 2x3 s=4                             units/op=    12474.0 ns/op=      2040.0 need/charged=  0.468
-# wide shapes (degree 5, 6) and binary at the committed prices, two runs
+# wide shapes (degree 5, 6) and binary at the branch's prices, two runs
 REL Dot GF(2^64) top x GF(2) n=64                        units/op=    13016.0 ns/op=      6375.5 need/charged=  0.846
 REL Dot GF(2^64)^3 top x first level n=64                units/op=    30632.0 ns/op=      7527.5 need/charged=  0.537
 REL Dot GF(2^64)^3 top x GF(2) n=64                      units/op=    30632.0 ns/op=      6108.0 need/charged=  0.614
@@ -138,7 +138,7 @@ REL GF(2^128) mul                                        units/op=     3516.0 ns
 REL Dot GF(2^128) top x top n=64                         units/op=    25376.0 ns/op=     10733.0 need/charged=  0.503
 REL BitProduct GF(2^128) n=1 m=64                        units/op=    27084.0 ns/op=     12684.0 need/charged=  0.606
 REL BatchInv GF(2^128) n=64                              units/op=    72804.0 ns/op=     33286.5 need/charged=  0.589
-# Poseidon2 and Keccak at the committed prices (rk-opcodes-proto 48fbbf2)
+# Poseidon2 and Keccak at the branch's prices (proto-hash-field 48fbbf2)
 REL Poseidon2 BabyBear t=16 x^7                          units/op=     8916.0 ns/op=      1162.7 need/charged=  0.558
 REL Poseidon2Define BabyBear t=16 x^7                    units/op=     2200.0 ns/op=       222.5 need/charged=  0.433
 REL HashChain Poseidon2 BabyBear t=16 x^7 depth 1        units/op=     8884.0 ns/op=      1426.0 need/charged=  0.688

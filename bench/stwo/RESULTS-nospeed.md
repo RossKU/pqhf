@@ -27,15 +27,15 @@ The blowup-128 proof in the branch's test data (`circuit_proof_b7_q15_sc4d8a7a0.
 
 Each further query adds about 27,040 compute and 43,500 transient without the speedup (20,880 compute with it; transient is the same). Bytes per transaction are a quarter of the transient mass.
 
-The speedup columns are [stwo-opcode-tradeoffs.md](../../stwo-opcode-tradeoffs.md)'s step 1 (the three opcodes, the speedup, #1195's OpFieldInv), measured with this script: up to 19 queries. That page gave 17 before, from step 1's original substitute scripts, which are not in the branch. The speedup is worth 6 queries in this script (19 → 13), and 10 queries fit either way.
+The speedup columns are [stwo-opcode-tradeoffs.md](../../stwo-opcode-tradeoffs.md)'s step 1 (the three opcodes, the speedup, #1195's OpFieldInv), measured with this script: up to 19 queries. The speedup is worth 6 queries in this script (19 → 13), and 10 queries fit either way.
 
-Step 1's 96.3-proven-bit proof (per-round PoW, 17 queries; [soundness.py](../../soundness.py)) is not in the branch's test data, so its row is not re-measured. The first 17 queries of the 108.1-bit proof `qm31_proof_b7_q21.json` (same prover, same circuit size, one more PoW check) take 441,714 compute (11.7% left) and 894,576 transient (10.5% left) with this script and the speedup.
+Step 1's 96.3-proven-bit proof (per-round PoW, 17 queries; [soundness.py](../../soundness.py)) is not in the branch's test data. The first 17 queries of the 108.1-bit proof `qm31_proof_b7_q21.json` (same prover, same circuit size, one more PoW check) stand in for it: 441,714 compute (11.7% left) and 894,576 transient (10.5% left) with this script and the speedup, the margins stwo-opcode-tradeoffs.md gives for step 1.
 
 For reference, all 7 opcodes without the speedup: 10 queries 330,994 compute, 15 queries 428,965 (fits).
 
 ## What was run
 
-- **Engine.** RossKU/rusty-kaspa `stwo-vector-opcodes` (6bdd762). The speedup is switched off where it is chosen (`Word::recognize` returns `None` when `KASPA_NO_WORD=1`), so every field opcode takes the generic code and the generic prices of the branch: base add, mul, inv 250, 150, 4500 units (p ≤ 2^32), 2,900 per scalar field call, 3,600 per vector call, 10 + 44 · (base multiplications) · 150/80 per vector element (a QM31 × QM31 element: 2,072 units, against 170 with the speedup), 700 more per OpFieldBitProduct. The speedup came in one commit (ec92370) with the vector opcodes and these prices; #1195's prices before it (150, 80, 4500, no fixed charge) are not used.
+- **Engine.** RossKU/rusty-kaspa `stwo-vector-opcodes` (6bdd762). The speedup is switched off where it is chosen (`Word::recognize` returns `None` when `KASPA_NO_WORD=1`), so every field opcode takes the generic code and the generic prices of the branch: base add, mul, inv 250, 150, 4500 units (p ≤ 2^32), 2,900 per scalar field call, 3,600 per vector call, 10 + 44 · (base multiplications) · 150/80 per vector element (a QM31 × QM31 element: 2,072 units, against 170 with the speedup), 700 more per OpFieldBitProduct. These are the branch's prices (commit ec92370, with the vector opcodes and the speedup), not #1195's own (150, 80, 4500, no fixed charge).
 - **Only the three opcodes.** The same numbers come out of a stripped engine: #1195 (68f1444) plus OpFieldDot, OpGather, OpFieldBitProduct and no word kernels ([patches/three-opcodes-engine.patch](patches/three-opcodes-engine.patch)). There the 7-opcode script fails with `InvalidOpcode(0xe9)`, so the three-opcode script uses none of the other four.
 - **Script** ([patches/ops3-measurement.patch](patches/ops3-measurement.patch), `STWO_OPS3=1` on top of the branch's vector script `STWO_VECTOR=1 STWO_V2=1 STWO_V3=1`):
   - batch inverses: a product tree of element-wise OpFieldBitProduct products, one #1195 OpFieldInv per batch (instead of OpFieldBatchInv);
@@ -51,15 +51,15 @@ From the stripped engine, against #1195 (68f1444), compiled:
 | Part | Lines added |
 | --- | --- |
 | OpFieldDot, OpGather, OpFieldBitProduct and the vector code they share (shapes, packed decoding, mixed-degree products, element prices); `field.rs` 195, `opcodes/mod.rs` 73, opcode names 3 | **271** |
-| Changes to #1195's existing field code and prices that the measured generic path carries (Barrett reduction for small moduli, a degree-2 product path, the fixed charge per call, recalibrated prices of the field opcodes, OpFieldDefine and OpBlake2s); not needed by the opcodes | 73 |
+| Changes to #1195's existing field code and prices that the measured generic path carries (Barrett reduction for small moduli, a degree-2 product path, the fixed charge per call, recalibrated prices of the field opcodes, OpFieldDefine and OpBlake2s); the measured prices use them, the opcodes' logic does not | 73 |
 | Price constants exported for the price benchmark | 5 |
 | Total (33 lines removed) | 349 |
 
 ## Not measured
 
 - Full proofs with exactly k queries and a 30-bit query PoW (as step 1 used): not generated. Queries 1 to 15 are the first k queries of the 15-query proof, 16 to 21 of the 21-query proof (a per-round-PoW prover; its setup costs 3,230 compute more).
-- Step 1's original substitutes (its 17 queries and its 96.3-bit margins, 3.0% compute and 12.4% transient), and the 96.3-bit proof itself.
-- Run time: the prices are the branch's; the substitute scripts were not timed against them.
+- The 96.3-bit proof itself.
+- Run time: the prices are the branch's; the scripts were not timed against them.
 
 ## Rerun
 

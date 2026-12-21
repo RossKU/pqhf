@@ -14,8 +14,8 @@ RISC Zero's succinct seal (the rusty-kaspa test vector: recursion circuit, 2^18 
 | Compute, + Dot, Gather, BitProduct | 73.8M (148 blocks) | 184.5M (369 blocks) |
 | Compute, all 7 opcodes | 73.7M (147 blocks); 73.4M re-encoded as 2×2 (fast path) | 184.2M (368 blocks) with the 3×2 fast path; 185.3M as x^6 = 31 (generic) |
 | (a) Total as measured, Poseidon2 in script | 73.7M compute mass (147 blocks) | 184.2M (368 blocks) |
-| (b) Total with a native Poseidon2 opcode *(placeholder price 2,850 units per permutation)* | 0.73M (Poseidon2 0.19M, field parts 0.54M) | 1.11M (Poseidon2 and Merkle paths 0.47M, field parts 0.64M) |
-| Fits one transaction? | no, either way | no at blowup 4 even with (b). Fits at blowup 64 (29 queries) only with BabyBear^6, 47 bits of query PoW and a final recursion circuit about half the size on the prover side, and the native Poseidon2 inside OpMerkleMultiVerify and query-batched scripts on the Kaspa side: 0.49M compute, 0.85M transient *(model; "One transaction")* |
+| (b) Total with a native Poseidon2 opcode *(the prototype's 14,100 units per permutation)* | 1.37M (Poseidon2 0.83M, field parts 0.54M) | 2.71M (Poseidon2 and Merkle paths 2.08M, field parts 0.64M) |
+| Fits one transaction? | no, either way | no, at any blowup up to 128, even with (b) and every change of "One transaction": the closest is 0.91M compute, 0.79M transient at blowup 128 *(model)* |
 
 Compute mass is execution only (units / 100); a block and a transaction hold at most 500,000 compute and 1,000,000 transient mass (4 per byte).
 
@@ -41,14 +41,14 @@ Compute mass is execution only (units / 100); a block and a transaction hold at 
 | OpFieldFold | +0.18M (measured: a 16-to-1 fold 81,317 to 84,523 units with it, 203,812 to 204,617 without, where OpFieldDot applies the 16×16 interpolation matrix); 150 folds | +0.25M (396 folds) |
 | OpMerkleMultiVerify | not applicable: the Merkle trees hash with Poseidon2; the opcode takes BLAKE2b, BLAKE2s, BLAKE3 and SHA-256 (RISC Zero's SHA-256 suite would not match either: its tree nodes are one bare compression) | not applicable |
 | OpFieldReduce | not applicable: the transcript is a Poseidon2 sponge over BabyBear; challenges and query bits are taken from field elements, no bytes are reduced | not applicable |
-| 31-bit speedup | −0.28M if re-encoded as a 2×2 tower (field parts 0.53M → 0.26M, the rest 0.083M → 0.072M); as RISC Zero encodes it (one level of degree 4) it does not apply | +1.04M without it (x^6 = 31, generic: field parts 0.63M → 1.65M, the rest 0.100M → 0.121M) |
+| 31-bit speedup | −0.28M if re-encoded as a 2×2 tower (field parts 0.53M → 0.26M, the rest 0.083M → 0.072M); as RISC Zero encodes it (one level of degree 4) it takes the generic path in the opcode branch, and the fast path with the prototype's 3-line degree-4 shape ([../proto/RESULTS.md](../proto/RESULTS.md)) | +1.04M without it (x^6 = 31, generic: field parts 0.63M → 1.65M, the rest 0.100M → 0.121M) |
 | Hash: Poseidon2 (BabyBear, width 24), in script | 5,693 permutations at 1,283,003 units: 73.0M, 99.2% of the verifier (base opcodes: 11,277,212 units each, 642.0M, 99.5%) | 14,302 permutations: 183.5M, 99.6% (base opcodes 1,612.9M) |
 | Hash: BLAKE2s, Keccak-256, SHA-256 | not used | not used |
 | **Total, and one transaction** | **73.7M compute mass (147 blocks)** with the 7 opcodes; 73.4M as 2×2. Does not fit: 147 times the compute limit. The seal is 0.89M transient mass, but the script without loops repeats about 1.6 KB per permutation (about 9 MB) | **184.2M (368 blocks)** with the 7 opcodes. Does not fit: 368 times the compute limit; the proof alone is 2.3 times the transient limit, the script about 23 MB |
 
 ### With the hash native
 
-Line (b) prices a native Poseidon2 permutation as a **placeholder**: OpBlake2s's fixed 1,500 units plus its 900 units per 64 bytes scaled to the 96-byte state (2,850 units), until a measured price exists (`summarize128.py <price>` and `onetx.py <price>` take one). The script around the permutations is measured (the vector form's Merkle opening with each permutation left out): 347 units and 58 bytes per two-to-one hash, 212 units and 12 bytes per sponge block, 315 units and 111 bytes per opening.
+Line (b) prices a native Poseidon2 permutation at the prototype's measured 14,100 units ([../proto/RESULTS.md](../proto/RESULTS.md); `summarize128.py <price>` and `onetx.py <price>` take another). The script around the permutations is measured (the vector form's Merkle opening with each permutation left out): 347 units and 58 bytes per two-to-one hash, 212 units and 12 bytes per sponge block, 315 units and 111 bytes per opening.
 
 With the hash native, the field opcodes decide what is left (128 proven bits, 3×2 prices, compute mass):
 
@@ -69,19 +69,19 @@ With the hash native, the field opcodes decide what is left (128 proven bits, 3�
 
 | Step | Kind | Blowup 4 | Blowup 16 | Blowup 64 | Blowup 128 | Lowest blowup that fits |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1. BabyBear^6, no PoW; per-query scripts repeated; constraint polynomial with its 13.9K intermediate values as witness (as measured) | prover: field | 132 q, 2.61M / 6.21M | 67 q, 1.69M / 4.21M | 45 q, 1.37M / 3.53M | 39 q, 1.28M / 3.34M | none |
-| 2. Verifier scripts: one call per step for all queries; constraint polynomial evaluated layer by layer (27 layers, no witness) | Kaspa script only | 1.53M / 2.62M | 1.00M / 1.68M | 0.82M / 1.35M | 0.77M / 1.25M | none |
-| 3. 30 bits of query PoW | prover: grinding | 102 q, 1.28M / 2.16M | 51 q, 0.85M / 1.39M | 35 q, 0.71M / 1.13M | 30 q, 0.67M / 1.06M | none |
-| 4. 47 bits of query PoW (as Stwo's 128.1-bit proof) | prover: grinding | 84 q, 1.11M / 1.85M | 42 q, 0.75M / 1.21M | 29 q, 0.64M / 1.01M | 25 q, 0.61M / 0.95M | none |
-| 5. A final recursion circuit about half the size (64 data columns, half the constraints, 2^17 rows), 30-bit PoW | prover: circuit | 1.03M / 1.86M | 0.67M / 1.18M | 0.55M / 0.96M | 0.51M / 0.90M | none |
-| 6. Same, 47-bit PoW | prover: circuit, grinding | 0.88M / 1.58M | 0.58M / 1.02M | **0.49M / 0.85M** | **0.46M / 0.79M** | **64** (29 queries) |
+| 1. BabyBear^6, no PoW; per-query scripts repeated; constraint polynomial with its 13.9K intermediate values as witness (as measured) | prover: field | 132 q, 4.22M / 6.21M | 67 q, 2.68M / 4.21M | 45 q, 2.14M / 3.53M | 39 q, 1.99M / 3.34M | none |
+| 2. Verifier scripts: one call per step for all queries; constraint polynomial evaluated layer by layer (27 layers, no witness) | Kaspa script only | 3.14M / 2.62M | 2.00M / 1.68M | 1.60M / 1.35M | 1.48M / 1.25M | none |
+| 3. 30 bits of query PoW | prover: grinding | 102 q, 2.58M / 2.16M | 51 q, 1.64M / 1.39M | 35 q, 1.32M / 1.13M | 30 q, 1.24M / 1.06M | none |
+| 4. 47 bits of query PoW (as Stwo's 128.1-bit proof) | prover: grinding | 84 q, 2.20M / 1.85M | 42 q, 1.41M / 1.21M | 29 q, 1.17M / 1.01M | 25 q, 1.09M / 0.95M | none |
+| 5. A final recursion circuit about half the size (64 data columns, half the constraints, 2^17 rows), 30-bit PoW | prover: circuit | 2.20M / 1.86M | 1.39M / 1.18M | 1.11M / 0.96M | 1.04M / 0.90M | none |
+| 6. Same, 47-bit PoW | prover: circuit, grinding | 1.86M / 1.58M | 1.19M / 1.02M | 0.98M / 0.85M | 0.91M / 0.79M | none |
 
 Cells: queries, then compute / transient mass (charged; limits 0.5M / 1.0M).
 
-- **Reachable only with steps 1 to 6 together, at blowup 64 or more.** At blowup 4 nothing fits: the proof alone is 350 to 580 KB (132 queries without PoW; each query opens 193 base columns plus three 16-element FRI rows, about 1.9 KB, and 7 Merkle paths, about 2 to 3.5 KB). The limit at blowup 64 is close on both masses (0.49M, 0.85M), so the placeholder hash price and the layered constraint polynomial (the least certain parts) decide it.
-- **Where the bytes and compute go at step 6, blowup 64:** proof 169 KB (Merkle siblings 101 KB, opened rows 48 KB), scripts and witnesses 44 KB; execution 0.13M for hashing (placeholder price), 0.15M for the field parts, of which the constraint polynomial and U values are about 0.1M.
-- **Prover cost** (committed cells of the low-degree extension and its Merkle trees, against RISC Zero's seal today, about 1 GB): blowup 64 at the native circuit size 16 GB (17×), with the half-size circuit 6 GB (6×); blowup 128: 32 GB and 12 GB. Grinding: 2^30 Poseidon2 permutations is seconds on a GPU and minutes on a phone; 2^47 is 1.4 × 10^14, days on one GPU. None of the configurations that fit is a mobile prover.
-- **Effort of the changes (none implemented):** BabyBear^6 means a new extension in risc0-core, the recursion circuit regenerated by zirgen and the verifier's degree-4 code generalised; query grinding is small in risc0-zkp (prover and verifier, about as Stwo's per-round PoW, a few hundred lines) but changes the seal format and the recursion programs; blowup and query count are constants, but the recursion programs that verify inner proofs must be rebuilt; a half-size final recursion circuit is a new circuit. On the Kaspa side, step 2 is script work only (measurable; not written here), and a Poseidon2 hash tag in OpMerkleMultiVerify needs the native Poseidon2 opcode.
+- **Not reachable at any blowup up to 128, even with steps 1 to 6 together.** Compute is the limit: at blowup 128 it is 0.91M, 1.8 times the limit, of which hashing is 0.57M at the prototype's 14,100 units per permutation. Transient fits from blowup 64 on with steps 5 and 6 (0.85M, 0.79M). With all six steps, blowup 128 fits only below about 3,900 units per permutation *(model)*. At blowup 4 the proof alone is 350 to 580 KB (132 queries without PoW; each query opens 193 base columns plus three 16-element FRI rows, about 1.9 KB, and 7 Merkle paths, about 2 to 3.5 KB).
+- **Where the bytes and compute go at step 6, blowup 64:** proof 169 KB (Merkle siblings 101 KB, opened rows 48 KB), scripts and witnesses 44 KB; execution 0.62M for hashing, 0.15M for the field parts, of which the constraint polynomial and U values are about 0.1M.
+- **Prover cost** (committed cells of the low-degree extension and its Merkle trees, against RISC Zero's native seal, about 1 GB): blowup 64 at the native circuit size 16 GB (17×), with the half-size circuit 6 GB (6×); blowup 128: 32 GB and 12 GB. Grinding: 2^30 Poseidon2 permutations is seconds on a GPU and minutes on a phone; 2^47 is 1.4 × 10^14, days on one GPU.
+- **Effort of the changes (none implemented):** BabyBear^6 means a new extension in risc0-core, the recursion circuit regenerated by zirgen and the verifier's degree-4 code generalised; query grinding is small in risc0-zkp (prover and verifier, about as Stwo's per-round PoW, a few hundred lines) but changes the seal format and the recursion programs; blowup and query count are constants, but the recursion programs that verify inner proofs must be rebuilt; a half-size final recursion circuit is a new circuit. On the Kaspa side, step 2 is script work only (not scripted), and a Poseidon2 hash tag in OpMerkleMultiVerify is in the prototype ([../proto/RESULTS.md](../proto/RESULTS.md)).
 
 ## Parts (units per call)
 
@@ -112,5 +112,5 @@ Measured as in `field-prices.txt` (a Dot element includes its operand bytes in t
 ## How measured
 
 - RISC Zero: risc0-zkp 3.0.6, risc0-core 3.0.2, `kaspa-r0-recursion-legacy` 0.1.0, patched only to count and record ([prepare.sh](prepare.sh)); the seal from rusty-kaspa's `succinct.seal.hex`; counts in [results/risc0-counts.txt](results/risc0-counts.txt).
-- Kaspa scripts: RossKU/rusty-kaspa branch `stwo-vector-opcodes`, commit `6bdd762`, Rust 1.95.0, Windows 11 ([kaspa/risc0_parts.rs](kaspa/risc0_parts.rs): tests `risc0_parts`, `risc0_profile`, `risc0_reprice`, `other_field_prices`). `risc0_reprice` checks that, priced in their own field, the parts reproduce the units the engine charged.
+- Kaspa scripts: RossKU/rusty-kaspa branch `stwo-vector-opcodes`, commit `6bdd762`, Rust 1.95.0 ([kaspa/risc0_parts.rs](kaspa/risc0_parts.rs): tests `risc0_parts`, `risc0_profile`, `risc0_reprice`, `other_field_prices`). `risc0_reprice` checks that, priced in their own field, the parts reproduce the units the engine charged.
 - Soundness: [soundness128.py](soundness128.py) (uses ../../soundness.py) → [results/soundness-128.txt](results/soundness-128.txt). Estimates: [summarize128.py](summarize128.py) → [results/summary-128.txt](results/summary-128.txt); parts in [results/risc0-parts.txt](results/risc0-parts.txt) and [results/risc0-reprice.txt](results/risc0-reprice.txt).

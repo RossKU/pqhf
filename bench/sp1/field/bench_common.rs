@@ -35,7 +35,7 @@ pub fn scriptnum(n: i64) -> Vec<u8> {
 
 // ---------------------------------------------------------------- script builder
 
-// Copy of bench/common/bench_common.rs (branch bench-sp1) with, for the field-parts
+// Copy of bench/common/bench_common.rs with, for the field-parts
 // benchmark: where stack items come from (payload ranges, script bytes), and OpFieldDot,
 // OpGather and OpFieldBitProduct each replaceable by base opcodes (same code as
 // bench/risc0/kaspa/risc0_parts.rs).

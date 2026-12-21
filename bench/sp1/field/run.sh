@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SP1's field parts with the three opcodes less one (base opcodes in its place), measured on
-# the real proof's values. Needs bench/sp1/results/sp1_dump.json from branch bench-sp1
+# the real proof's values. Needs bench/sp1/results/sp1_dump.json (written by bench/sp1/run.sh)
 #   SP1_DUMP   path to sp1_dump.json (default ../results/sp1_dump.json)
 #   RK, TOOLCHAIN as in bench/risc0/run.sh
 set -euo pipefail

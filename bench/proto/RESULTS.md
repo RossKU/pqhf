@@ -1,12 +1,12 @@
 # Prototype opcodes for the hash and field rows: results
 
-Prototypes of the opcodes the [benchmark](../../opcode-generality-benchmark.md) asks about, priced the way the existing opcodes were priced: `price_bench.rs`'s `measure_relative` (each case timed against Schnorr verifications in the same loop, 25 repetitions; a price must be at least 1.5 × the measured time in units where one Schnorr verification is 100,000, so the printed need/charged must stay below 1). Same machine as the benchmark (Windows 11, Rust 1.95.0, `--release`); the machine was shared with other jobs (CPU about 60% busy), so cases were run two to five times and the worst ratio is reported.
+Prototypes of the opcodes the [benchmark](../../opcode-generality-benchmark.md) asks about, priced the way the existing opcodes were priced: `price_bench.rs`'s `measure_relative` (each case timed against Schnorr verifications in the same loop, 25 repetitions; a price must be at least 1.5 × the measured time in units where one Schnorr verification is 100,000, so the printed need/charged must stay below 1). Rust 1.95.0, `--release`; each case was run two to five times and the worst ratio is reported.
 
-Code: a `RossKU/rusty-kaspa` branch `proto-hash-field` from `stwo-vector-opcodes` `6bdd762`, commits `41811c3` (the prototypes) and `48fbbf2` (OpKeccakF1600, prices); not pushed. Rerun: [`run.sh`](run.sh); measured rows in [`proto-prices.txt`](proto-prices.txt) and [`proto-openings.txt`](proto-openings.txt). Lines are consensus code only: non-blank, non-comment lines outside `#[cfg(test)]`.
+Code: [RossKU/rusty-kaspa `proto-hash-field`](https://github.com/RossKU/rusty-kaspa/tree/proto-hash-field), on `stwo-vector-opcodes` (`6bdd762`): commits `41811c3` (the prototypes) and `48fbbf2` (OpKeccakF1600, prices). Rerun: [`run.sh`](run.sh); measured rows in [`proto-prices.txt`](proto-prices.txt) and [`proto-openings.txt`](proto-openings.txt). Lines are consensus code only: non-blank, non-comment lines outside `#[cfg(test)]`.
 
 ## Summary
 
-| Opcode or change | Consensus lines added | Unit | Before → after (units) | Systems |
+| Opcode or change | Consensus lines added | Unit | Without → with the change (units) | Systems |
 | --- | --- | --- | --- | --- |
 | `OpPoseidon2Define` + `OpPoseidon2` (parameterized permutation) | 173 (133 permutation, 40 opcodes and `Field` plumbing) | one permutation | RISC Zero (BabyBear t = 24): 1,283,003 → **14,100**; SP1 (KoalaBear t = 16): 675,647 → **8,140**; BabyBear t = 16: **8,852** | RISC Zero, SP1, any Plonky3 Poseidon2 (BabyBear, KoalaBear, M31; t = 8 to 24) |
 | Poseidon2 as hash tags 5, 6 of `OpHashChain` / `OpMerkleMultiVerify` (2-to-1 compression; leaf sponge) | 34 in `poseidon2.rs` + the shared `ChainHash` (46) and wrappers (about 10) | one Merkle step | per permutation as above (+100 per hash in OpMerkleMultiVerify) | RISC Zero, SP1 |
@@ -17,7 +17,7 @@ Code: a `RossKU/rusty-kaspa` branch `proto-hash-field` from `stwo-vector-opcodes
 | Degree-5 and degree-6 binomial fast shapes | 31 (u128 accumulation, own vector price) | extension mul; Dot element | deg 5: 7,270 → 5,240; 2,402 → 236. deg 6: 9,074 → 6,204; 3,392 → 284 | BabyBear^5 (x^5 = 2), degree-6 fields |
 | Binary fast path (GF(2^64), GF(2^128) by carry-less multiplication, and towers over them) | 237 (123 arithmetic, 98 lifting GF(2) operands, 16 dispatch) | extension mul; Dot element | GF(2^64)^3: 8,481,526 → **6,174**; 4,663,336 → **1,797**. GF(2^128): 2,536,718 → **3,516**; 1,393,665 → **340** | leanVM, Flock |
 
-"Before" for the hash rows is the measured scripted cost per permutation (with Dot, Gather, BitProduct) from the benchmark; for the field rows the generic-path price of the same opcode (OpFieldMul with its output push; one more OpFieldDot element). The benchmark's `field-prices.txt` harness reads operands from the payload, which adds 2 units per OpFieldMul and 2 per operand byte to a Dot element (5,768 and 1,642 for BabyBear^4 generic; 4,438 and 223 for the degree-4 shape in that harness).
+"Without" for the hash rows is the measured scripted cost per permutation (with Dot, Gather, BitProduct) from the benchmark; for the field rows the generic-path price of the same opcode (OpFieldMul with its output push; one more OpFieldDot element). The benchmark's `field-prices.txt` harness reads operands from the payload, which adds 2 units per OpFieldMul and 2 per operand byte to a Dot element (5,768 and 1,642 for BabyBear^4 generic; 4,438 and 223 for the degree-4 shape in that harness).
 
 ## Poseidon2
 
@@ -29,7 +29,7 @@ Code: a `RossKU/rusty-kaspa` branch `proto-hash-field` from `stwo-vector-opcodes
 
 Price (units) = 1,500 + 6 × (S-box multiplications: (rf·t + rp) × 2, 3, 4 for d = 3, 5, 7) + 16 × (rf + 1)·t + 8 × rp·t; `OpPoseidon2Define` 1,500 + 1 per byte (700 to 1,028 bytes, once per script).
 
-| Instance | Used by | Price per permutation | Per Merkle-path step (OpHashChain / OpMerkleMultiVerify) | Worst need/charged | Before: scripted, per permutation (+ Dot, Gather, BitProduct / base) |
+| Instance | Used by | Price per permutation | Per Merkle-path step (OpHashChain / OpMerkleMultiVerify) | Worst need/charged | Without the opcode: scripted, per permutation (+ Dot, Gather, BitProduct / base) |
 | --- | --- | --- | --- | --- | --- |
 | BabyBear t = 24, x^7, 8 + 21 | RISC Zero | **14,100** | 14,100 / 14,200 | 0.72 | 1,283,003 / 11,277,212 |
 | KoalaBear t = 16, x^3, 8 + 20 | SP1 (its own constants; Plonky3's default has the same counts) | **8,140** | 8,140 / 8,240 | 0.69 | 675,647 / 6,456,452 |
@@ -52,10 +52,12 @@ On the systems' real Merkle openings (`proto_parts.rs`; every opening accepted, 
 
 Whole verifiers *(model: the permutation counts of the benchmark × these prices; the glue between transcript permutations is not counted)*:
 
-| System | Permutations | Poseidon2 now (+ three opcodes) | Poseidon2 with the opcode | Field parts (three opcodes / fast path) | Whole verifier |
-| --- | --- | --- | --- | --- | --- |
-| RISC Zero | 5,693 | 7,304M units | 80M units | 70M / 34M | 150M / 114M units = 1.5M / 1.1M compute mass, **3.0 / 2.3 blocks** (was 148) |
-| SP1 | 39,585 | 26,746M units | 322M units | 130M / 58M | 452M / 380M units = 4.5M / 3.8M compute mass, **9.0 / 7.6 blocks** (was 538) |
+| System | Permutations | Poseidon2 in script (+ three opcodes) | Poseidon2 with the opcode | Field parts (three opcodes / fast path) | Whole verifier with the opcode | Whole verifier, Poseidon2 in script |
+| --- | --- | --- | --- | --- | --- | --- |
+| RISC Zero | 5,693 | 7,304M units | 80M units | 79M / 41M (not scripted: 8M / 7M) | 159M / 121M units = 1.59M / 1.21M compute mass, **3.2 / 2.4 blocks** | 148 blocks |
+| SP1 | 39,585 | 26,746M units | 322M units | 130M / 58M (not scripted: 101M / 37M) | 452M / 380M units = 4.5M / 3.8M compute mass, **9.0 / 7.6 blocks** | 538 blocks |
+
+Field parts: the scripted parts of [../risc0/RESULTS-field.md](../risc0/RESULTS-field.md) and [../sp1/RESULTS-field.md](../sp1/RESULTS-field.md) and the work they leave out, priced from counts *(model)*; fast path: the field re-encoded as a 2×2 tower (measured; the degree-4 shape below is slightly cheaper).
 
 Tests: RISC Zero (risc0-zkp 3.0.6): its own vector (0..23), 200 random states against `poseidon2_mix`, `unpadded_hash` over 0 to 100 elements against the tag-6 sponge, `hash_pair` against the compression. Plonky3 0.8.0 default instances (`p3-vectors/` writes [`p3_poseidon2_vectors.json`](p3_poseidon2_vectors.json); BabyBear, KoalaBear, M31 at t = 16 and 24; the generator checks M_E = circ(2·M4, M4, …) and M_I = c·J + diag(v)): 8 permutations, the padding-free sponge over 9 lengths and 4 compressions each. In scripts: OpPoseidon2 twice in a row (plain field and BabyBear^4), OpHashChain and OpMerkleMultiVerify (tag 6, one opening of depth 5; two openings of two leaves sharing nodes) against risc0-zkp's roots, tampered roots rejected. Rejected: bad header, short or long parameters, constants ≥ p, a non-31-bit field, a state of the wrong width or with a word ≥ p, compression input over the width or not whole words, no field or no instance defined.
 
@@ -71,13 +73,13 @@ Worst need/charged: OpKeccakF1600 0.79, OpKeccak256 0.40, OpHashChain tag 4 0.61
 
 On leanVM's real Merkle openings (Keccak-256 leaves of 512 to 384 bytes and 21 to 22 levels; every opening accepted, a changed root rejected):
 
-| Openings | Count | Units per opening | Keccak-f per opening | Units per Keccak-f | Before: per Keccak-f, scripted in bit lanes (base / with Gather) |
+| Openings | Count | Units per opening | Keccak-f per opening | Units per Keccak-f | Without the opcode: per Keccak-f, scripted in bit lanes (base / with Gather) |
 | --- | --- | --- | --- | --- | --- |
 | level 0 | 112 | 87,832 | 26 | 3,378 | 794,781 / 615,935 |
 | level 1 | 45 | 81,412 | 24 | 3,392 | 777,268 / 615,275 |
 | levels 2 to 4 | 65 | 71,920 to 78,248 | 21 to 23 | 3,402 to 3,424 | |
 
-*(model)* leanVM's 5,101 Keccak-f (4,120 in Merkle openings at about 3,400, 979 in the transcript and grinding at 2,000 plus glue): about 16M units, 0.16M compute mass, against 3,142M units (Gather form) before; the script falls from 30 KB per permutation to about 1 KB per opening.
+*(model)* leanVM's 5,101 Keccak-f at rate 1/4, whose openings these are (4,120 in Merkle openings in OpMerkleMultiVerify at about 3,400, 979 in the transcript and grinding at 2,000 plus glue): about 16M units, 0.16M compute mass, against 3,142M units in script (Gather form); the script falls from 30 KB per permutation to about 1 KB per opening.
 
 Tests: Keccak-256 of "" and "abc" (the standard vectors) and of 300 other lengths up to 4,096 bytes against a Keccak-f written from the specification; Keccak-f[1600] of the zero state against the Keccak team's intermediate values, applied twice, and a random state; wrong state lengths rejected; OpHashChain and OpMerkleMultiVerify with tag 4 against the same reference; leanVM's 222 real openings.
 
@@ -108,4 +110,4 @@ A p = 2 tower whose first level is GF(2^64) or GF(2^128) in polynomial basis wit
 
 Prices: GF(2^64) multiplication 250 units, GF(2^128) 600, the generic tower formula above them. Tests: property test (all field opcodes, fast against the generic path, outcomes and errors identical, GF(2) operands valid and invalid) over 10 binary towers including reducible polynomials and towers that must stay generic; GF(2^64) and GF(2^128) multiplication against a bitwise reference for four reduction polynomials (500 products each); the existing AES-field, GF(2^128) and Binius tests.
 
-*(model)* With these prices, leanVM's field operations (counts from the benchmark: 106,879 extension products, 134,866 ext × base, 2,721,588 additions as Dot elements with a GF(2) one, 12,495 base operations) cost about 1.44G units, 14.4M compute mass, 29 blocks (was 13,887 with the three opcodes); additions are 80% of it at 422 units each, because a GF(2) operand is priced as three GF(2^64) multiplications. Flock's 350,784 GF(2^128) products cost 119M units, 1.2M compute mass, 2.4 blocks (was 9,800).
+*(model)* With these prices, the whole verifiers of the binary-field systems, with the three and the hash as opcodes: leanVM (rate 1/16) 5.35M compute mass, 10.7 blocks, of which the bytecode pass's lookups 2.8M and the products 2.4M (82.1M, 164 blocks, with the generic binary prices and Gather table products; [../leanvm/RESULTS.md](../leanvm/RESULTS.md)); Flock (Slim) 18.6M, 37 blocks, of which the R1CS matrix evaluation's 44.5 million additions 17.8M (61M, 123 blocks, with Gather table products; [../flock/RESULTS.md](../flock/RESULTS.md)). Additions are OpXor in both (74 units on GF(2^64)^3 with the operand picks, 40 on GF(2^128)), not Dot elements with a GF(2) operand (422 and 340 units).
