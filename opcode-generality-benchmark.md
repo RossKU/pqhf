@@ -11,7 +11,7 @@ Michael Sutton [suggests](https://t.me/kasparnd/5467/17134) benchmarking the pro
 All five systems use them unchanged, with no consensus code added for any system: the caller describes the field, so the same opcodes run over M31, BabyBear, KoalaBear and binary fields. Every system relies heavily on at least one of them, measured on its own real proof.
 
 - Which one matters depends on the field. Over prime fields (Stwo, RISC Zero, SP1) Dot saves the most, then BitProduct. Over binary fields (leanVM, Flock) Gather saves the most: a GF(2^64)^3 or GF(2^128) product done as byte-table lookups with Gather costs about 1/100 of `OpFieldMul`.
-- What each system needs beyond the three is a native opcode for its own hash: BLAKE2s (Stwo), Poseidon2 (RISC Zero, SP1), the Keccak-f permutation (leanVM). Flock's Merkle trees can use SHA-256, which Kaspa already has.
+- What each system needs beyond the three is a native opcode for its own hash: BLAKE2s (Stwo), Poseidon2 (RISC Zero, SP1), the Keccak-f permutation (leanVM). Flock's Merkle trees can use SHA-256, which Kaspa already has. Their sizes and prices: [opcode-additions.md](opcode-additions.md).
 
 ## Systems and proofs
 
@@ -43,10 +43,6 @@ Compute mass, execution only; a block holds 500,000.
 - SP1: the scripted parts only (Basefold folds, batched openings, jagged sumcheck); the jagged evaluation, LogUp GKR and zerocheck are not included.
 - leanVM: rate 1/16. Scripted: the eq evaluation, the WHIR fold weights and a WHIR row fold, whose prices are applied to all 242,765 products. Counted at measured unit prices: the bytecode pass's 2.4M weight lookups (on a synthetic table of the real size; 2.8M) and the additions. The table copies are a model (4.3M). The native Keccak opcodes would add 0.13M. Details: [bench/leanvm/RESULTS.md](bench/leanvm/RESULTS.md).
 - leanVM and Flock: Dot and BitProduct do a product at the same price, so removing one moves the work to the other; with Gather doing the products as table lookups, Dot and BitProduct add little (for leanVM nothing: its table form uses neither).
-
-## Beyond the three
-
-The three opcodes need no change for any of these systems. What each system needs besides them is mostly its own hash (Poseidon2 for RISC Zero and SP1, the Keccak-f permutation for leanVM; Flock can use SHA-256, which Kaspa has). Those additions, their sizes in consensus code and their prices are in [opcode-additions.md](opcode-additions.md).
 
 ## The three alone, for Stwo
 
