@@ -1,5 +1,6 @@
 target/
 risc0/count/vendor/
 risc0/results/r0_dump.json
+leanvm/results/leanvm-openings.json
 leanvm/results/rate*/leanvm-openings.json
 flock/results/flock-dump-*.txt
