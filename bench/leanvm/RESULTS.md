@@ -199,4 +199,3 @@ Each step below is a model on the measured counts and on the placeholder fast-pa
 | `results/leanvm-field.txt`, `leanvm-parts.txt`, `soundness.txt`, `summary.txt` | outputs |
 | `run.sh` | reruns all of it: step 1 in WSL (Rust 1.100.1); step 2 with the opcodes at `6bdd762` (Rust 1.95.0) |
 
-`results/leanvm-counts.txt` is the earlier round's file, identical to `results/rate2/leanvm-counts.txt`.

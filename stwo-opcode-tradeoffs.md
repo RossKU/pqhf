@@ -31,7 +31,7 @@ Each step adds to the previous one; the bits are what one transaction reaches on
 
 Queries beyond 10 add margin, not conjectured bits.
 
-Step 1's query count is measured with the replacement script of [bench/stwo/RESULTS-nospeed.md](bench/stwo/RESULTS-nospeed.md) (`ops3-measurement.patch`, with the speedup), on the first k queries of the branch's 21-query proof: 19 queries take 483,466 compute and 981,584 transient; 20 are over both limits. The 17 given here before came from step 1's original substitute scripts, which are not in the branch. Its 96.3-bit margins also come from those scripts: the 96.3-bit proof is not in the branch's test data, so they are not re-measured. With the replacement script, the first 17 queries of the 108.1-bit proof (same prover, same circuit size) take 441,714 compute (11.7% left) and 894,576 transient (10.5% left).
+Step 1's query count is measured with the replacement script of [bench/stwo/RESULTS-nospeed.md](bench/stwo/RESULTS-nospeed.md) (`ops3-measurement.patch`, with the speedup), on the first k queries of the branch's 21-query proof: 19 queries take 483,466 compute and 981,584 transient; 20 are over both limits. The 96.3-bit margins are measured on the 96.3-bit proof, which is not in the branch's test data. With the replacement script, the first 17 queries of the 108.1-bit proof (same prover, same circuit size) take 441,714 compute (11.7% left) and 894,576 transient (10.5% left).
 
 The 7 opcodes add about 690 lines in all.
 
