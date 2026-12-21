@@ -10,7 +10,7 @@ Michael Sutton [suggests](https://t.me/kasparnd/5467/17134) benchmarking the pro
 
 All five systems use them unchanged, with no consensus code added for any system: the caller describes the field, so the same opcodes run over M31, BabyBear, KoalaBear and binary fields. Every system relies heavily on at least one of them, measured on its own real proof.
 
-- Which one matters depends on the field. Over prime fields (Stwo, RISC Zero, SP1) Dot saves the most, then BitProduct. Over binary fields (leanVM, Flock) Gather saves the most: a GF(2^64)^3 or GF(2^128) product done as byte-table lookups with Gather costs about 1/100 of `OpFieldMul`.
+- Which one matters depends on the field. Over prime fields (Stwo, RISC Zero, SP1) Dot saves the most. Over binary fields (leanVM, Flock) Gather saves the most: a GF(2^64)^3 or GF(2^128) product done as byte-table lookups with Gather costs about 1/100 of `OpFieldMul`.
 - What each system needs beyond the three is a native opcode for its own hash: BLAKE2s (Stwo), Poseidon2 (RISC Zero, SP1), the Keccak-f permutation (leanVM). Flock's Merkle trees can use SHA-256, which Kaspa already has. Their sizes and prices: [opcode-additions.md](opcode-additions.md).
 - For Stwo, the three alone, without the 31-bit speedup, verify #1195's 96-conjectured-bit proof in one transaction ([stwo-opcode-tradeoffs.md](stwo-opcode-tradeoffs.md#the-three-alone-without-the-speedup)).
 
@@ -20,7 +20,7 @@ Each system's own, unmodified prover, at the largest blowup its configuration al
 
 | System | Field | Hash | Setting | Proof |
 | --- | --- | --- | --- | --- |
-| Stwo | M31^4 (QM31) | BLAKE2s | as in [stwo-opcode-tradeoffs.md](stwo-opcode-tradeoffs.md) | see there |
+| Stwo | M31^4 (QM31) | BLAKE2s | the 128.1-bit proof of [stwo-opcode-tradeoffs.md](stwo-opcode-tradeoffs.md) (changed prover) | 240,841 B |
 | RISC Zero | BabyBear^4 | Poseidon2 | blowup 4 (its only setting), 50 queries | 222,668 B |
 | SP1 | KoalaBear^4 | Poseidon2 | blowup 4 (the only setting of its recursion), 124 queries | 1,272,546 B |
 | leanVM | GF(2^64)^3 | Keccak-f | rate 1/16 | 197,896 B |
@@ -32,17 +32,18 @@ Extra compute mass when only that opcode is removed. The hash is taken as native
 
 | Removed | Stwo | RISC Zero | SP1 | leanVM | Flock |
 | --- | --- | --- | --- | --- | --- |
-| none: field parts with the three | — | 0.70M | 0.29M | 82M | 61M |
-| Dot | +1.86M | +2.49M | +1.60M | +0 | +0.14M |
+| none (with the three) | — | 0.70M | 0.29M | 82M | 61M |
+| Dot | +1.86M | +2.49M | +1.60M | +0 | +0.14M *(model)* |
 | Gather | +0.24M | +0.08M | +0.05M | +3,584M | +2,265M |
-| BitProduct | +0.21M | +0.42M | +0.61M | +0 | +2.4M |
-| field parts, #1195's opcodes only (no Dot, Gather, BitProduct) | — | 3.19M | 1.89M | 6,666M | 4,212M |
+| BitProduct | +0.21M | +0.42M | +0.61M | +0 | +2.4M *(model)* |
+| #1195's opcodes only | — | 3.19M | 1.89M | 6,666M | 4,212M |
 
 Compute mass, execution only; a block holds 500,000.
 
 - Stwo: removed from all seven opcodes on the 128.1-bit proof ([stwo-opcode-tradeoffs.md](stwo-opcode-tradeoffs.md)), not from the three. Read its column for the order of the three (Dot, then Gather, then BitProduct), not for values to compare with the other columns.
 - SP1: the scripted parts only (Basefold folds, batched openings, jagged sumcheck); the jagged evaluation, LogUp GKR and zerocheck are not included.
 - leanVM: rate 1/16. Scripted: the eq evaluation, the WHIR fold weights and a WHIR row fold, whose prices are applied to all 242,765 products. Counted at measured unit prices: the bytecode pass's 2.4M weight lookups (on a synthetic table of the real size; 2.8M) and the additions. The table copies are a model (4.3M). The native Keccak opcodes would add 0.13M. Details: [bench/leanvm/RESULTS.md](bench/leanvm/RESULTS.md).
+- Flock: rate 1/4. Scripted: a GF(2^128) and a GF(2^256) sumcheck round, a row combination of the opening and the eq weights, and a GF(2^128) product as Gather table lookups (127 per call); totals apply their prices to Flock's verifier counts. Dot and BitProduct are split by phase *(model)*. Details: [bench/flock/RESULTS.md](bench/flock/RESULTS.md).
 - leanVM and Flock: Dot and BitProduct do a product at the same price, so removing one moves the work to the other; with Gather doing the products as table lookups, Dot and BitProduct add little (for leanVM nothing: its table form uses neither).
 
 ## Details
