@@ -2,6 +2,8 @@
 //! ("base") and with the vector opcodes ("vector"). Each part runs on values Flock's own
 //! verifier read or computed for a real proof (bench/flock writes them to
 //! flock-dump-256-slim-x0.txt), must give the same values, and must reject tampered data.
+//! The products of a sumcheck round and of the L0 row combination are also done with no field
+//! opcode, by OpGather byte-table lookups and OpXor (as leanVM's GF(2^64) table form).
 //! GF(2^128) is Flock's field (x^128 = x^7 + x^2 + x + 1); its elements are 16 bytes, bit i
 //! the coefficient of x^i, which is both Flock's in-memory layout and the field opcodes'
 //! packed encoding for p = 2. GF(2^256) = GF(2^128)[u] / (u^2 + u + x^-1) is written as two
@@ -78,6 +80,8 @@ fn u64s(b: &[u8]) -> Vec<u64> {
 }
 
 const P2: [u8; 1] = [2];
+const MUL_UNITS: u64 = 2_536_718; // OpFieldMul, GF(2^128) (field-prices.txt)
+const DOT_UNITS: u64 = 1_393_665; // one more OpFieldDot element, GF(2^128)
 fn levels128() -> Vec<u8> {
     [&[128u8, 0x87][..], &[0u8; 15]].concat()
 }
@@ -521,6 +525,266 @@ fn squeeze(prefix: &[u8], out: &[u8]) -> (Vec<u8>, Vec<u8>) {
     sb.finish()
 }
 
+// ---------------------------------------------------------------- products by table lookup (OpGather)
+//
+// As leanVM's GF(2^64) table form: no field opcode. The 256 carry-less byte products of a
+// GF(2^128) product are looked up with OpGather in a 64K-entry table, placed by a second
+// OpGather and summed with OpXor; the high half is reduced with a 4,096-entry table.
+
+fn clmul8(a: u8, b: u8) -> u16 {
+    (0..8).filter(|i| (a >> i) & 1 == 1).fold(0u16, |acc, i| acc ^ ((b as u16) << i))
+}
+/// lo + hi x^128 reduced.
+fn red2(lo: u128, hi: u128) -> u128 {
+    let over = (hi >> 127) ^ (hi >> 126) ^ (hi >> 121);
+    lo ^ hi ^ (hi << 1) ^ (hi << 2) ^ (hi << 7) ^ over ^ (over << 1) ^ (over << 2) ^ (over << 7)
+}
+/// Entry b + 256 (!a): the carry-less product of the bytes a and b, 2 bytes (64K entries, 128 KB;
+/// a = 0, b = 255 lands on 0xFFFF, which OpGather reads as zeros, also its value).
+fn t8() -> Vec<u8> {
+    let mut t = vec![0u8; 2 << 16];
+    for a in 0..=255u8 {
+        for b in 0..=255u8 {
+            let at = b as usize + 256 * (!a) as usize;
+            t[2 * at..2 * at + 2].copy_from_slice(&clmul8(a, b).to_le_bytes());
+        }
+    }
+    t
+}
+/// Entry v + 256 k: v x^(128 + 8k) reduced, 16 bytes (4,096 entries, 64 KB).
+fn tr() -> Vec<u8> {
+    (0..16).flat_map(|k| (0..256u128).flat_map(move |v| b16(red2(0, v << (8 * k))))).collect()
+}
+
+#[derive(Default)]
+struct Tab {
+    batches: usize,
+    prods: usize,
+    patterns: usize,
+}
+
+fn fold_halves(sb: &mut Sb, times: usize) {
+    for _ in 0..times {
+        let w = sb.w();
+        let x = sb.named("f");
+        sb.pick(&x);
+        sb.substr(0, w / 2);
+        sb.take(&x);
+        sb.substr(w / 2, w);
+        sb.op(OpXor, 2, Some(w / 2));
+    }
+}
+
+/// The n products a_p b_p in GF(2^128) of the vectors in slots a and b (16 n bytes each), by
+/// OpGather lookups in the slots T8 and TR and OpXor. Consumes a and b.
+fn tmul(sb: &mut Sb, tab: &mut Tab, a: &str, b: &str, n: usize) -> String {
+    assert!(n <= 127, "the placing lookup indexes 512 n bytes by u16");
+    sb.take(b);
+    sb.take(a);
+    sb.op(OpInvert, 1, Some(16 * n));
+    sb.cat(); // b || !a
+    // the u16 index b_j + 256 !a_i of every byte pair, in the order (p, i, j)
+    let idx1: Vec<usize> =
+        (0..n).flat_map(|p| (0..16).flat_map(move |i| (0..16).flat_map(move |j| [16 * p + j, 16 * n + 16 * p + i]))).collect();
+    tab.patterns += 2 * idx1.len();
+    sb.gather(&idx1, 1);
+    let l = sb.named("l");
+    sb.pick("T8");
+    sb.take(&l);
+    sb.num(2);
+    sb.op(OpGather, 3, Some(512 * n)); // the 256 n carry-less byte products, 2 bytes each
+    // 32 rows: row k holds, for every output byte r of every product, the k-th byte landing on it
+    let mut rows = vec![vec![u16::MAX as usize; 32 * n]; 32];
+    for p in 0..n {
+        for r in 0..32usize {
+            let lo = (0..16usize).filter(move |&i| r >= i && r - i < 16).map(move |i| 2 * (256 * p + 16 * i + r - i));
+            let hi = (0..16usize).filter(move |&i| r > i && r - 1 - i < 16).map(move |i| 2 * (256 * p + 16 * i + r - 1 - i) + 1);
+            for (k, at) in lo.chain(hi).enumerate() {
+                rows[k][32 * p + r] = at;
+            }
+        }
+    }
+    let idx3 = rows.concat();
+    tab.patterns += 2 * idx3.len();
+    sb.gather(&idx3, 1);
+    fold_halves(sb, 5); // 32 n bytes: the unreduced products
+    let u = sb.named("u");
+    // reduction: each high byte v at position 16 + k looks up v x^(128 + 8k)
+    sb.pick(&u);
+    sb.data(&(0..16u8).collect::<Vec<u8>>());
+    sb.cat();
+    let idx: Vec<usize> = (0..16).flat_map(|k| (0..n).flat_map(move |p| [32 * p + 16 + k, 32 * n + k])).collect();
+    tab.patterns += 2 * idx.len();
+    sb.gather(&idx, 1);
+    let l = sb.named("l");
+    sb.pick("TR");
+    sb.take(&l);
+    sb.num(16);
+    sb.op(OpGather, 3, Some(256 * n));
+    fold_halves(sb, 4);
+    let h = sb.named("h");
+    sb.take(&u);
+    let lows: Vec<usize> = (0..n).map(|p| 2 * p).collect();
+    tab.patterns += 2 * lows.len();
+    sb.gather(&lows, 16);
+    sb.take(&h);
+    sb.op(OpXor, 2, Some(16 * n));
+    tab.batches += 1;
+    tab.prods += n;
+    sb.named("prod")
+}
+
+fn table_script(consts: bool) -> Sb {
+    let mut sb = Sb::new(&P2, &levels128());
+    if consts {
+        sb.data(&t8());
+        sb.name("T8");
+        sb.data(&tr());
+        sb.name("TR");
+    }
+    sb
+}
+
+/// n products of real values by table lookup.
+fn tprod(a: &[u128], b: &[u128]) -> (Vec<u8>, Vec<u8>, Tab) {
+    let mut tab = Tab::default();
+    let mut sb = table_script(true);
+    sb.read(&a.iter().flat_map(|x| b16(*x)).collect::<Vec<u8>>());
+    let an = sb.named("a");
+    sb.read(&b.iter().flat_map(|x| b16(*x)).collect::<Vec<u8>>());
+    let bn = sb.named("b");
+    tmul(&mut sb, &mut tab, &an, &bn, a.len());
+    sb.read(&a.iter().zip(b).flat_map(|(x, y)| b16(fmul(*x, *y))).collect::<Vec<u8>>());
+    sb.eqv();
+    let (s, p) = sb.finish();
+    (s, p, tab)
+}
+
+/// The GF(2^128) sumcheck round of `round128` with its products by table lookup.
+fn round128_table(v: &[u128]) -> (Vec<u8>, Vec<u8>, Tab) {
+    let mut tab = Tab::default();
+    let mut sb = table_script(true);
+    for (x, n) in v[..4].iter().zip(["claim", "g1", "ginf", "r"]) {
+        sb.read(&b16(*x));
+        sb.name(n);
+    }
+    sb.pick("claim");
+    sb.pick("g1");
+    xor(&mut sb);
+    sb.name("g0");
+    sb.pick("g1");
+    sb.pick("g0");
+    xor(&mut sb);
+    sb.pick("ginf");
+    xor(&mut sb);
+    sb.name("c1");
+    sb.pick("r");
+    let r1 = sb.named("r1");
+    sb.pick("r");
+    let r2 = sb.named("r2");
+    let rr = tmul(&mut sb, &mut tab, &r1, &r2, 1);
+    sb.pick("c1");
+    sb.pick("ginf");
+    sb.cat();
+    let a = sb.named("A");
+    sb.pick("r");
+    sb.take(&rr);
+    sb.cat();
+    let b = sb.named("B");
+    tmul(&mut sb, &mut tab, &a, &b, 2);
+    fold_halves(&mut sb, 1);
+    sb.pick("g0");
+    xor(&mut sb);
+    sb.read(&b16(v[4]));
+    sb.eqv();
+    let (s, p) = sb.finish();
+    (s, p, tab)
+}
+
+/// The L0 row combination of `rowcomb` with its products by table lookup: per query, the row's
+/// words against both coordinates of the lane weights (one batch), summed by OpXor halvings;
+/// then the four sums times the row weights (one batch).
+fn rowcomb_table(rows: &[Vec<u128>], lane_w: &[F2], row_w: &[u128], expect: F2) -> (Vec<u8>, Vec<u8>, Tab) {
+    let n = rows[0].len();
+    let q = rows.len();
+    let mut tab = Tab::default();
+    let mut sb = table_script(true);
+    sb.read(&lane_w[..n].iter().flat_map(|x| b32(*x)).collect::<Vec<u8>>());
+    sb.name("W");
+    let mut sums = vec![];
+    for row in rows {
+        sb.read(&row.iter().flat_map(|x| b16(*x)).collect::<Vec<u8>>());
+        sb.gather(&(0..n).flat_map(|j| [j, j]).collect::<Vec<usize>>(), 16); // each word twice
+        let a = sb.named("A");
+        sb.pick("W");
+        let b = sb.named("B");
+        tmul(&mut sb, &mut tab, &a, &b, 2 * n);
+        let lanes = n.next_power_of_two();
+        sb.gather(&(0..lanes).flat_map(|j| if j < n { [2 * j, 2 * j + 1] } else { [u16::MAX as usize; 2] }).collect::<Vec<usize>>(), 16);
+        fold_halves(&mut sb, lanes.trailing_zeros() as usize); // (s0, s1) of this query
+        sums.push(sb.named("s"));
+    }
+    for s_ in &sums {
+        sb.take(s_);
+    }
+    for _ in 1..q {
+        sb.cat();
+    }
+    let a = sb.named("A");
+    sb.read(&row_w.iter().flat_map(|x| b16(*x)).collect::<Vec<u8>>());
+    sb.gather(&(0..q).flat_map(|i| [i, i]).collect::<Vec<usize>>(), 16);
+    let b = sb.named("B");
+    tmul(&mut sb, &mut tab, &a, &b, 2 * q);
+    fold_halves(&mut sb, q.trailing_zeros() as usize);
+    sb.read(&b32(expect));
+    sb.eqv();
+    let (s, p) = sb.finish();
+    (s, p, tab)
+}
+
+/// Builds the two tables in the script from 6 KB of constants (the products by the 8 powers
+/// of two and the 128 reduced powers x^(128 + i)), by doubling: the entries with bit i set are
+/// the entries below them XOR the i-th basis value (one OpGather copies it, one OpXor adds it).
+fn build_tables(check: bool) -> (Vec<u8>, Vec<u8>) {
+    let mut sb = table_script(false);
+    let double = |sb: &mut Sb, basis: &[Vec<u8>], w: usize| {
+        sb.data(&vec![0u8; w]);
+        let mut e = sb.named("E");
+        for (i, v) in basis.iter().enumerate() {
+            sb.data(v);
+            sb.gather(&vec![0usize; 1 << i], w);
+            sb.pick(&e);
+            xor(sb);
+            sb.take(&e);
+            sb.swap_top();
+            sb.cat();
+            e = sb.named("E");
+        }
+        e
+    };
+    // T8: rows a = 0..255 of 256 two-byte products, then reversed (row !a)
+    let rows: Vec<Vec<u8>> = (0..8).map(|i| (0..=255u8).flat_map(|b| clmul8(1 << i, b).to_le_bytes()).collect()).collect();
+    double(&mut sb, &rows, 512);
+    sb.gather(&(0..256).rev().collect::<Vec<usize>>(), 512);
+    if check {
+        sb.data(&t8());
+        sb.eqv();
+    }
+    // TR: for each k, entries v = 0..255 of v x^(128 + 8k)
+    for k in 0..16 {
+        let basis: Vec<Vec<u8>> = (0..8).map(|i| b16(red2(0, 1u128 << (8 * k + i)))).collect();
+        double(&mut sb, &basis, 16);
+        if k > 0 {
+            sb.cat();
+        }
+    }
+    if check {
+        sb.data(&tr());
+        sb.eqv();
+    }
+    sb.finish()
+}
+
 // ---------------------------------------------------------------- driver
 
 fn load() -> HashMap<String, Vec<u8>> {
@@ -675,6 +939,79 @@ fn flock_parts() {
         out,
         "OpFieldFold over GF(2^128) gives (e + o)(1 + alpha t), symmetric in e and o: {} (Ligerito needs e + r (e + o))",
         fold(v[0], v[2]) && fold(v[2], v[0])
+    );
+
+    // Products by OpGather tables
+    let _ = writeln!(out, "GF(2^128) products by OpGather table lookup (tables T8 {} B and TR {} B on the stack):", t8().len(), tr().len());
+    let base_t = {
+        let (s, p) = table_script(true).finish();
+        run(&s, &p).unwrap().units
+    };
+    for n in [1usize, 8, 127] {
+        let a: Vec<u128> = rows.iter().flatten().copied().take(n).collect();
+        let b: Vec<u128> = lane_w.iter().map(|w| w.0).cycle().take(n).collect();
+        let (s, p, tab) = tprod(&a, &b);
+        let m = accept_reject("tprod", &s, &p, &tampers(&p));
+        let _ = writeln!(
+            out,
+            "  {n:3} products in one batch: {} units, {} per product (table copies included); index patterns {} B per product; vs OpFieldMul {:.0}x, vs an OpFieldDot element {:.0}x",
+            m.units - base_t,
+            (m.units - base_t) / n as u64,
+            tab.patterns / n,
+            MUL_UNITS as f64 * n as f64 / (m.units - base_t) as f64,
+            DOT_UNITS as f64 * n as f64 / (m.units - base_t) as f64
+        );
+    }
+    let (s, p, tab) = round128_table(&v);
+    let t = accept_reject("round128 table", &s, &p, &tampers(&p));
+    let (sv, pv) = round128(&v, true);
+    let vv = run(&sv, &pv).unwrap();
+    let _ = writeln!(
+        out,
+        "  sumcheck round, GF(2^128): table {} units ({} batches, {} products) against OpFieldDot {} units: without OpGather +{} ({:.1}x)",
+        t.units - base_t,
+        tab.batches,
+        tab.prods,
+        vv.units,
+        vv.units as i64 - (t.units - base_t) as i64,
+        vv.units as f64 / (t.units - base_t) as f64
+    );
+    let (s, p, tab) = rowcomb_table(&rows[..q2], &lane_w, &row_w[..q2], exp);
+    let t = accept_reject("rowcomb table", &s, &p, &tampers(&p));
+    let (sv, pv) = rowcomb(&rows[..q2], &lane_w, &row_w[..q2], exp, true);
+    let vv = run(&sv, &pv).unwrap();
+    let _ = writeln!(
+        out,
+        "  L0 row combination, {q2} queries: table {} units per query ({} batches, {} products) against OpFieldDot {} per query: without OpGather +{} per query ({:.1}x)",
+        (t.units - base_t) / q2 as u64,
+        tab.batches,
+        tab.prods,
+        vv.units / q2 as u64,
+        (vv.units as i64 - (t.units - base_t) as i64) / q2 as i64,
+        vv.units as f64 / (t.units - base_t) as f64
+    );
+    let built = {
+        let (s, p) = build_tables(true);
+        run(&s, &p).unwrap().units
+    };
+    let checks = {
+        let mut sb = table_script(false);
+        sb.data(&t8());
+        sb.data(&t8());
+        sb.eqv();
+        sb.data(&tr());
+        sb.data(&tr());
+        sb.eqv();
+        let (s, p) = sb.finish();
+        run(&s, &p).unwrap().units
+    };
+    let (s, _) = build_tables(false);
+    let _ = writeln!(
+        out,
+        "  building both tables in the script from 6 KB of constants: {} units, script {} B (as literal constants instead: {} B of script, 0 units)",
+        built - checks,
+        s.len(),
+        t8().len() + tr().len()
     );
 
     print!("{out}");

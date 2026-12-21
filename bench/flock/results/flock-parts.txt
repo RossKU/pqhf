@@ -11,3 +11,10 @@ transcript squeeze 3: 4576 bytes absorbed, 16 bytes out: 31259 units, 51 B scrip
 transcript largest squeeze: 19216 bytes absorbed, 1904 bytes out: 3557725 units, 820 B script
 OpFieldReduce on GF(2^128): InvalidState("reduce needs a non-binary base field")
 OpFieldFold over GF(2^128) gives (e + o)(1 + alpha t), symmetric in e and o: true (Ligerito needs e + r (e + o))
+GF(2^128) products by OpGather table lookup (tables T8 131072 B and TR 65536 B on the stack):
+    1 products in one batch: 236161 units, 236161 per product (table copies included); index patterns 3138 B per product; vs OpFieldMul 11x, vs an OpFieldDot element 6x
+    8 products in one batch: 405392 units, 50674 per product (table copies included); index patterns 3138 B per product; vs OpFieldMul 50x, vs an OpFieldDot element 28x
+  127 products in one batch: 3281521 units, 25838 per product (table copies included); index patterns 3138 B per product; vs OpFieldMul 98x, vs an OpFieldDot element 54x
+  sumcheck round, GF(2^128): table 496903 units (2 batches, 3 products) against OpFieldDot 4201371 units: without OpGather +3704468 (8.5x)
+  L0 row combination, 2 queries: table 2610602 units per query (3 batches, 188 products) against OpFieldDot 131012197 per query: without OpGather +128401595 per query (50.2x)
+  building both tables in the script from 6 KB of constants: 1670335 units, script 17465 B (as literal constants instead: 196608 B of script, 0 units)

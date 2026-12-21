@@ -19,15 +19,16 @@ Statement: 256 BLAKE3 compressions (m = 22, the smallest shape Flock registers),
 | + OpFieldDot, OpGather, OpFieldBitProduct *(model)* | 2,326M (4,653 blocks) | 2,946M (5,891 blocks) |
 | Without OpFieldDot *(model)* | +0.14M | +0.17M |
 | Without OpFieldBitProduct *(model, at most)* | +2.4M | +3.0M |
-| Without OpGather (as used in these scripts) | +0 | +0 |
-| GF(2^128) products by OpGather byte tables instead *(model, from leanVM)* | 78M (156 blocks) | 92M (183 blocks) |
+| Without OpGather, vector form (it only does 3 phi8 lookups) | +0 | +0 |
+| Products by OpGather byte tables instead (measured price, model total) | 61M (123 blocks) | 73M (146 blocks) |
+| Without OpGather, table form: products back to OpFieldDot *(model)* | +2,265M | +2,873M |
 | Binary fast path, + the three *(model, placeholder price)* | 18.4M (37 blocks), 97% the matrix evaluation's additions | 18.7M (37 blocks) |
 
 Compute mass is execution only (units / 100); a block holds 500,000. "Without it" is the extra compute when only that opcode is removed from the three. Neither setting fits a transaction.
 
 - **Dot and BitProduct**: the same element price, so together they save 44.8% of the verifier (45% to 50% measured per part), and either alone stands in for the other: OpFieldBitProduct does products element-wise, OpFieldDot does a chained product as length-1 calls. Removing one of them costs under 0.2%.
-- **Gather**: as used, three table lookups (phi8) per proof; opened rows are already in the field opcodes' encoding of GF(2^128). But the leanVM finding applies: carry-less byte products looked up with OpGather cost about one unit per GF(2) multiplication, so a GF(2^128) product by byte tables is about 84 times cheaper than OpFieldMul and 46 times cheaper than an OpFieldDot element *(model: leanVM's measured GF(2^64) table products × 4 byte pairs; not scripted for GF(2^128))*. Used that way, removing OpGather would cost +2,248M (Slim).
-- **What dominates**: GF(2^128) products at today's prices (a product is priced as 16,892 GF(2) multiplications). Once products are cheap (tables or a fast path), the R1CS matrix evaluation's 44.5M additions dominate: Flock's lincheck evaluates the circuit's sparse matrices in O(nnz) (BLAKE3 here; a small circuit makes it small). Hashing is 0.01%.
+- **Gather**: in the vector form it does only three table lookups (phi8) per proof; opened rows are already in the field opcodes' encoding of GF(2^128). As in leanVM, though, it multiplies binary-field elements far more cheaply than the field opcodes: the 256 carry-less byte products of a GF(2^128) product are looked up in a 64K-entry table, placed by a second OpGather and summed with OpXor, and the high half is reduced with a 4,096-entry table. Measured on the proof's values: **25,838 units per product** in a batch of 127, 98 times cheaper than OpFieldMul and 54 times cheaper than an OpFieldDot element (about 1.6 units per GF(2) multiplication). A sumcheck round costs 0.50M units instead of 4.20M with OpFieldDot (small batches: the two table copies dominate), an L0 query's row combination 2.61M instead of 131M. Used that way, removing OpGather costs +2,265M (Slim, *model*): the opcode is the largest saving of the three for Flock.
+- **What dominates**: GF(2^128) products at today's field-opcode prices (a product is priced as 16,892 GF(2) multiplications). With table products, products are still 69% (4.3G units) and the R1CS matrix evaluation's 44.5M additions 29%: Flock's lincheck evaluates the circuit's sparse matrices in O(nnz) (BLAKE3 here; a small circuit makes it small). With a fast path the additions dominate. Hashing is 0.01% to 0.3%.
 
 ## Proven bits (for information)
 
@@ -66,15 +67,27 @@ On the values Flock's verifier read or computed for the Slim proof; each gives t
 | Capped Merkle opening at L0 (736-byte leaf, 5 nodes), OpSHA256 and OpCat | opening | 9,490 | | |
 | Transcript squeeze, 19,216 absorbed bytes, 1,904 out | squeeze | 3,557,725 | | |
 
+Products by OpGather table lookup, no field opcode (`tmul` in the parts file); each accepts, gives the verifier's values and rejects one changed byte:
+
+| Part | Table form | OpFieldDot form | Without OpGather |
+| --- | --- | --- | --- |
+| 1 GF(2^128) product (a batch of 1; the two table copies, 196,608 units, dominate) | 236,161 | 1,393,665 per element | |
+| 8 products in one batch, per product | 50,674 | | |
+| 127 products in one batch (the most a batch holds: u16 indices), per product | 25,838 | | |
+| Sumcheck round, GF(2^128) (2 batches, 3 products) | 496,903 | 4,201,371 | +3,704,468 (8.5×) |
+| L0 row combination, per query (2 queries: 3 batches, 188 products) | 2,610,602 | 131,012,197 | +128,401,595 (50×) |
+
+The tables are a 128 KB product table (entry b + 256·(!a) the carry-less product of the bytes a and b) and a 64 KB reduction table (entry v + 256k = v·x^(128+8k) reduced): 196,608 bytes. Built in the script from 6 KB of constants (the products by the 8 powers of two and the 128 reduced powers of x, doubled by OpGather copies and OpXor, then reversed by one OpGather): **1,670,335 units** and 17,465 bytes of script, checked against the constant tables. Carried as script constants instead: 196,608 bytes (786K transient mass), 0 units. The OpGather index patterns are 3,138 bytes per product, the same for every batch of one shape (script data, or picked from one copy at 1 unit per byte).
+
 Also measured, for the other opcodes of the seven: an inverse costs 2,538,411 as a witness checked by OpFieldMul, 4,357,147 with OpFieldBatchInv, 639,490,983 with #1195's OpFieldInv; OpMerkleMultiVerify costs 36,604 per opening (OpHashChain 18,589); OpFieldReduce rejects p = 2; OpFieldFold over GF(2^128) is symmetric in its two values, (e + o)(1 + αt), unlike Ligerito's multilinear fold. Script and output: `kaspa/flock_parts.rs`, `results/flock-parts.txt`.
 
 ## Whole verifier *(model)*
 
-`summarize.py` (`results/summary.txt`): products (159,271 plus 5,650 products by the constant x^-1 a script needs per GF(2^256) product) at OpFieldMul's 2,536,718 units or an OpFieldDot element's 1,393,665; 393 inverses as witnesses checked with OpFieldMul in both columns; additions 40 units as OpXor, free inside OpFieldDot; hashing as measured. The table line prices a GF(2^128) product at 30,316 units (leanVM's 45,474 per GF(2^64)^3 product = 6 GF(2^64) table products, × 4 for 16 × 16 byte pairs). The fast-path line uses KoalaBear^4's 2×2 price (4,918 per OpFieldMul, 235 per Dot element) as a placeholder.
+`summarize.py` (`results/summary.txt`): products (159,271 plus 5,650 products by the constant x^-1 a script needs per GF(2^256) product) at OpFieldMul's 2,536,718 units or an OpFieldDot element's 1,393,665; 393 inverses as witnesses checked with OpFieldMul in both columns; additions 40 units as OpXor, free inside OpFieldDot; hashing as measured. The table line prices a GF(2^128) product (and each inverse check) at the measured 25,838 units and adds two table copies (196,608 units each) per challenge draw, since a round's products wait for its challenge. The fast-path line uses KoalaBear^4's 2×2 price (4,918 per OpFieldMul, 235 per Dot element) as a placeholder.
 
 ## Not done
 
-- GF(2^128) products by OpGather byte tables are a model scaled from leanVM, not scripted here.
+- The table form's whole-verifier total is a model (measured price × counts, two table copies per challenge); only the parts above are scripted that way. Its GF(2^256) products are counted as Flock's 3 GF(2^128) products plus one by x^-1.
 - The split of products between OpFieldDot and OpFieldBitProduct is by phase; both have the same element price, so the totals do not depend on it, only the small "without it" rows *(model)*.
 - Flock's default BLAKE3 trees and transcript were not used: they hash BLAKE3 chaining values and squeeze its XOF, which OpBlake3 does not compute.
 

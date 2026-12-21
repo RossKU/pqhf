@@ -9,8 +9,9 @@ Karatsuba (3 products, in its count) plus one product by the constant x^-1. Inve
 challenge-dependent values are witnesses checked with one OpFieldMul in both columns (the 32
 proof-independent ones are constants). Additions are OpXor (40 units with their stack moves),
 free inside OpFieldDot. Hashing as measured (OpSHA256 Merkle openings, transcript squeezes).
-Two separate lines: GF(2^128) products by OpGather byte tables (scaled from leanVM's measured
-GF(2^64) table products) and a binary fast path (placeholder price).
+Two separate lines: GF(2^128) products by OpGather byte-table lookups (measured per product in a
+batch of 127, plus two table copies per challenge, since a round's products wait for it) and a
+binary fast path (placeholder price).
 """
 import math
 import re
@@ -21,15 +22,15 @@ BLOCK = 500_000
 MUL, DOT = 2_536_718, 1_393_665  # OpFieldMul, one more OpFieldDot element, GF(2^128) (field-prices.txt)
 ADD = 40
 CONST_INV = 32
-# leanVM (bench/leanvm/RESULTS.md, bench-leanvm 9edc2fe): 45,474 units per GF(2^64)^3 product = 6
-# GF(2^64) products by OpGather byte tables (8 x 8 byte pairs each); GF(2^128) has 16 x 16 pairs.
-TABLE = 4 * 45_474 / 6
+TABLE_COPY = (2 << 16) + 16 * 256 * 16  # picking the two lookup tables for a batch: 1 unit per byte
 FAST_MUL, FAST_DOT = 4_918, 235  # placeholder: KoalaBear^4 2x2 on the 31-bit fast path
 
 parts = (res / "flock-parts.txt").read_text()
 m_sha = int(re.search(r"Merkle opening, OpSHA256/OpCat.*?base\s+(\d+) units", parts).group(1))
 sq = [tuple(map(int, m)) for m in re.findall(r": (\d+) bytes absorbed, (\d+) bytes out: (\d+) units", parts)]
 per_byte = min(u / (a * math.ceil(o / 32)) for a, o, u in sq)
+# measured: GF(2^128) products by OpGather tables, per product in a batch of 127 (table copies included)
+TABLE = int(re.search(r"127 products in one batch: \d+ units, (\d+) per product", parts).group(1))
 
 def load(fn):
     ls = (res / fn).read_text().splitlines()
@@ -62,12 +63,15 @@ for fn, name in (("flock-counts-256-slim-x0.txt", "Slim (rate 1/4, the largest b
     put("+ OpFieldDot, OpGather, OpFieldBitProduct", vec)
     put("  without OpFieldDot (model)", vec + P * (ADD + 700 / 16))
     put("  without OpFieldBitProduct (model, at most)", vec + 0.4 * P * 3600)
-    put("  without OpGather (3 phi8 lookups by OpSubstr)", vec)
-    put("products by OpGather byte tables instead (model)", P * TABLE + inv * MUL + T["adds"] * ADD + hashing)
+    put("  without OpGather, as the vector form uses it (3 phi8 lookups by OpSubstr)", vec)
+    draws = T["squeezes"] - T["pow"]  # challenges: each a round whose products wait for it
+    table = P * TABLE + 2 * draws * TABLE_COPY + inv * TABLE + T["adds"] * ADD + hashing
+    put("products by OpGather tables (measured price, model total)", table)
+    put("  without OpGather: back to OpFieldDot (model)", vec - table)
     put("binary fast path, + the three (model, placeholder 235)", P * FAST_DOT + inv * FAST_MUL + max(T["adds"] - P, 0) * ADD + hashing)
     put("  of which the R1CS matrix evaluation (its O(nnz) additions)", mx["adds"] * ADD)
     print(f"  hashing {hashing / 1e6:.2f}M units ({100 * hashing / vec:.4f}% of the vector total); "
-          f"Dot+BitProduct save {100 * (1 - vec / base):.1f}%; table form {MUL / TABLE:.0f}x cheaper than OpFieldMul, {DOT / TABLE:.0f}x than a Dot element")
+          f"Dot+BitProduct save {100 * (1 - vec / base):.1f}%; a table product {MUL / TABLE:.0f}x cheaper than OpFieldMul, {DOT / TABLE:.0f}x than a Dot element")
     print()
 
 # Proven bits by the common rule (union bound, grinding credited), for information.
