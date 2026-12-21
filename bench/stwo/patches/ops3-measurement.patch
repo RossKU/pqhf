@@ -1,0 +1,386 @@
+diff --git a/crypto/txscript/src/field/word.rs b/crypto/txscript/src/field/word.rs
+index 278c1aa..c72673d 100644
+--- a/crypto/txscript/src/field/word.rs
++++ b/crypto/txscript/src/field/word.rs
+@@ -78,6 +78,10 @@ macro_rules! each_shape {
+ 
+ impl Word {
+     pub(super) fn recognize(tower: &Tower<SmallP>) -> Option<Self> {
++        // Measurement copy: KASPA_NO_WORD=1 disables the 31-bit speedup (generic path and its prices).
++        if std::env::var("KASPA_NO_WORD").is_ok_and(|v| v == "1") {
++            return None;
++        }
+         let p = tower.base.p;
+         if !(p > 1 << 24 && p < 1 << 31) || tower.base.w != 4 {
+             return None;
+diff --git a/crypto/txscript/tests/stwo_cairo_verifier.rs b/crypto/txscript/tests/stwo_cairo_verifier.rs
+index 86415b5..9727249 100644
+--- a/crypto/txscript/tests/stwo_cairo_verifier.rs
++++ b/crypto/txscript/tests/stwo_cairo_verifier.rs
+@@ -20,6 +20,16 @@ use kaspa_txscript::{
+ use kaspa_txscript_errors::TxScriptError;
+ use serde_json::Value;
+ 
++// Stripped build: these opcodes are not in the engine (unknown opcode bytes); any use fails.
++#[allow(non_upper_case_globals)]
++const OpFieldBatchInv: u8 = 0xe3;
++#[allow(non_upper_case_globals)]
++const OpFieldFold: u8 = 0xe6;
++#[allow(non_upper_case_globals)]
++const OpMerkleMultiVerify: u8 = 0xe7;
++#[allow(non_upper_case_globals)]
++const OpFieldReduce: u8 = 0xe9;
++
+ const WIDTH: usize = 5;
+ pub const VALUE: u64 = 1_000_000_000;
+ pub const FEE: u64 = 50_000_000;
+@@ -586,7 +596,64 @@ impl G {
+         self.drop_slot("powers_x");
+         self.take("powers_v");
+     }
++    fn bp_mul(&mut self, m: usize, w: usize) {
++        self.num(1);
++        self.num(0);
++        self.num(1);
++        self.num(m as i64);
++        self.op(OpFieldBitProduct, 6, Some(w * m));
++    }
++    fn batch_inv_tree(&mut self, n: usize) {
++        let w = self.top().width / n;
++        let one = [e4(1), vec![0; w - 4]].concat();
++        let id = self.s.len();
++        let mut levels: Vec<(usize, usize)> = vec![];
++        let mut cur = n;
++        while cur > 1 {
++            let l = levels.len();
++            let p = cur + cur % 2;
++            if p != cur {
++                self.data(&one);
++                self.cat();
++            }
++            let h = p / 2;
++            let (x, a, b) = (format!("BI{id}x{l}"), format!("BI{id}a{l}"), format!("BI{id}b{l}"));
++            self.name(&x);
++            self.pick(&x);
++            self.substr(0, w * h);
++            self.name(&a);
++            self.take(&x);
++            self.substr(w * h, w * p);
++            self.name(&b);
++            self.pick(&a);
++            self.pick(&b);
++            self.bp_mul(h, w);
++            levels.push((cur, p));
++            cur = h;
++        }
++        self.op(OpFieldInv, 1, Some(w));
++        for l in (0..levels.len()).rev() {
++            let (nl, p) = levels[l];
++            let h = p / 2;
++            let r = format!("BI{id}r{l}");
++            self.name(&r);
++            self.pick(&r);
++            self.take(&format!("BI{id}b{l}"));
++            self.bp_mul(h, w);
++            self.take(&r);
++            self.take(&format!("BI{id}a{l}"));
++            self.bp_mul(h, w);
++            self.cat();
++            if p != nl {
++                self.substr(0, w * nl);
++            }
++        }
++    }
+     fn batch_inv(&mut self, n: usize) {
++        if ops3() {
++            self.batch_inv_tree(n);
++            return;
++        }
+         let w = self.top().width / n;
+         let off = self.witness_slot(w).expect("OpFieldBatchInv needs an inverse witness region");
+         self.read(off, w);
+@@ -756,7 +823,9 @@ fn build_inner(pf: &Proof, opts: &Opts, reserve: Option<usize>) -> Parts {
+     set_field(field_of(pf));
+     let fw = fw();
+     let v2 = opts.v2 || std::env::var("STWO_V2").is_ok_and(|v| v == "1");
+-    USE_REDUCE_OP.with(|c| c.set(v2));
++    let ops3 = std::env::var("STWO_OPS3").is_ok_and(|v| v == "1");
++    OPS3.with(|c| c.set(ops3));
++    USE_REDUCE_OP.with(|c| c.set(v2 && !ops3));
+     let v3 = opts.v3 || std::env::var("STWO_V3").is_ok_and(|v| v == "1");
+     let n_queries = pf.c("n_queries") as usize;
+     let log_n = pf.c("log_eval_size");
+@@ -2180,10 +2249,14 @@ fn vector_onetx(v: &VecCtx) -> (Built, Vec<(String, usize)>) {
+     let mut payload = v.pl[..v.q_base].to_vec();
+     payload.extend_from_slice(v.ctx);
+     let rel = |payload: &Vec<u8>| payload.len() - v.q_base;
++    let ops3 = ops3();
+     let wsec = rel(&payload);
+-    payload.extend(vec![0u8; k * (fw + 4)]);
++    if !ops3 {
++        payload.extend(vec![0u8; k * (fw + 4)]);
++    }
+     let mut leaf_sec = [0usize; 4];
+     let mut tree_sib = vec![];
++    let mut path_sec = [0usize; 4];
+     for t in 0..4 {
+         let len = 4 * v.n_cols[t];
+         leaf_sec[t] = rel(&payload);
+@@ -2194,12 +2267,21 @@ fn vector_onetx(v: &VecCtx) -> (Built, Vec<(String, usize)>) {
+             let path: Vec<Vec<u8>> = rec(j, v.ql.path[t], 32 * log_n as usize).chunks(32).map(|c| c.to_vec()).collect();
+             openings.push((v.queries[j] as u64, vec![leaf], path));
+         }
++        if ops3 {
++            path_sec[t] = rel(&payload);
++            for j in 0..k {
++                payload.extend_from_slice(rec(j, v.ql.path[t], 32 * log_n as usize));
++            }
++            tree_sib.push((0, 0));
++            continue;
++        }
+         let sib = multi_siblings(&openings, 0, log_n);
+         tree_sib.push((rel(&payload), sib.len()));
+         payload.extend_from_slice(&sib);
+     }
+     let mut coset_sec = vec![];
+     let mut fri_tree = vec![];
++    let mut fri_path_sec = vec![];
+     let mut shift = 0u32;
+     for (l, &step) in v.steps.iter().enumerate() {
+         let n = 1usize << step;
+@@ -2207,14 +2289,23 @@ fn vector_onetx(v: &VecCtx) -> (Built, Vec<(String, usize)>) {
+         let (leaf_len, log_m, depth) = if packed { (4 * fw, step - 2, log_n - shift - 2) } else { (fw, step, log_n - shift) };
+         coset_sec.push(rel(&payload));
+         let mut openings = vec![];
++        let plen = 32 * (log_n - shift - step) as usize;
+         for j in 0..k {
+             let coset = rec(j, v.ql.fri_witness[l], fw * n).to_vec();
+             payload.extend_from_slice(&coset);
+-            let plen = 32 * (log_n - shift - step) as usize;
+             let path: Vec<Vec<u8>> = rec(j, v.ql.fri_path[l], plen).chunks(32).map(|c| c.to_vec()).collect();
+             let leaves: Vec<Vec<u8>> = coset.chunks(leaf_len).map(|c| c.to_vec()).collect();
+             openings.push(((v.queries[j] >> (shift + step)) as u64, leaves, path));
+         }
++        if ops3 {
++            fri_path_sec.push(rel(&payload));
++            for j in 0..k {
++                payload.extend_from_slice(rec(j, v.ql.fri_path[l], plen));
++            }
++            fri_tree.push((0, 0, depth, shift + step, log_m, leaf_len));
++            shift += step;
++            continue;
++        }
+         let sib = multi_siblings(&openings, log_m, depth);
+         fri_tree.push((rel(&payload), sib.len(), depth, shift + step, log_m, leaf_len));
+         payload.extend_from_slice(&sib);
+@@ -2247,7 +2338,9 @@ fn vector_onetx(v: &VecCtx) -> (Built, Vec<(String, usize)>) {
+ 
+     let mut g = v.g_setup.clone();
+     g.base = v.q_base;
+-    g.wregion = Some((wsec, wsec + k * (fw + 4)));
++    if !ops3 {
++        g.wregion = Some((wsec, wsec + k * (fw + 4)));
++    }
+     g.mark("setup");
+     define_secure_tower(&mut g);
+     g.data(v.digest);
+@@ -2299,11 +2392,33 @@ fn vector_onetx(v: &VecCtx) -> (Built, Vec<(String, usize)>) {
+         }
+     }
+     g.name("AB");
+-    for l in 0..v.steps.len() {
+-        let name = format!("fa{l}_0");
+-        let i = v.alpha_index.iter().position(|n| *n == name).unwrap();
+-        g.read(v.c_alpha + fw * i, fw);
+-        g.name(&name);
++    let n_layers_all = v.steps.len();
++    let s_all = v.steps[0];
++    if ops3 {
++        assert!(v.v2 && v.steps.iter().all(|&s| s == s_all), "STWO_OPS3 needs STWO_V2=1 and equal FRI steps");
++        for f in 0..s_all {
++            for l in 0..n_layers_all {
++                let name = format!("fa{l}_{f}");
++                let i = v.alpha_index.iter().position(|n| *n == name).unwrap();
++                g.read(v.c_alpha + fw * i, fw);
++                if l > 0 {
++                    g.cat();
++                }
++            }
++            let h = 1usize << (s_all - 1 - f);
++            let idx: Vec<u8> = (0..n_layers_all).flat_map(|l| std::iter::repeat_n(l as u16, h)).flat_map(|x| x.to_le_bytes()).collect();
++            g.data(&idx);
++            g.num(fw as i64);
++            g.op(OpGather, 3, Some(fw * n_layers_all * h));
++            g.name(&format!("AL{f}"));
++        }
++    } else {
++        for l in 0..v.steps.len() {
++            let name = format!("fa{l}_0");
++            let i = v.alpha_index.iter().position(|n| *n == name).unwrap();
++            g.read(v.c_alpha + fw * i, fw);
++            g.name(&name);
++        }
+     }
+     g.mark("query prologue");
+ 
+@@ -2500,6 +2615,126 @@ fn vector_onetx(v: &VecCtx) -> (Built, Vec<(String, usize)>) {
+         g.mark("FRI points + batch-inverted twiddles");
+ 
+         g.tower(TowerKind::Secure);
++        if ops3 {
++            // All FRI layers fold together, one round at a time: D = e - o (Dot), alpha * twiddle
++            // (BitProduct), D * that (BitProduct), e + o + D * alpha * twiddle (Gather, Dot).
++            let (s, nl) = (s_all as usize, n_layers_all);
++            let n = 1usize << s;
++            for l in 0..nl {
++                g.read(coset_sec[l] + j * fw * n, fw * n);
++                if l > 0 {
++                    g.cat();
++                }
++            }
++            g.name("VA");
++            for f in 0..s {
++                let h = 1usize << (s - 1 - f);
++                let hh = nl * h;
++                g.pick("VA");
++                g.data(&[e4(1), e4(P - 1)].concat());
++                g.num(2);
++                g.num(hh as i64);
++                g.op(OpFieldDot, 4, Some(fw * hh));
++                g.name("FD");
++                let toff = n - (n >> f);
++                let tidx: Vec<u8> =
++                    (0..nl).flat_map(|l| (0..h).map(move |i| (l * (n - 1) + toff + i) as u16)).flat_map(|x| x.to_le_bytes()).collect();
++                g.pick(&format!("AL{f}"));
++                g.pick("TWI");
++                g.data(&tidx);
++                g.num(4);
++                g.op(OpGather, 3, Some(4 * hh));
++                g.bp_mul(hh, fw);
++                g.take("FD");
++                g.bp_mul(hh, fw);
++                g.take("VA");
++                g.swap();
++                g.cat();
++                let idx3: Vec<u8> =
++                    (0..hh).flat_map(|i| [2 * i, 2 * i + 1, 2 * hh + i]).flat_map(|x| (x as u16).to_le_bytes()).collect();
++                g.data(&idx3);
++                g.num(fw as i64);
++                g.op(OpGather, 3, Some(fw * 3 * hh));
++                g.data(&e4(1).repeat(3));
++                g.num(3);
++                g.num(hh as i64);
++                g.op(OpFieldDot, 4, Some(fw * hh));
++                g.name("VA");
++            }
++            g.take("cur");
++            g.take("VA");
++            g.cat();
++            g.name("LHS");
++            let mut shift = 0u32;
++            for l in 0..nl {
++                g.pick("q");
++                if shift > 0 {
++                    g.num(1i64 << shift);
++                    g.op(OpDiv, 2, Some(0));
++                }
++                g.num(n as i64);
++                g.op(OpMod, 2, Some(0));
++                g.num(fw as i64);
++                g.op(OpMul, 2, Some(0));
++                g.num((g.base + coset_sec[l] + j * fw * n) as i64);
++                g.op(OpAdd, 2, Some(0));
++                g.read_dyn(fw);
++                if l > 0 {
++                    g.cat();
++                }
++                shift += s as u32;
++            }
++            g.read(v.c_last, fw);
++            g.cat();
++            g.take("LHS");
++            g.check("FRI coset values and last layer");
++            g.drop_slot("TWI");
++            g.mark("FRI folds");
++            for t in 0..4 {
++                g.num(0);
++                g.read(leaf_sec[t] + j * 4 * v.n_cols[t], 4 * v.n_cols[t]);
++                g.blake();
++                g.pick("q");
++                merkle_path(&mut g, path_sec[t] + j * 32 * log_n as usize, log_n);
++                match t {
++                    0 => g.pick("root"),
++                    _ => g.read(v.c_trace + 32 * (t - 1), 32),
++                }
++                g.check(&format!("trace tree {t} root"));
++            }
++            let mut shift = 0u32;
++            for (l, &step) in v.steps.iter().enumerate() {
++                let n = 1usize << step;
++                let packed = step > 1 && log_n - shift >= 2;
++                let leaves = if packed { n / 4 } else { n };
++                g.num(0);
++                for c in 0..leaves {
++                    g.read(coset_sec[l] + j * fw * n + fw * (n / leaves) * c, fw * (n / leaves));
++                    g.blake();
++                }
++                let mut width = leaves;
++                while width > 1 {
++                    for pair in 0..width / 2 {
++                        g.roll(width - 1 - pair);
++                        g.roll(width - 1 - pair);
++                        g.cat();
++                        g.blake();
++                    }
++                    width /= 2;
++                }
++                g.pick("q");
++                g.num(1i64 << (shift + step));
++                g.op(OpDiv, 2, Some(0));
++                let depth = log_n - shift - step;
++                merkle_path(&mut g, fri_path_sec[l] + j * 32 * depth as usize, depth);
++                g.read(v.c_fri + 32 * l, 32);
++                g.check(&format!("FRI layer {l} root"));
++                shift += step;
++            }
++            g.drop_slot("q");
++            g.mark("Merkle paths (per query)");
++            continue;
++        }
+         let (mut shift, mut off) = (0u32, 0usize);
+         for (l, &step) in v.steps.iter().enumerate() {
+             let n = 1usize << step;
+@@ -2534,7 +2769,7 @@ fn vector_onetx(v: &VecCtx) -> (Built, Vec<(String, usize)>) {
+         g.mark("FRI folds");
+     }
+ 
+-    if k > 0 {
++    if k > 0 && !ops3 {
+         for t in 0..4 {
+             g.read(leaf_sec[t], k * 4 * v.n_cols[t]);
+             g.read(v.c_pos, 4 * k);
+@@ -2572,7 +2807,9 @@ fn vector_onetx(v: &VecCtx) -> (Built, Vec<(String, usize)>) {
+     g.mark("end");
+     let _ = pf;
+     let marks = g.marks.clone();
+-    assert_eq!(g.wregion.unwrap().0, wsec + k * (fw + 4), "per-query inverse witnesses");
++    if !ops3 {
++        assert_eq!(g.wregion.unwrap().0, wsec + k * (fw + 4), "per-query inverse witnesses");
++    }
+     measure::fill_witness(&g.s, &mut payload, &g.wit);
+     (Built { redeem: g.s, payload, checks: g.checks }, marks)
+ }
+@@ -3380,6 +3617,13 @@ fn pointwise_mul(g: &mut G) {
+ 
+ thread_local! {
+     static USE_REDUCE_OP: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
++    // Measurement copy: STWO_OPS3=1 keeps only OpFieldDot, OpGather and OpFieldBitProduct of the added
++    // opcodes; batch inverses, FRI folds and Merkle checks are built from them and #1195's opcodes.
++    static OPS3: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
++}
++
++fn ops3() -> bool {
++    OPS3.with(|c| c.get())
+ }
+ 
+ fn reduce_words(g: &mut G, n: usize) {
