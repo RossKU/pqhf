@@ -55,6 +55,41 @@ Priced at **2,400 units per permutation, a placeholder**: OpBlake2s on a 64-byte
 - **No blowup up to 128 fits one transaction.** At blowup 128 the compute is 0.91M with a 2×3 fast-path shape (1.8 times the limit) and 2.76M without it; the proof alone is 2.2 times the transient limit, and the Merkle scripts (17,178 permutations × 16 bytes) add 1.1 blocks more.
 - **What then matters most:** the field arithmetic, no longer Poseidon2. Without OpFieldDot and OpFieldBitProduct the field parts cost 13.2M (blowup 128) to 15.7M (blowup 4) instead of 2.3M to 2.8M. The 31-bit speedup comes next, but only with a 2×3 shape for KoalaBear^6 (2.3M → 0.47M); today it does not apply. Of what is left, the unscripted per-proof work (jagged evaluation, LogUp GKR, zerocheck: 2.12M generic, 0.40M with a 2×3 shape) dominates, and on the transient side a multi-opening form of the Poseidon2 Merkle check, as OpMerkleMultiVerify does for byte hashes, would remove the per-permutation script bytes and the repeated tree nodes. OpGather and OpFieldBatchInv save little; OpFieldFold, OpFieldReduce and OpMerkleMultiVerify (byte hashes only) do not apply.
 
+## One transaction at 128 proven bits: what it would take *(model)*
+
+Goal: SP1's own final proof, at 128.0+ proven bits under the shared rule (chain included), verified in one transaction (500,000 compute mass counting 1 per byte, 1,000,000 transient mass, so about 250 KB), with the 7 opcodes, a native Poseidon2 opcode and a 2×3 fast-path shape for KoalaBear^6; prover-side changes allowed, the lowest blowup preferred. [onetx.py](onetx.py) (output in [results/onetx.txt](results/onetx.txt)) builds on soundness_sp1.py (extended with the fold arity and a final polynomial) and on the measured counts and parts. Poseidon2 is priced at a **placeholder**: 2,550 units per standalone call (OpBlake2s on 64 bytes plus moving its operands) and 1,000 per node or sponge block inside a multi-opening opcode (as OpMerkleMultiVerify prices a 64-byte block), until bench/proto/RESULTS.md gives a price.
+
+Each step adds to the previous ones; the row gives the lowest blowup that fits, or the best one if none does (compute / transient, limits 500K / 1,000K).
+
+| Step | Who changes | Lowest blowup that fits (queries) | Proof | Compute | Transient |
+| --- | --- | --- | --- | --- | --- |
+| A. KoalaBear^6 in every layer, native Poseidon2 opcode | prover (large), verifier (opcode) | none; at 128: 33 queries | 544 KB | 1,525K | 3,154K |
+| B. + Poseidon2 multi-opening: shared nodes sent and hashed once | prover (small), verifier (opcode) | none; at 128: 33 | 407 KB | 902K | 1,690K |
+| C. + fold arity 16 (Basefold commits every 4 rounds) | prover and verifier (moderate) | none; at 128: 33 | 263 KB | 733K | 1,087K |
+| D. + final polynomial of 2^8 values | prover (small) | none; at 128: 33 | 236 KB | 675K | 979K |
+| E. + 26-bit query PoW | prover (configuration) | none; at 128: 31 | 229 KB | 663K | 947K |
+| F. + additions inside OpFieldDot | verifier script | none; at 128: 31 | 229 KB | 504K | 947K |
+| G. + a final circuit of 2^18 rows and half the columns | prover (a shrink-like final layer) | **8** (69 queries) | 231 KB | 446K | 955K |
+| H. + 32-bit query PoW | prover (configuration) | 8 (65) | 222 KB | 430K | 916K |
+
+The trade-off for the recipe A–G (KoalaBear^6, multi-opening, arity 16, final polynomial 2^8, 26-bit PoW, a 2^18-row final circuit):
+
+| Final layer blowup | Queries | Proven bits (chain) | Proof | Compute | Transient | Fits | Final layer's LDE and Merkle trees |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 4 | 104 | 128.7 | 295 KB | 560K | 1,219K | no | 2^20 per stacked column (¼ of today's compress layer) |
+| 8 | 69 | 128.3 | 231 KB | 446K | 955K | yes (4.5% transient margin) | 2^21 (½) |
+| 16 | 52 | 128.7 | 199 KB | 389K | 822K | yes | 2^22 (as today's compress layer) |
+| 32 | 42 | 129.3 | 180 KB | 355K | 743K | yes | 2^23 (2×) |
+| 64 | 35 | 129.0 | 166 KB | 331K | 685K | yes | 2^24 (4×) |
+| 128 | 30 | 128.6 | 156 KB | 313K | 643K | yes | 2^25 (8×) |
+
+Prover memory and time: the final layer's commit phase grows with its codeword (last column, relative to today's compress layer of 2^20 rows at blowup 4, which with the rest of the pipeline took about 4 minutes and 16 GB). The earlier layers (core shard, recursion) stay at blowup 4 and dominate the prover; KoalaBear^6 makes their extension-field data 1.5 times larger. The 26-bit PoW costs about 2^26 Poseidon2 permutations, seconds on a desktop *(model)*.
+
+- **Smallest change set that reaches one transaction** (model, placeholder Poseidon2 price): KoalaBear^6 in every layer; in the final layer only: a 2^18-row shrink-like circuit, Basefold folding by 16, a final polynomial of 2^8 values, shared Merkle nodes, 26-bit query PoW; blowup 8 (tight) or 16 (margin 22% compute, 18% transient). Without the smaller final circuit no blowup up to 128 fits; fold arity 16 is the most effective single step (alone with the smaller circuit it fits at blowup 32).
+- **Effort.** The secure field is the large part and gates everything: under this rule KoalaBear^4 caps every layer near 84 proven bits, and every layer of the chain must reach 128. KoalaBear has no cubic binomial, so degree 6 needs a new 2×3 extension type in Plonky3/slop (about 400 to 600 lines), and SP1's recursion VM works in 4-limb blocks (`Block<T>([T; D])`, `D = 4` in sp1-recursion-executor; 35 files name `BinomialExtensionField<_, 4>`), so its executor, chips, compiler and circuits would move to 6 limbs or emulate them: thousands of lines and new verifying keys. The rest is final-layer only and moderate: SP1 already proves a shrink layer of 2^18 stacked rows (blowup 8, 22-bit PoW) before its BN254 wrap; fold arity 16 in slop-basefold's prover and verifier (about 300 to 500 lines), the early final polynomial (100 to 200), shared Merkle nodes in the final proof (100 to 150), and the PoW bits (configuration). None of these is implemented: each needs a new proof pipeline and recursion keys, which the memory budget of this run does not allow.
+- **Sensitivity.** With a Poseidon2 node at 500 units blowup 8 has 84K of compute margin; at 2,000 units the recipe needs blowup 16, at 3,000 still blowup 16 (487K). A final circuit with 75% of the columns needs blowup 16; with all of them (2^18 rows), blowup 64.
+- **Measured check of the path-sharing model.** On the real proof's 124 query indices, sharing nodes cuts the digests of all 22 trees from 33,976 to 15,499 (−54%); the model gives 15,290.
+
 ## Opcodes and hashes (compute saved by each, or the cost of each hash part)
 
 | Row | Native (124 queries, KoalaBear^4) | 128 proven bits (117 queries, blowup 4, KoalaBear^6) |
