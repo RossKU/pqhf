@@ -1,0 +1,582 @@
+diff --git a/crypto/txscript/src/field.rs b/crypto/txscript/src/field.rs
+index 2b76bc4..b05e8bc 100644
+--- a/crypto/txscript/src/field.rs
++++ b/crypto/txscript/src/field.rs
+@@ -2,6 +2,19 @@ use crate::TxScriptError;
+ use num_bigint::BigUint;
+ 
+ const DEFINE_UNITS_PER_BYTE: u64 = 20;
++pub const DEFINE_FIXED: u64 = 10000;
++
++pub const VEC_FIXED: u64 = 3600;
++pub const VEC_PER_ELEMENT: u64 = 10;
++pub const VEC_PER_BASE_MUL: u64 = 44;
++pub const FIELD_OP_FIXED: u64 = 2900;
++pub const BIT_PRODUCT_FIXED: u64 = 700;
++
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub enum VecOp {
++    Dot,
++    BitProduct,
++}
+ 
+ #[derive(Clone, Copy)]
+ pub enum FieldOp {
+@@ -14,7 +27,7 @@ pub enum FieldOp {
+ pub struct Field(Inner);
+ 
+ enum Inner {
+-    Small(Tower<u64>),
++    Small(Tower<SmallP>),
+     Big(Tower<BigUint>),
+ }
+ 
+@@ -29,7 +42,7 @@ impl Field {
+             return fail("field modulus must be at least 2");
+         }
+         Ok(Self(match u64::try_from(&p) {
+-            Ok(p) => Inner::Small(Tower::new(p, levels)?),
++            Ok(p) => Inner::Small(Tower::new(SmallP::new(p), levels)?),
+             Err(_) => Inner::Big(Tower::new(p, levels)?),
+         }))
+     }
+@@ -39,7 +52,9 @@ impl Field {
+             Some((&2, rest)) if rest.iter().all(|b| *b == 0) => 8,
+             _ => 1,
+         };
+-        DEFINE_UNITS_PER_BYTE.saturating_mul((p.len() as u64).saturating_add((levels as u64).saturating_mul(per_byte)))
++        DEFINE_UNITS_PER_BYTE
++            .saturating_mul((p.len() as u64).saturating_add((levels as u64).saturating_mul(per_byte)))
++            .saturating_add(DEFINE_FIXED)
+     }
+ 
+     pub fn units(&self, op: FieldOp, width: usize) -> Result<u64, TxScriptError> {
+@@ -55,6 +70,27 @@ impl Field {
+             Inner::Big(t) => t.apply(op, a, b),
+         }
+     }
++
++    pub fn vec_units(&self, op: VecOp, lens: &[usize], counts: &[usize]) -> Result<u64, TxScriptError> {
++        match &self.0 {
++            Inner::Small(t) => t.vec_units(op, lens, counts),
++            Inner::Big(t) => t.vec_units(op, lens, counts),
++        }
++    }
++
++    pub fn dot(&self, a: &[u8], b: &[u8], n: usize, m: usize) -> Result<Vec<u8>, TxScriptError> {
++        match &self.0 {
++            Inner::Small(t) => t.dot(a, b, n, m),
++            Inner::Big(t) => t.dot(a, b, n, m),
++        }
++    }
++
++    pub fn bit_product(&self, init: &[u8], bases: &[u8], q: u64, lo: u32, n: usize, m: usize) -> Result<Vec<u8>, TxScriptError> {
++        match &self.0 {
++            Inner::Small(t) => t.bit_product(init, bases, q, lo, n, m),
++            Inner::Big(t) => t.bit_product(init, bases, q, lo, n, m),
++        }
++    }
+ }
+ 
+ trait Base {
+@@ -74,28 +110,47 @@ trait Base {
+     fn inv(&self, a: &Self::E) -> Option<Self::E>;
+ }
+ 
+-impl Base for u64 {
++#[derive(Clone, Copy)]
++struct SmallP {
++    p: u64,
++    m: u64,
++    w: usize,
++}
++
++impl SmallP {
++    fn new(p: u64) -> Self {
++        let m = if p <= 1 << 32 { ((1u128 << 64) / p as u128) as u64 } else { 0 };
++        let w = ((64 - (p - 1).leading_zeros()) as usize).div_ceil(8).max(1);
++        Self { p, m, w }
++    }
++}
++
++impl Base for SmallP {
+     type E = u64;
+     fn width(&self) -> usize {
+-        ((64 - (self - 1).leading_zeros()) as usize).div_ceil(8).max(1)
++        self.w
+     }
+     fn packed(&self) -> bool {
+-        *self == 2
++        self.p == 2
+     }
+     fn prices(&self) -> (u64, u64, u64) {
+-        match *self <= 1 << 32 {
+-            true => (150, 80, 4500),
+-            false => (150, 140, 8000),
++        match self.p <= 1 << 32 {
++            true => (250, 150, 4500),
++            false => (250, 250, 8000),
+         }
+     }
+     fn decode(&self, bytes: &[u8]) -> Option<u64> {
++        if let Ok(b4) = <[u8; 4]>::try_from(bytes) {
++            let v = u32::from_le_bytes(b4) as u64;
++            return (v < self.p).then_some(v);
++        }
+         let mut buf = [0u8; 8];
+         buf[..bytes.len()].copy_from_slice(bytes);
+         let v = u64::from_le_bytes(buf);
+-        (v < *self).then_some(v)
++        (v < self.p).then_some(v)
+     }
+     fn encode(&self, e: &u64, out: &mut Vec<u8>) {
+-        out.extend_from_slice(&e.to_le_bytes()[..self.width()]);
++        out.extend_from_slice(&e.to_le_bytes()[..self.w]);
+     }
+     fn zero(&self) -> u64 {
+         0
+@@ -105,24 +160,29 @@ impl Base for u64 {
+     }
+     fn add(&self, a: &u64, b: &u64) -> u64 {
+         let (s, carry) = a.overflowing_add(*b);
+-        if carry || s >= *self { s.wrapping_sub(*self) } else { s }
++        if carry || s >= self.p { s.wrapping_sub(self.p) } else { s }
+     }
+     fn sub(&self, a: &u64, b: &u64) -> u64 {
+-        if a >= b { a - b } else { a + (self - b) }
++        if a >= b { a - b } else { a + (self.p - b) }
+     }
+     fn mul(&self, a: &u64, b: &u64) -> u64 {
+-        match *self <= 1 << 32 {
+-            true => a * b % self,
+-            false => ((*a as u128 * *b as u128) % *self as u128) as u64,
++        match self.m {
++            0 => ((*a as u128 * *b as u128) % self.p as u128) as u64,
++            m => {
++                let x = a.wrapping_mul(*b);
++                let q = ((x as u128 * m as u128) >> 64) as u64;
++                let r = x.wrapping_sub(q.wrapping_mul(self.p));
++                if r >= self.p { r - self.p } else { r }
++            }
+         }
+     }
+     fn inv(&self, a: &u64) -> Option<u64> {
+-        let (mut r0, mut r1, mut t0, mut t1) = (*self as i128, *a as i128, 0i128, 1i128);
++        let (mut r0, mut r1, mut t0, mut t1) = (self.p as i128, *a as i128, 0i128, 1i128);
+         while r1 != 0 {
+             let q = r0 / r1;
+             (r0, r1, t0, t1) = (r1, r0 - q * r1, t1, t0 - q * t1);
+         }
+-        (r0 == 1).then(|| t0.rem_euclid(*self as i128) as u64)
++        (r0 == 1).then(|| t0.rem_euclid(self.p as i128) as u64)
+     }
+ }
+ 
+@@ -133,7 +193,7 @@ impl Base for BigUint {
+     }
+     fn prices(&self) -> (u64, u64, u64) {
+         let l = self.bits().div_ceil(64) + 1;
+-        (650 * l - 500, 160 * l * l, 8000 * l * l * l)
++        (5500 + 100 * l, 8000 + 60 * l * l, 8000 * l * l * l)
+     }
+     fn decode(&self, bytes: &[u8]) -> Option<BigUint> {
+         let v = BigUint::from_bytes_le(bytes);
+@@ -225,7 +285,7 @@ impl<B: Base> Tower<B> {
+                 .saturating_mul(d.saturating_mul(count).saturating_add(d.saturating_mul(d).saturating_mul(d)))
+                 .saturating_add(inv.saturating_mul(d)),
+         };
+-        Ok(u64::try_from(units).unwrap_or(u64::MAX))
++        Ok(u64::try_from(units).unwrap_or(u64::MAX).saturating_add(FIELD_OP_FIXED))
+     }
+ 
+     fn decode(&self, bytes: &[u8], degree: usize) -> Result<Vec<B::E>, TxScriptError> {
+@@ -286,6 +346,24 @@ impl<B: Base> Tower<B> {
+             return;
+         }
+         let (k, terms) = &self.levels[t - 1];
++        if t == 1 {
++            let r = &mut scratch[..2 * k - 1];
++            r.iter_mut().for_each(|v| *v = self.base.zero());
++            for i in 0..*k {
++                for j in 0..*k {
++                    let p = self.base.mul(&x[i], &y[j]);
++                    r[i + j] = self.base.add(&r[i + j], &p);
++                }
++            }
++            for m in (*k..2 * k - 1).rev() {
++                for (i, c) in terms {
++                    let p = self.base.mul(&c[0], &r[m]);
++                    r[m - k + i] = self.base.add(&r[m - k + i], &p);
++                }
++            }
++            out.clone_from_slice(&r[..*k]);
++            return;
++        }
+         let s = x.len() / k;
+         let (r, rest) = scratch.split_at_mut((2 * k - 1) * s);
+         let (tmp, rest) = rest.split_at_mut(s);
+@@ -328,6 +406,169 @@ impl<B: Base> Tower<B> {
+     }
+ }
+ 
++impl<B: Base> Tower<B> {
++    fn mul_count(&self, t: usize) -> u64 {
++        let c = self.levels[..t].iter().fold(1u128, |c, (k, terms)| c.saturating_mul((k * k + (k - 1) * terms.len()) as u128));
++        u64::try_from(c).unwrap_or(u64::MAX)
++    }
++
++    fn mixed_count(&self, tx: usize, ty: usize) -> u64 {
++        let (hi, lo) = if tx >= ty { (tx, ty) } else { (ty, tx) };
++        let ratio = (self.degree(hi) / self.degree(lo)) as u64;
++        ratio.saturating_mul(self.mul_count(lo))
++    }
++
++    fn degree(&self, t: usize) -> usize {
++        self.levels[..t].iter().fold(1usize, |d, (k, _)| d.saturating_mul(*k))
++    }
++
++    fn elem_units(&self, base_muls: u64) -> u64 {
++        let (_, mul, _) = self.base.prices();
++        VEC_PER_ELEMENT.saturating_add(VEC_PER_BASE_MUL.saturating_mul(base_muls).saturating_mul(mul) / 80)
++    }
++
++    fn shape(&self, len: usize, count: usize) -> Result<(usize, usize), TxScriptError> {
++        if count == 0 || !len.is_multiple_of(count) {
++            return fail("vector length is not a multiple of the element count");
++        }
++        self.level(len / count)
++    }
++
++    fn result_fits(&self, t: usize, count: usize) -> Result<(), TxScriptError> {
++        match count.saturating_mul(self.bytes(self.degree(t))) <= crate::MAX_SCRIPT_ELEMENT_SIZE {
++            true => Ok(()),
++            false => fail("vector result exceeds the element size limit"),
++        }
++    }
++
++    fn vec_units(&self, op: VecOp, lens: &[usize], counts: &[usize]) -> Result<u64, TxScriptError> {
++        let elems = |n: usize, per: u64| (n as u64).saturating_mul(per);
++        let body = match op {
++            VecOp::Dot => {
++                let (n, m) = (counts[0], counts[1]);
++                let (ta, _) = self.shape(lens[0], n.checked_mul(m).ok_or(TxScriptError::InvalidState("dot size".into()))?)?;
++                let (tb, _) = self.shape(lens[1], n)?;
++                self.result_fits(ta.max(tb), m)?;
++                elems(n.saturating_mul(m), self.elem_units(self.mixed_count(ta, tb)))
++            }
++            VecOp::BitProduct => {
++                let (n, m) = (counts[0], counts[1]);
++                let (ti, _) = self.shape(lens[0], m)?;
++                let (tb, _) = self.shape(lens[1], n.checked_mul(m).ok_or(TxScriptError::InvalidState("bit product size".into()))?)?;
++                let t = ti.max(tb);
++                self.result_fits(t, m)?;
++                elems(n.saturating_mul(m), self.elem_units(self.mixed_count(t, tb))).saturating_add(BIT_PRODUCT_FIXED)
++            }
++        };
++        Ok(VEC_FIXED.saturating_add(body))
++    }
++
++    fn decode_flat(&self, bytes: &[u8], count: usize) -> Result<(usize, usize, Vec<B::E>), TxScriptError> {
++        let (t, d) = self.shape(bytes.len(), count)?;
++        let w = bytes.len() / count;
++        let mut out = Vec::with_capacity(d.saturating_mul(count));
++        if self.base.packed() {
++            for chunk in bytes.chunks(w) {
++                out.extend(self.decode(chunk, d)?);
++            }
++        } else {
++            for c in bytes.chunks(self.base.width()) {
++                out.push(
++                    self.base.decode(c).ok_or_else(|| TxScriptError::InvalidState("field element is not canonical".to_string()))?,
++                );
++            }
++        }
++        Ok((t, d, out))
++    }
++
++    fn encode_flat(&self, e: &[B::E], d: usize) -> Vec<u8> {
++        let mut out = Vec::with_capacity(e.len().saturating_mul(self.base.width()));
++        if self.base.packed() {
++            for c in e.chunks(d) {
++                out.extend(self.encode(c));
++            }
++        } else {
++            e.iter().for_each(|v| self.base.encode(v, &mut out));
++        }
++        out
++    }
++
++    fn mul_mixed(&self, (tx, x): (usize, &[B::E]), (ty, y): (usize, &[B::E]), out: &mut [B::E], scratch: &mut [B::E]) {
++        let ((th, h), (tl, l)) = if tx >= ty { ((tx, x), (ty, y)) } else { ((ty, y), (tx, x)) };
++        if th == tl {
++            self.mul_into(th, h, l, out, scratch);
++            return;
++        }
++        let dl = l.len();
++        if tl == 0 {
++            for (o, c) in out.iter_mut().zip(h) {
++                *o = self.base.mul(c, &l[0]);
++            }
++            return;
++        }
++        for (o, c) in out.chunks_mut(dl).zip(h.chunks(dl)) {
++            self.mul_into(tl, c, l, o, scratch);
++        }
++    }
++
++    fn add_into(&self, acc: &mut [B::E], x: &[B::E]) {
++        acc.iter_mut().zip(x).for_each(|(a, b)| *a = self.base.add(a, b));
++    }
++
++    fn dot(&self, a: &[u8], b: &[u8], n: usize, m: usize) -> Result<Vec<u8>, TxScriptError> {
++        let (ta, da, av) = self.decode_flat(a, n.checked_mul(m).ok_or(TxScriptError::InvalidState("dot size".into()))?)?;
++        let (tb, db, bv) = self.decode_flat(b, n)?;
++        let (t, d) = if ta >= tb { (ta, da) } else { (tb, db) };
++        let zero = self.base.zero();
++        if ta == 0 && tb == 0 && !self.base.packed() {
++            let out: Vec<B::E> = av
++                .chunks(n)
++                .map(|row| row.iter().zip(&bv).fold(zero.clone(), |acc, (x, y)| self.base.add(&acc, &self.base.mul(x, y))))
++                .collect();
++            return Ok(self.encode_flat(&out, 1));
++        }
++        let mut out = vec![zero.clone(); d * m];
++        let mut prod = vec![zero.clone(); d];
++        let mut scratch = vec![zero; 4 * d];
++        let _ = t;
++        for r in 0..m {
++            let acc = &mut out[r * d..(r + 1) * d];
++            for i in 0..n {
++                let x = &av[(r * n + i) * da..(r * n + i + 1) * da];
++                let y = &bv[i * db..(i + 1) * db];
++                self.mul_mixed((ta, x), (tb, y), &mut prod, &mut scratch);
++                self.add_into(acc, &prod);
++            }
++        }
++        Ok(self.encode_flat(&out, d))
++    }
++
++    fn bit_product(&self, init: &[u8], bases: &[u8], q: u64, lo: u32, n: usize, m: usize) -> Result<Vec<u8>, TxScriptError> {
++        if n == 0 || m == 0 || lo as usize + n > 63 || q >> (lo as usize + n) != 0 {
++            return fail("bit product needs 1 <= n, lo + n <= 63 and q < 2^(lo + n)");
++        }
++        let (ti, di, iv) = self.decode_flat(init, m)?;
++        let (tb, db, bv) = self.decode_flat(bases, n.checked_mul(m).ok_or(TxScriptError::InvalidState("bit product size".into()))?)?;
++        let (t, d) = if ti >= tb { (ti, di) } else { (tb, self.degree(tb)) };
++        let zero = self.base.zero();
++        let mut out = vec![zero.clone(); d * m];
++        let mut tmp = vec![zero.clone(); d];
++        let mut scratch = vec![zero; 4 * d];
++        for r in 0..m {
++            let acc = &mut out[r * d..(r + 1) * d];
++            acc[..di].clone_from_slice(&iv[r * di..(r + 1) * di]);
++            for i in 0..n {
++                if (q >> (lo as usize + i)) & 1 == 1 {
++                    self.mul_mixed((t, acc), (tb, &bv[(r * n + i) * db..(r * n + i + 1) * db]), &mut tmp, &mut scratch);
++                    acc.clone_from_slice(&tmp);
++                }
++            }
++        }
++        Ok(self.encode_flat(&out, d))
++    }
++
++}
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+diff --git a/crypto/txscript/src/lib.rs b/crypto/txscript/src/lib.rs
+index 37509bc..d6b3aca 100644
+--- a/crypto/txscript/src/lib.rs
++++ b/crypto/txscript/src/lib.rs
+@@ -6,6 +6,11 @@ pub mod covenants;
+ mod data_stack;
+ pub mod error;
+ mod field;
++
++pub mod field_prices {
++    pub use crate::field::{BIT_PRODUCT_FIXED, DEFINE_FIXED, FIELD_OP_FIXED, VEC_FIXED, VEC_PER_BASE_MUL, VEC_PER_ELEMENT};
++    pub use crate::opcodes::{BLAKE2S_FIXED_UNITS, GATHER_FIXED_UNITS, GATHER_PER_ELEMENT_UNITS};
++}
+ pub mod hex;
+ pub mod opcodes;
+ pub mod result;
+diff --git a/crypto/txscript/src/opcodes/mod.rs b/crypto/txscript/src/opcodes/mod.rs
+index dcb92ef..64e2c1d 100644
+--- a/crypto/txscript/src/opcodes/mod.rs
++++ b/crypto/txscript/src/opcodes/mod.rs
+@@ -1,7 +1,7 @@
+ #[macro_use]
+ mod macros;
+ use crate::MAX_SCRIPT_ELEMENT_SIZE;
+-use crate::field::{Field, FieldOp};
++use crate::field::{Field, FieldOp, VecOp};
+ use crate::zk_precompiles::{parse_tag, verify_zk};
+ use crate::{
+     LOCK_TIME_THRESHOLD, MAX_TX_IN_SEQUENCE_NUM, NO_COST_OPCODE, SEQUENCE_LOCK_TIME_DISABLED, SEQUENCE_LOCK_TIME_MASK, ScriptSource,
+@@ -111,13 +111,17 @@ impl HashOpcodePricing {
+ }
+ 
+ const CHAIN_UNITS_PER_BLOCK: [u64; 4] = [1200, 900, 800, 1100];
++pub const BLAKE2S_FIXED_UNITS: u64 = 1500;
+ 
+ fn field_op<T: VerifiableTransaction, Reused: SigHashReusedValues>(vm: &mut TxScriptEngine<T, Reused>, op: FieldOp) -> OpCodeResult {
+     let (a, b) = match op {
+-        FieldOp::Inv => (vm.dstack.pop_raw::<1>()?[0].to_vec(), vec![]),
++        FieldOp::Inv => {
++            let [a] = vm.dstack.pop_raw()?;
++            (a, Default::default())
++        }
+         _ => {
+             let [a, b] = vm.dstack.pop_raw()?;
+-            (a.to_vec(), b.to_vec())
++            (a, b)
+         }
+     };
+     let field = vm.field.take().ok_or_else(|| TxScriptError::InvalidState("no field defined".to_string()))?;
+@@ -127,6 +131,26 @@ fn field_op<T: VerifiableTransaction, Reused: SigHashReusedValues>(vm: &mut TxSc
+     vm.dstack.push(out.into())
+ }
+ 
++fn with_field<T: VerifiableTransaction, Reused: SigHashReusedValues>(
++    vm: &mut TxScriptEngine<T, Reused>,
++    f: impl FnOnce(&mut TxScriptEngine<T, Reused>, &Field) -> OpCodeResult,
++) -> OpCodeResult {
++    let field = vm.field.take().ok_or_else(|| TxScriptError::InvalidState("no field defined".to_string()))?;
++    let r = f(vm, &field);
++    vm.field = Some(field);
++    r
++}
++
++fn vec_count(n: i64) -> Result<usize, TxScriptError> {
++    match usize::try_from(n) {
++        Ok(n) if (1..=MAX_SCRIPT_ELEMENT_SIZE).contains(&n) => Ok(n),
++        _ => Err(TxScriptError::InvalidState(format!("vector element count {n} outside 1..={MAX_SCRIPT_ELEMENT_SIZE}"))),
++    }
++}
++
++pub const GATHER_FIXED_UNITS: u64 = 2500;
++pub const GATHER_PER_ELEMENT_UNITS: u64 = 5;
++
+ pub(crate) struct OpCode<const CODE: u8> {
+     data: Vec<u8>,
+ }
+@@ -1531,7 +1555,7 @@ opcode_list! {
+ 
+     opcode OpBlake2s<0xdb, 1>(self, vm) {
+         let [data] = vm.dstack.pop_raw()?;
+-        vm.consume_script_units(HashOpcodePricing::Blake2s.script_units_for_data(data.len()))?;
++        vm.consume_script_units(ScriptUnits(BLAKE2S_FIXED_UNITS.saturating_add(HashOpcodePricing::Blake2s.chain_step_units(data.len()))))?;
+         vm.dstack.push(<blake2::Blake2s256 as blake2::Digest>::digest(&data).as_slice().into())
+     }
+ 
+@@ -1608,7 +1632,16 @@ opcode_list! {
+         Ok(())
+     }
+ 
+-    opcode OpUnknown225<0xe1, 1>(self, vm) Err(TxScriptError::InvalidOpcode(format!("{self:?}")))
++    opcode OpFieldDot<0xe1, 1>(self, vm) {
++        let [n, m]: [i64; 2] = vm.dstack.pop_items()?;
++        let [a, b] = vm.dstack.pop_raw()?;
++        let (n, m) = (vec_count(n)?, vec_count(m)?);
++        with_field(vm, |vm, field| {
++            vm.consume_script_units(ScriptUnits(field.vec_units(VecOp::Dot, &[a.len(), b.len()], &[n, m])?))?;
++            let out = field.dot(&a, &b, n, m)?;
++            vm.dstack.push(out.into())
++        })
++    }
+     opcode OpFieldInv<0xe2, 1>(self, vm) field_op(vm, FieldOp::Inv)
+ 
+     opcode OpUnknown227<0xe3, 1>(self, vm) Err(TxScriptError::InvalidOpcode(format!("{self:?}")))
+@@ -1616,9 +1649,49 @@ opcode_list! {
+     opcode OpUnknown229<0xe5, 1>(self, vm) Err(TxScriptError::InvalidOpcode(format!("{self:?}")))
+     opcode OpUnknown230<0xe6, 1>(self, vm) Err(TxScriptError::InvalidOpcode(format!("{self:?}")))
+     opcode OpUnknown231<0xe7, 1>(self, vm) Err(TxScriptError::InvalidOpcode(format!("{self:?}")))
+-    opcode OpUnknown232<0xe8, 1>(self, vm) Err(TxScriptError::InvalidOpcode(format!("{self:?}")))
++    opcode OpGather<0xe8, 1>(self, vm) {
++        let [width]: [i64; 1] = vm.dstack.pop_items()?;
++        let [src, idx] = vm.dstack.pop_raw()?;
++        let fail = |reason: String| Err(TxScriptError::InvalidState(reason));
++        let width = match usize::try_from(width) {
++            Ok(w) if (1..=MAX_SCRIPT_ELEMENT_SIZE).contains(&w) => w,
++            _ => return fail(format!("gather width {width} out of range")),
++        };
++        if src.len() % width != 0 || idx.is_empty() || idx.len() % 2 != 0 {
++            return fail(format!("gather of {} index bytes from {} bytes in elements of {width}", idx.len(), src.len()));
++        }
++        let count = idx.len() / 2;
++        if count.saturating_mul(width) > MAX_SCRIPT_ELEMENT_SIZE {
++            return fail("gather result exceeds the element size limit".to_string());
++        }
++        vm.consume_script_units(ScriptUnits(GATHER_FIXED_UNITS.saturating_add((count as u64).saturating_mul(GATHER_PER_ELEMENT_UNITS))))?;
++        let n_src = src.len() / width;
++        let mut out = Vec::with_capacity(count * width);
++        for c in idx.chunks(2) {
++            match u16::from_le_bytes([c[0], c[1]]) {
++                u16::MAX => out.resize(out.len() + width, 0),
++                i if (i as usize) < n_src => out.extend_from_slice(&src[i as usize * width..(i as usize + 1) * width]),
++                i => return fail(format!("gather index {i} outside {n_src} elements")),
++            }
++        }
++        vm.dstack.push(out.into())
++    }
+     opcode OpUnknown233<0xe9, 1>(self, vm) Err(TxScriptError::InvalidOpcode(format!("{self:?}")))
+-    opcode OpUnknown234<0xea, 1>(self, vm) Err(TxScriptError::InvalidOpcode(format!("{self:?}")))
++    opcode OpFieldBitProduct<0xea, 1>(self, vm) {
++        let [q, lo, n, m]: [i64; 4] = vm.dstack.pop_items()?;
++        let [init, bases] = vm.dstack.pop_raw()?;
++        let (n, m) = (vec_count(n)?, vec_count(m)?);
++        let lo = match u32::try_from(lo) {
++            Ok(lo) if lo < 63 => lo,
++            _ => return Err(TxScriptError::InvalidState(format!("bit product offset {lo} out of range"))),
++        };
++        let q = u64::try_from(q).map_err(|_| TxScriptError::InvalidState(format!("bit product selector {q} is negative")))?;
++        with_field(vm, |vm, field| {
++            vm.consume_script_units(ScriptUnits(field.vec_units(VecOp::BitProduct, &[init.len(), bases.len()], &[n, m])?))?;
++            let out = field.bit_product(&init, &bases, q, lo, n, m)?;
++            vm.dstack.push(out.into())
++        })
++    }
+     opcode OpUnknown235<0xeb, 1>(self, vm) Err(TxScriptError::InvalidOpcode(format!("{self:?}")))
+     opcode OpUnknown236<0xec, 1>(self, vm) Err(TxScriptError::InvalidOpcode(format!("{self:?}")))
+     opcode OpUnknown237<0xed, 1>(self, vm) Err(TxScriptError::InvalidOpcode(format!("{self:?}")))
+@@ -1776,15 +1849,12 @@ mod test {
+     fn test_opcode_invalid() {
+         let tests: Vec<Box<dyn OpCodeImplementation<PopulatedTransaction, SigHashReusedValuesUnsync>>> = vec![
+             opcodes::OpUnknown202::empty().expect("Should accept empty"),
+-            opcodes::OpUnknown225::empty().expect("Should accept empty"),
+             opcodes::OpUnknown227::empty().expect("Should accept empty"),
+             opcodes::OpUnknown228::empty().expect("Should accept empty"),
+             opcodes::OpUnknown229::empty().expect("Should accept empty"),
+             opcodes::OpUnknown230::empty().expect("Should accept empty"),
+             opcodes::OpUnknown231::empty().expect("Should accept empty"),
+-            opcodes::OpUnknown232::empty().expect("Should accept empty"),
+             opcodes::OpUnknown233::empty().expect("Should accept empty"),
+-            opcodes::OpUnknown234::empty().expect("Should accept empty"),
+             opcodes::OpUnknown235::empty().expect("Should accept empty"),
+             opcodes::OpUnknown236::empty().expect("Should accept empty"),
+             opcodes::OpUnknown237::empty().expect("Should accept empty"),
+diff --git a/crypto/txscript/src/wasm/opcodes.rs b/crypto/txscript/src/wasm/opcodes.rs
+index 4d51a08..f0905c7 100644
+--- a/crypto/txscript/src/wasm/opcodes.rs
++++ b/crypto/txscript/src/wasm/opcodes.rs
+@@ -261,16 +261,16 @@ pub enum Opcodes {
+     OpFieldMul = 0xde,
+     OpHashChain = 0xdf,
+     OpFieldDefine = 0xe0,
+-    OpUnknown225 = 0xe1,
++    OpFieldDot = 0xe1,
+     OpFieldInv = 0xe2,
+     OpUnknown227 = 0xe3,
+     OpUnknown228 = 0xe4,
+     OpUnknown229 = 0xe5,
+     OpUnknown230 = 0xe6,
+     OpUnknown231 = 0xe7,
+-    OpUnknown232 = 0xe8,
++    OpGather = 0xe8,
+     OpUnknown233 = 0xe9,
+-    OpUnknown234 = 0xea,
++    OpFieldBitProduct = 0xea,
+     OpUnknown235 = 0xeb,
+     OpUnknown236 = 0xec,
+     OpUnknown237 = 0xed,
