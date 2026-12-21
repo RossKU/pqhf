@@ -2,7 +2,8 @@
 # Reruns the SP1 benchmark. Steps 1-2 need Linux (WSL on Windows), Rust stable and
 # protoc; step 1 proves with the CPU prover (about 5 minutes and 16 GB on 32 threads).
 #   SP1    SP1 checkout (default ~/bench-work/sp1), reset to the pinned commit
-#   RK     rusty-kaspa checkout with the opcodes (branch stwo-vector-opcodes)
+#   RK     rusty-kaspa checkout with the opcodes (branch stwo-vector-opcodes); step 3 copies two
+#          test files into it and removes them after (point RK at a copy to keep it untouched)
 #   STEP   1 (prove), 2 (count), 3 (Kaspa scripts and estimate) or all (default)
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
@@ -31,8 +32,9 @@ fi
 if [ "$STEP" = 3 ] || [ "$STEP" = all ]; then
   # 3. The parts as Kaspa scripts, both ways, both field encodings; then the estimate.
   cp "$here/../common/bench_common.rs" "$here/kaspa/sp1_parts.rs" "$RK/crypto/txscript/tests/"
-  (cd "$RK" && SP1_DUMP="$out/sp1_dump.json" SP1_RESULTS="$out/sp1-parts.txt" \
+  (cd "$RK" && SP1_DUMP="$out/sp1_dump.json" SP1_RESULTS="$out/sp1-parts.txt" SP1_FIELDS="$out/sp1-field-prices.txt" \
     cargo "$TOOLCHAIN" test --release -p kaspa-txscript --test sp1_parts -- --nocapture --test-threads 1)
   rm "$RK/crypto/txscript/tests/sp1_parts.rs" "$RK/crypto/txscript/tests/bench_common.rs"
   python3 "$here/summarize.py" | tee "$out/summary.txt"
+  python3 "$here/summarize128.py" | tee "$out/summary128.txt"
 fi

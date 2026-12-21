@@ -855,6 +855,88 @@ fn fold_script(mode: Mode, vector: bool, q: &FoldQuery) -> (Vec<u8>, Vec<u8>, Ve
     (s, p, tamper)
 }
 
+/// The same 20 folds with OpFieldFold, one call per round. OpFieldFold folds a pair as
+/// (e + o) + alpha (e - o) t, twice Basefold's value with t = 1 / x_even, so each call is
+/// given its own opened value as the expected one, and the chain is checked after all
+/// rounds: half of every result against the next round's opened value.
+fn fold_script_foldop(mode: Mode, q: &FoldQuery) -> (Vec<u8>, Vec<u8>, Vec<usize>) {
+    let m = mode;
+    let n = q.pairs.len();
+    let l = q.log_height as usize;
+    let mut sb = sb(mode);
+    sb.read(&scriptnum(q.index as i64));
+    sb.name("idx");
+    let flat: Vec<E> = q.pairs.iter().flat_map(|p| p.iter().copied()).collect();
+    let e_at = sb.put(&ev(m, &flat));
+    let b_at = sb.put(&ev(m, &q.betas));
+    let r_at = sb.put(&ee(m, q.reduced));
+    let f_at = sb.put(&ee(m, q.fin));
+    let tamper = vec![e_at + 16 * 5, e_at + 16 * (2 * n - 1), b_at + 16 * 3, r_at, f_at];
+    // the twiddles 1 / x_even of every round: OpFieldBitProduct over the inverted table
+    let table: Vec<u64> = (0..n)
+        .flat_map(|r| {
+            (0..l).map(move |i| if i == r || l - 1 - i + r >= l { 1 } else { inv(pw(q.g0, 1 << (l - 1 - i + r))) })
+        })
+        .collect();
+    sb.data(&bv(&vec![1; n]));
+    sb.data(&bv(&table));
+    sb.bitprod(|sb| sb.pick("idx"), 0, l, n);
+    let tw = sb.named("TW");
+    for r in 0..n {
+        sb.read_at(e_at + 32 * r, 32);
+        sb.pick(&tw);
+        sb.substr(4 * r, 4 * r + 4);
+        sb.read_at(b_at + 16 * r, 16);
+        // the opened value at the query, as the expected value
+        sb.bit("idx", r as u32);
+        sb.num(16);
+        sb.op(OpMul, 2, Some(0));
+        sb.num((e_at + 32 * r) as i64);
+        sb.op(OpAdd, 2, Some(0));
+        sb.op(OpDup, 0, Some(0));
+        sb.num(16);
+        sb.op(OpAdd, 2, Some(0));
+        sb.op(OpTxPayloadSubstr, 2, Some(16));
+        sb.bit("idx", r as u32);
+        sb.op(OpFieldFold, 5, Some(16));
+        if r > 0 {
+            sb.cat();
+        }
+    }
+    // Basefold's folds: half of each result
+    sb.data(&e4(inv(2)));
+    sb.dot(1, n);
+    let f = sb.named("F");
+    sb.drop(&tw);
+    // the opened values at the query: the reduced opening, then each round's fold
+    for r in 0..n {
+        sb.bit("idx", r as u32);
+        sb.num(2 * r as i64);
+        sb.op(OpAdd, 2, Some(0));
+        sb.num(2);
+        sb.op(OpNum2Bin, 2, Some(2));
+        if r > 0 {
+            sb.cat();
+        }
+    }
+    let si = sb.named("SI");
+    sb.read_at(e_at, 16 * 2 * n);
+    sb.take(&si);
+    sb.num(16);
+    sb.op(OpGather, 3, Some(16 * n));
+    sb.read_at(r_at, 16);
+    sb.pick(&f);
+    sb.substr(0, 16 * (n - 1));
+    sb.cat();
+    sb.eqv();
+    sb.take(&f);
+    sb.substr(16 * (n - 1), 16 * n);
+    sb.read_at(f_at, 16);
+    sb.eqv();
+    let (s, p) = sb.finish();
+    (s, p, tamper)
+}
+
 // ---------------------------------------------------------------- Basefold: one query's batched input openings
 
 /// sum_i coeff_i value_i over the columns of both commitments (extension times base).
@@ -1017,6 +1099,62 @@ fn sumcheck_script(mode: Mode, vector: bool, s: &Sumcheck) -> (Vec<u8>, Vec<u8>,
     (sc, p, tamper)
 }
 
+// ---------------------------------------------------------------- extension fields big enough for 128 proven bits
+
+/// Prices of KoalaBear extensions: SP1's degree 4 (about 2^124, too small for 128 proven
+/// bits) and degree 6 and 8 candidates. KoalaBear has no cubic binomial (3 does not divide
+/// p - 1), so the 31-bit fast path's 3 and 3x2 shapes do not exist for it; degree 6 is
+/// 2x3 (u^2 = 3, v^3 = 1 + u), which the fast path does not take.
+#[test]
+fn sp1_field_prices() {
+    let lv = |levels: &[(u8, Vec<u64>)]| levels.iter().flat_map(|(k, c)| [&[*k][..], &enc(c)].concat()).collect::<Vec<u8>>();
+    let cases: Vec<(&str, Vec<u8>, usize)> = vec![
+        ("KoalaBear^4, x^4 = 3, one level (SP1)", lv(&[(4, vec![W, 0, 0, 0])]), 4),
+        ("KoalaBear^4 as 2x2 (u^2 = 3, v^2 = u)", lv(&[(2, vec![W, 0]), (2, vec![0, 1, 0, 0])]), 4),
+        ("KoalaBear^6 as 2x3 (u^2 = 3, v^3 = 1 + u)", lv(&[(2, vec![W, 0]), (3, vec![1, 1, 0, 0, 0, 0])]), 6),
+        ("KoalaBear^8, x^8 = 3, one level", lv(&[(8, vec![W, 0, 0, 0, 0, 0, 0, 0])]), 8),
+        ("KoalaBear^8 as 2x2x2 (u^2 = 3, v^2 = u, w^2 = v)", lv(&[(2, vec![W, 0]), (2, vec![0, 1, 0, 0]), (2, vec![0, 0, 1, 0, 0, 0, 0, 0])]), 8),
+    ];
+    let mut lines = vec![];
+    for (name, levels, d) in cases {
+        let el = |s: u64, d: usize| enc(&(0..d as u64).map(|i| s + i).collect::<Vec<_>>());
+        let one = |wa: usize, wb: usize, code: u8| {
+            units_of(&e4(P), &levels, &|sb| {
+                sb.data(&el(5, wa));
+                sb.data(&el(9, wb));
+                sb.f(code);
+            }, &|sb| {
+                sb.data(&el(5, wa));
+                sb.data(&el(9, wb));
+            })
+        };
+        let dot = |wa: usize, wb: usize| {
+            let at = |k: usize| {
+                units_of(&e4(P), &levels, &|sb| {
+                    sb.data(&el(3, wa).repeat(k));
+                    sb.data(&el(7, wb).repeat(k));
+                    sb.dot(k, 1);
+                }, &|_| {})
+            };
+            (at(8) - at(4)) / 4
+        };
+        let l = format!(
+            "FIELD {name:52} bits={:.1} mul_ext_ext={} mul_ext_base={} add_ext={} dot_ext_ext={} dot_ext_base={}",
+            d as f64 * (P as f64).log2(),
+            one(d, d, OpFieldMul),
+            one(d, 1, OpFieldMul),
+            one(d, d, OpFieldAdd),
+            dot(d, d),
+            dot(d, 1)
+        );
+        println!("{l}");
+        lines.push(l);
+    }
+    if let Ok(path) = std::env::var("SP1_FIELDS") {
+        std::fs::write(path, lines.join("\n") + "\n").unwrap();
+    }
+}
+
 // ---------------------------------------------------------------- the benchmark
 
 /// Units of one field operation (both operands pushed by the script).
@@ -1114,6 +1252,10 @@ fn sp1_parts() {
             let form = if vector { "vector" } else { "base" };
             let (s, pay, t) = fold_script(mode, vector, &q);
             row(&mut lines, "Basefold folds, per query", mode, form, n_queries, accept_reject("fold", &s, &pay, &t), &format!(" rounds={}", q.pairs.len()));
+            if vector {
+                let (s, pay, t) = fold_script_foldop(mode, &q);
+                row(&mut lines, "Basefold folds, per query", mode, "OpFieldFold", n_queries, accept_reject("fold op", &s, &pay, &t), &format!(" rounds={}", q.pairs.len()));
+            }
             let (s, pay, t) = batch_script(mode, vector, &coeffs, &values, want);
             row(&mut lines, "batched input openings, per query", mode, form, n_queries, accept_reject("batch", &s, &pay, &t), &format!(" columns={}", values.len()));
             let (s, pay, t) = sumcheck_script(mode, vector, &sc);

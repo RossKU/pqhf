@@ -1,0 +1,5 @@
+FIELD KoalaBear^4, x^4 = 3, one level (SP1)                bits=124.0 mul_ext_ext=5768 mul_ext_base=5768 add_ext=3918 dot_ext_ext=1642 dot_ext_base=380
+FIELD KoalaBear^4 as 2x2 (u^2 = 3, v^2 = u)                bits=124.0 mul_ext_ext=4918 mul_ext_base=4918 add_ext=3518 dot_ext_ext=235 dot_ext_base=168
+FIELD KoalaBear^6 as 2x3 (u^2 = 3, v^3 = 1 + u)            bits=185.9 mul_ext_ext=11176 mul_ext_base=11176 add_ext=4426 dot_ext_ext=4643 dot_ext_base=561
+FIELD KoalaBear^8, x^8 = 3, one level                      bits=247.9 mul_ext_ext=13584 mul_ext_base=13584 add_ext=4934 dot_ext_ext=5996 dot_ext_base=742
+FIELD KoalaBear^8 as 2x2x2 (u^2 = 3, v^2 = u, w^2 = v)     bits=247.9 mul_ext_ext=21684 mul_ext_base=21684 add_ext=4934 dot_ext_ext=10451 dot_ext_base=742

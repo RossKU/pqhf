@@ -14,6 +14,7 @@ Basefold folds, per query          Deg4   base         units=     670156 compute
 batched input openings, per query  Deg4   base         units=     843705 compute_mass=   12100 transient_mass=   13320 script=   1390 payload=   1736 count=   124 columns=86
 jagged sumcheck (once)             Deg4   base         units=     857969 compute_mass=   12620 transient_mass=   15000 script=   1786 payload=   1760 count=     1 rounds=27
 Basefold folds, per query          Deg4   vector       units=     185567 compute_mass=    6114 transient_mass=   15776 script=   2665 payload=   1075 count=   124 rounds=20
+Basefold folds, per query          Deg4   OpFieldFold  units=     259078 compute_mass=    7199 transient_mass=   17316 script=   3130 payload=    995 count=   124 rounds=20
 batched input openings, per query  Deg4   vector       units=      45143 compute_mass=    2757 transient_mass=    7948 script=     49 payload=   1736 count=   124 columns=86
 jagged sumcheck (once)             Deg4   vector       units=     267710 compute_mass=    5664 transient_mass=   10776 script=    730 payload=   1760 count=     1 rounds=27
 single op mul ext*ext    Tower units=4918
@@ -28,5 +29,6 @@ Basefold folds, per query          Tower  base         units=     607784 compute
 batched input openings, per query  Tower  base         units=     736803 compute_mass=   11009 transient_mass=   13356 script=   1399 payload=   1736 count=   124 columns=86
 jagged sumcheck (once)             Tower  base         units=     758267 compute_mass=   11629 transient_mass=   15036 script=   1795 payload=   1760 count=     1 rounds=27
 Basefold folds, per query          Tower  vector       units=     141745 compute_mass=    5723 transient_mass=   15812 script=   2674 payload=   1075 count=   124 rounds=20
+Basefold folds, per query          Tower  OpFieldFold  units=     202516 compute_mass=    6708 transient_mass=   17352 script=   3139 payload=    995 count=   124 rounds=20
 batched input openings, per query  Tower  vector       units=      27109 compute_mass=    2566 transient_mass=    7984 script=     58 payload=   1736 count=   124 columns=86
 jagged sumcheck (once)             Tower  vector       units=      81608 compute_mass=    3873 transient_mass=   10812 script=    739 payload=   1760 count=     1 rounds=27

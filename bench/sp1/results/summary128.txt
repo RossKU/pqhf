@@ -1,0 +1,46 @@
+Shared rule (soundness_sp1.py: Johnson regime, chain of 3): native proof 82.1 proven bits; 128 bits with KoalaBear^6 and 16-bit PoW: 117 queries at blowup 4, 59 at blowup 16
+SP1's own rule (unique decoding, blowup 4, 16-bit PoW): 0.678 bits per query; 100 bits -> 124 queries (as built), 128 bits -> 166 queries
+field-dependent rounds, unique-decoding bound (model): KoalaBear^4 (124.0 bits) -> 97.6 bits; KoalaBear^6 (185.9 bits) -> 159.5 bits
+Poseidon2 permutations: native 39,585 (37,988 in Merkle openings, 306.4 per query); 128 bits 40,536 at blowup 4 (326.4 per query x 117 + 2,353), 24,196 at blowup 16, 56,534 with the unique-decoding rule (model)
+proof bytes at 128 bits, blowup 4: about 1,273,371 (model) = 5.1 blocks of transient mass
+proof bytes at 128 bits, blowup 16: about 772,267 (model) = 3.1 blocks of transient mass
+proof bytes at 128 bits, unique decoding: about 1,766,899 (model) = 7.1 blocks of transient mass
+proof bytes native: 1,272,546
+
+native, base opcodes                                 2,566.7M mass ( 5,133 blocks); Poseidon2 99.57%, field parts 10.96M (scripted 1.89M, unscripted 9.07M)
+native, + Dot, Gather, BitProduct                      268.8M mass (   538 blocks); Poseidon2 99.52%, field parts 1.30M (scripted 0.29M, unscripted 1.01M)
+native, + three, 2x2 encoding (31-bit fast path)       268.0M mass (   536 blocks); Poseidon2 99.78%, field parts 0.58M (scripted 0.21M, unscripted 0.37M)
+128 bits, base opcodes (KoalaBear^6 2x3)             2,632.9M mass ( 5,266 blocks); Poseidon2 99.40%, field parts 15.67M (scripted 3.45M, unscripted 12.22M)
+128 bits, + Dot, Gather, BitProduct                    276.7M mass (   553 blocks); Poseidon2 98.98%, field parts 2.81M (scripted 0.70M, unscripted 2.12M)
+128 bits, + three, a 2x3 fast-path shape (model)       274.5M mass (   549 blocks); Poseidon2 99.77%, field parts 0.64M (scripted 0.24M, unscripted 0.40M)
+128 bits, blowup 16, base opcodes                    1,576.2M mass ( 3,152 blocks); Poseidon2 99.11%, field parts 13.97M (scripted 1.75M, unscripted 12.22M)
+128 bits, blowup 16, + three                           166.0M mass (   332 blocks); Poseidon2 98.51%, field parts 2.47M (scripted 0.36M, unscripted 2.12M)
+128 bits, unique-decoding rule, base opcodes         3,667.2M mass ( 7,334 blocks); Poseidon2 99.53%, field parts 17.11M (scripted 4.89M, unscripted 12.22M)
+128 bits, unique-decoding rule, + three                385.1M mass (   770 blocks); Poseidon2 99.19%, field parts 3.10M (scripted 0.99M, unscripted 2.12M)
+
+Saved by each opcode at 128 proven bits (Poseidon2 measured per permutation x modelled count; field parts model)
+  NoDot          +2,069.4M mass
+  NoBitProduct   +286.2M mass
+  OpFieldFold    per query 259,078 with it against 185,567 without (Deg4), 202,516 against 141,745 (2x2); x 117 queries: +0.09M mass (Deg4), +0.07M (2x2)
+  OpFieldBatchInv 128 extension inversions outside the folds (LogUp GKR); one OpFieldBatchInv instead of a witness and an OpFieldMul each saves at most 0.014M mass (model)
+  31-bit speedup native (2x2 encoding, measured parts): -0.71M mass; 128 bits: no KoalaBear degree-6 fast-path shape (0); a 2x3 shape would save 2.18M (model)
+  Poseidon2 part at 128 bits: base 2,617M mass, with the three 273.9M (98.98% of the verifier)
+  fits one transaction (500,000 compute, 1,000,000 transient)? no: 553x the compute limit, 5.1x the transient limit for the proof bytes alone
+
+128 proven bits by blowup (KoalaBear^6, 16-bit PoW, the shared rule; model)
+ blowup  queries    bits  Poseidon2             base opcodes            + the three  proof bytes  transient  LDE vs blowup 4
+      4      117   128.5     40,536      2,633M ( 5,266 bl.)      277M (  553 bl.)    1,273,371      5.1 bl.              1x
+      8       78   128.7     29,519      1,920M ( 3,841 bl.)      202M (  404 bl.)      935,475      3.7 bl.              2x
+     16       59   129.1     24,196      1,576M ( 3,152 bl.)      166M (  332 bl.)      772,267      3.1 bl.              4x
+     32       47   128.5     20,785      1,356M ( 2,711 bl.)      143M (  286 bl.)      667,595      2.7 bl.              8x
+     64       40   129.5     18,917      1,235M ( 2,470 bl.)      130M (  260 bl.)      610,467      2.4 bl.             16x
+    128       34   128.3     17,178      1,122M ( 2,245 bl.)      118M (  237 bl.)      557,075      2.2 bl.             32x
+
+128 proven bits with a native Poseidon2 opcode at 2,400 units per permutation (PLACEHOLDER: OpBlake2s on 64 bytes) + 150 around it (model)
+ blowup  Poseidon2 part  field, 2x3 generic            total  field, 2x3 fast shape            total  transient (proof + script) fits?
+      4          1.03M              2.81M     3.85M ( 7.7 bl.)                 0.64M     1.67M ( 3.3 bl.)                  7.71M (7.7 bl.) no
+      8          0.75M              2.58M     3.34M ( 6.7 bl.)                 0.56M     1.31M ( 2.6 bl.)                  5.66M (5.7 bl.) no
+     16          0.62M              2.47M     3.09M ( 6.2 bl.)                 0.52M     1.14M ( 2.3 bl.)                  4.66M (4.7 bl.) no
+     32          0.53M              2.40M     2.93M ( 5.9 bl.)                 0.49M     1.02M ( 2.0 bl.)                  4.02M (4.0 bl.) no
+     64          0.48M              2.36M     2.84M ( 5.7 bl.)                 0.48M     0.96M ( 1.9 bl.)                  3.68M (3.7 bl.) no
+    128          0.44M              2.32M     2.76M ( 5.5 bl.)                 0.47M     0.91M ( 1.8 bl.)                  3.35M (3.4 bl.) no
