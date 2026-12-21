@@ -1,0 +1,6 @@
+Flock verify: 350,784 GF(2^128) products, 433 inversions, 442 SHA-256 leaves (3918 compressions), 1854 SHA-256 nodes, 263 transcript squeezes (14,976 bytes), 119 PoW checks; proof 319,524 bytes
+hashing at native opcode prices (model): 0.90M units
+base opcodes, today's prices                         total 890.94G = 8,909.39M mass, 17,818.8 blocks; field 100.0%
++ Dot, Gather, BitProduct, today's prices            total 489.97G = 4,899.75M mass, 9,799.5 blocks; field 100.0%
+base opcodes, binary fast path (model)               total 1.73G = 17.28M mass, 34.6 blocks; field 99.9%
++ Dot, Gather, BitProduct, binary fast path (model)  total 0.09G = 0.85M mass, 1.7 blocks; field 98.9%

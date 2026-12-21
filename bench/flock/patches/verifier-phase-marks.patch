@@ -1,0 +1,61 @@
+diff --git a/crates/flock-core/src/verifier.rs b/crates/flock-core/src/verifier.rs
+index 0a1a159..8a0006c 100644
+--- a/crates/flock-core/src/verifier.rs
++++ b/crates/flock-core/src/verifier.rs
+@@ -589,6 +589,28 @@ fn verify_merged_opening<Ch: Challenger>(
+     Ok(claims.clone())
+ }
+ 
++/// Kaspa opcode benchmark: the cumulative counters (F128 multiplications and inversions,
++/// Merkle leaf calls and compressions, Merkle pair calls, Fiat-Shamir squeezes, squeezed
++/// bytes and PoW checks) at each phase mark of a verify.
++#[cfg(all(feature = "mul-count", feature = "hash-count"))]
++pub mod bench_marks {
++    use std::sync::Mutex;
++    pub static MARKS: Mutex<Vec<(&'static str, [u64; 8])>> = Mutex::new(Vec::new());
++    pub fn mark(name: &'static str) {
++        let m = crate::field::gf2_128::op_count::snapshot();
++        let h = crate::merkle::hash_count::snapshot();
++        let f = crate::challenger::fs_count::snapshot();
++        MARKS.lock().unwrap().push((name, [m.native_muls, m.invs, h.0, h.1, h.2, f.0, f.1, f.2]));
++    }
++}
++
++macro_rules! bench_mark {
++    ($name:expr) => {
++        #[cfg(all(feature = "mul-count", feature = "hash-count"))]
++        crate::verifier::bench_marks::mark($name);
++    };
++}
++
+ /// [`verify_ligerito_jagged_union_mixed_class`] over the MERGED transport.
+ ///
+ /// Same statement, same PIOP replay; only the opening differs. The element
+@@ -609,6 +631,7 @@ pub fn verify_ligerito_union_mixed_class<Ch: Challenger>(
+     {
+         return Err(FlockVerifyError::ClassMismatch);
+     }
++    bench_mark!("start");
+     let (claims, packed_direct_points, matrix, el_matrix, _sigma) = verify_union_piops(
+         union,
+         UnionVerifyBinding::Mixed,
+@@ -630,9 +653,11 @@ pub fn verify_ligerito_union_mixed_class<Ch: Challenger>(
+         a.check(union, circuits)
+             .map_err(FlockVerifyError::Lincheck)?;
+     }
++    bench_mark!("PIOPs: zerocheck and lincheck");
+     if let Some(a) = el_matrix {
+         a.check(union).map_err(FlockVerifyError::Element)?;
+     }
++    bench_mark!("lincheck matrix evaluation");
+ 
+     // Same construction as the boolean-only merged verifier: the PCS point
+     // is `x_inner_rest ‖ x_outer`, with the skip coordinate carried
+@@ -686,6 +711,7 @@ pub fn verify_ligerito_union_mixed_class<Ch: Challenger>(
+             )
+         })
+         .map_err(FlockVerifyError::PcsOpen)?;
++    bench_mark!("PCS opening: ring switch and Ligerito");
+     Ok(claims)
+ }
+ 

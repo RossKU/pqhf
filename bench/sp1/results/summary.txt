@@ -1,0 +1,28 @@
+Per part (units; Deg4 = SP1's degree-4 field, generic path; Tower = 2x2 re-encoding, 31-bit fast path)
+part                                  count    base Deg4  vector Deg4   base Tower vector Tower
+Poseidon2 permutation (base field)    39585    6,456,452      675,647    6,456,452      675,647
+Basefold folds, per query               124      670,156      185,567      607,784      141,745
+batched input openings, per query       124      843,705       45,143      736,803       27,109
+jagged sumcheck (once)                    1      857,969      267,710      758,267       81,608
+
+Unscripted phases (model: single ops in base, OpFieldDot elements in vector)
+start                                        0.0M         0.0M         0.0M         0.0M
+shard: observe                               1.1M         0.0M         1.1M         0.0M
+LogUp GKR                                   57.8M        10.0M        50.7M         2.4M
+zerocheck                                   51.8M         9.3M        45.5M         2.1M
+jagged: column claims                       11.9M         2.3M        10.4M         0.5M
+jagged: sumcheck                           257.2M         8.9M       250.0M        11.4M
+jagged: jagged evaluation                  522.3M        69.3M       458.9M        20.7M
+stacked: batch evaluations                   2.4M         0.5M         2.1M         0.1M
+basefold: sumcheck and challenges            2.6M         0.6M         2.3M         0.1M
+
+Whole verifier
+base opcodes, Deg4                           total  256,674.3M = 2,566.7M mass, 5,133 blocks; Poseidon2 99.6%, scripted field parts 1.9M mass, unscripted 9.1M mass (model)
++ Dot, Gather, BitProduct, Deg4              total   26,875.2M = 268.8M mass, 538 blocks; Poseidon2 99.5%, scripted field parts 0.3M mass, unscripted 1.0M mass (model)
+base opcodes, 2x2 re-encoding                total  256,567.1M = 2,565.7M mass, 5,131 blocks; Poseidon2 99.6%, scripted field parts 1.7M mass, unscripted 8.2M mass (model)
++ Dot, Gather, BitProduct, 2x2 re-encoding   total   26,803.9M = 268.0M mass, 536 blocks; Poseidon2 99.8%, scripted field parts 0.2M mass, unscripted 0.4M mass (model)
+
+Without one opcode (Poseidon2, measured on one opening; x 39,585 permutations)
+NoDot            5,780,804 per permutation, +5,105,157 (+202,087.6M units, +2,020.9M mass)
+NoBitProduct     1,381,599 per permutation, +705,952 (+27,945.1M units, +279.5M mass)
+NoGather        OpGather has no use in this Poseidon2 (x^3 S-box): +0

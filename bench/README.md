@@ -1,41 +1,55 @@
 # Opcode benchmark harness
 
-Code behind [opcode-generality-benchmark.md](../opcode-generality-benchmark.md): a proof system's own verifier is run on a real proof with operation counters; its dominant parts are written as Kaspa scripts with #1195's base opcodes and with `OpFieldDot`, `OpGather` and `OpFieldBitProduct`; both run on the real values and are measured.
+Code behind [opcode-generality-benchmark.md](../opcode-generality-benchmark.md): a proof system's own verifier is run on a real proof with operation counters; its dominant parts are written as Kaspa scripts with #1195's base opcodes and with `OpFieldDot`, `OpGather` and `OpFieldBitProduct`; both run on the real values and are measured. Where a field is priced per GF(2) multiplication (leanVM, Flock), its operations are priced from the counts instead *(model)*.
 
-Done: RISC Zero. Next: SP1, leanVM, Flock ([NEXT.md](NEXT.md)).
+Done: RISC Zero, SP1, leanVM, Flock. What is left: [NEXT.md](NEXT.md).
 
-## Rerun RISC Zero
+## Rerun
 
-Needs Git Bash or a Unix shell, Rust 1.95, Python 3, curl, `patch`, and a checkout of the opcodes next to this repository:
+Needs Git Bash or a Unix shell, Python 3, and a checkout of the opcodes next to this repository (`git clone --depth 1 --branch stwo-vector-opcodes https://github.com/RossKU/rusty-kaspa ../rk-opcodes`). The Kaspa scripts build with Rust 1.95 (`TOOLCHAIN=+<toolchain>` overrides); SP1, leanVM and Flock build on Linux (WSL on Windows) with a recent stable Rust.
 
-```sh
-git clone --depth 1 --branch stwo-vector-opcodes https://github.com/RossKU/rusty-kaspa ../rk-opcodes
-bench/risc0/run.sh            # RK=<checkout> and TOOLCHAIN=+<toolchain> override the defaults
-```
+| System | Command | Notes |
+| --- | --- | --- |
+| RISC Zero | `bench/risc0/run.sh` | a few minutes after the first build; Rust 1.95, curl, `patch` |
+| SP1 | `bench/sp1/run.sh` (`STEP=1`, `2`, `3`) | clones SP1, `prepare.sh` adds the counters; step 1 proves (about 5 minutes, 16 GB, needs `protoc`); step 3 runs where rusty-kaspa builds |
+| leanVM | `bench/leanvm/run.sh` (`STEP=1`, `2`) | clones leanMultisig and applies the counter patch; step 1 proves 1,300 signatures (5 GB) |
+| Flock | `bench/flock/run.sh` | clones Flock, applies the phase marks; model only |
 
-It takes a few minutes after the first build (the first rusty-kaspa test build takes longer and about 1.5 GB of disk; `cargo clean` it afterwards). Results go to `bench/risc0/results/`:
+The first rusty-kaspa test build takes longer and about 1.5 GB of disk; `cargo clean` it afterwards (and the SP1, leanVM and Flock checkouts, several GB each).
+
+## Results
 
 | File | What |
 | --- | --- |
-| `risc0-counts.txt` | operations of RISC Zero's verifier on the seal, by phase |
-| `risc0-parts.txt` | each part as a Kaspa script, both forms, both field encodings: units, compute and transient mass, bytes |
-| `risc0-profile.txt` | units per opcode inside the vector forms |
-| `field-prices.txt` | `OpFieldMul` and per-element `OpFieldDot` prices for the fields of all four systems |
-| `summary.txt` | the whole-verifier estimate (`summarize.py`) |
-| `r0_dump.json` | the verifier's values for the scripts (1.1 MB, not committed) |
+| `risc0/results/risc0-counts.txt` | operations of RISC Zero's verifier on the seal, by phase |
+| `risc0/results/risc0-parts.txt` | each RISC Zero part as a Kaspa script, both forms, both field encodings |
+| `risc0/results/risc0-profile.txt` | units per opcode inside the vector forms |
+| `risc0/results/field-prices.txt` | `OpFieldMul` and per-element `OpFieldDot` prices for the fields of all four systems |
+| `risc0/results/r0_dump.json`, `leanvm/results/leanvm-openings.json` | the verifiers' values for the scripts (1.1 MB and 0.5 MB, not committed) |
+| `sp1/results/sp1-counts.txt` | operations of SP1's compressed verifier by phase (Poseidon2 permutations, base and extension operations) |
+| `sp1/results/sp1-parts.txt` | each SP1 part as a Kaspa script, both forms, both field encodings; single-op and Dot-element prices |
+| `sp1/results/sp1_dump.json` | the values the scripts use: Poseidon2 constants and matrices, Merkle openings, folds, batching, sumchecks |
+| `leanvm/results/leanvm-counts.txt` | leanVM's verifier operations by phase, helper and kind |
+| `leanvm/results/leanvm-parts.txt` | Keccak-256 openings and Keccak-f as Kaspa scripts |
+| `flock/results/flock-counts.txt` | Flock's verifier products, inversions and hashes by phase |
+| `*/results/summary.txt` | the whole-verifier estimate (`summarize.py`) |
 
 ## Layout
 
 | Path | What |
 | --- | --- |
-| `risc0/count/` | runs RISC Zero's verifier (risc0-zkp 3.0.6, recursion circuit as pinned by rusty-kaspa) on the seal, counts operations by phase, checks that tampered seals fail, writes the counts and `r0_dump.json` |
-| `risc0/patches/` | the only changes to the three published crates: counters in risc0-core's BabyBear arithmetic and Poseidon2, phase marks and value dumps in risc0-zkp's verifier, the constraint-polynomial table made public |
-| `risc0/prepare.sh` | downloads the crates from crates.io into `risc0/count/vendor/` and applies the patches |
-| `risc0/kaspa/risc0_parts.rs` | the parts as Kaspa scripts; `run.sh` copies it into rusty-kaspa's `crypto/txscript/tests/` for the run and removes it after |
-| `risc0/summarize.py` | multiplies each part by its count |
+| `common/bench_common.rs` | the script builder `Sb`, `run` (one-input transaction; units, compute and transient mass as consensus computes them), `accept_reject`, `units_of`; shared by the SP1 and leanVM scripts |
+| `risc0/count/`, `risc0/patches/`, `risc0/prepare.sh` | runs RISC Zero's verifier (risc0-zkp 3.0.6, recursion circuit as pinned by rusty-kaspa) with counters; the only changes to the three published crates |
+| `risc0/kaspa/risc0_parts.rs` | the RISC Zero parts as Kaspa scripts (with its own copy of the builder) |
+| `sp1/instrument.py`, `sp1/phases.py`, `sp1/prepare.sh` | counters in Plonky3 0.4.3-succinct (`p3-field`, `p3-koala-bear`, `p3-poseidon2`, copied to `bench-vendor/` and patched in), phase marks and value records in SP1's verifier crates |
+| `sp1/kaspa-count/` | `prove` (CPU prover, compressed proof) and `count` (SP1's verifier with counters, tamper checks, dump) |
+| `sp1/kaspa/sp1_parts.rs` | Poseidon2 openings, Basefold folds, batched input openings and a sumcheck as Kaspa scripts |
+| `leanvm/patches/`, `leanvm/kaspa_count.rs` | counters and opening records in leanVM's verifier; the example that proves, verifies, checks tampering and writes the counts |
+| `leanvm/kaspa/leanvm_parts.rs` | Keccak-f[1600] in base opcodes (bit lanes) on real openings |
+| `flock/patches/`, `flock/kaspa_count.rs` | phase marks in Flock's verifier; the example on its own counters |
 
 ## Reusing it for another system
 
-- **Counting.** Patch the system's field arithmetic and hash to bump counters (see `risc0/patches/risc0-core-3.0.2.patch`: one counter per operation kind and verifier phase; work inside a composite operation such as an extension multiplication or a permutation counts once), mark the verifier's phases, and dump the values each part reads and produces.
-- **Scripts.** `risc0_parts.rs` has the pieces that do not depend on RISC Zero: the script builder `Sb` (named stack slots, payload reads, `dot`, `gather`, `bitprod`), `run` (one-input transaction with the data in the payload; units, compute and transient mass as consensus computes them), `accept_reject` (real data must pass, each listed payload byte flipped must fail), `profile` (units per opcode), `powers_vector` and `power_from_bits`, and `field_prices`.
-- **Field descriptors.** `levels()` shows how a field is given to `OpFieldDefine`; check `field-prices.txt` for whether the fast path applies.
+- **Counting.** Patch the system's field arithmetic and hash to bump counters (one counter per operation kind and verifier phase; work inside a composite operation such as an extension multiplication or a permutation counts once), mark the verifier's phases, and dump the values each part reads and produces.
+- **Scripts.** `common/bench_common.rs` has the pieces that do not depend on a system; each `*_parts.rs` includes it with `#[path = "bench_common.rs"] mod common;`.
+- **Field descriptors.** `levels()` in each parts file shows how a field is given to `OpFieldDefine`; `risc0/results/field-prices.txt` says whether the fast path applies.

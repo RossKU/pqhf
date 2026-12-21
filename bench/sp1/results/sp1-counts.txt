@@ -1,0 +1,20 @@
+SP1 compressed proof (1272546 bytes), SP1CompressedVerifierRaw::verify accepts it in 114.394371ms; 8 proofs with one byte changed and another vk hash are rejected
+phase                                           F*F        F+F      F inv      EF*EF       EF*F      EF+EF       EF+F     EF inv  poseidon2
+start                                             0         12          0          0          0          0          0          0          0
+observe vk                                        0          0          0          0          0          0          0          0          4
+shard: observe                                  176        176          0          0          0          0          0          0         36
+LogUp GKR                                         0        352          0       4094        528       7464          0        128       1000
+zerocheck                                       344        528          0       4217        528       5537          0          0        230
+jagged: column claims                             0          0          0       1023          0       1525          0          0         13
+jagged: sumcheck                              36736      45920          0         81          0        189          0          0         54
+jagged: jagged evaluation                         0          0          0      20245      18368      58099      18368          0        112
+stacked: batch evaluations                        0          0          0        213          0        298          0          0         43
+basefold: sumcheck and challenges                 0          0          0        273          0        273          0          0         61
+basefold: batched input openings                  0          0          0          0      10664      10664          0          0          0
+basefold: Merkle, input openings                  0          0          0          0          0          0          0          0       6948
+basefold: folds                                9222       2816          0       4961          0       4961       2480       2480          0
+basefold: Merkle, fold openings                   0          0          0          0          0          0          0          0      31040
+public values digest                              0          0          0          0          0          0          0          0         22
+vk hash and vk Merkle proof                       0          0          0          0          0          0          0          0         22
+end                                               0          0          0          0          0          0          0          0          0
+total                                         46478      49804          0      35107      30088      89010      20848       2608      39585

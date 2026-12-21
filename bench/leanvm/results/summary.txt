@@ -1,0 +1,6 @@
+leanVM operation counts (whole verify_execution): {'E*E': 103840, 'E*K': 134866, 'E+E': 2721588, 'E^2': 3039, 'K inv': 65, 'K*K': 8210, 'K+K': 7684, 'K^2': 4220, 'keccak-f': 5101}
+Keccak-f in script: 597,075 units alone; per permutation in a real opening (with unpacking): base 794,781, with OpGather 615,935
+base opcodes, today's binary prices                  total  2,201.3G = 22,012.8M mass, 44,026 blocks; field 99.8%, Keccak 0.2%
++ Dot, Gather, BitProduct, today's binary prices     total    694.4G = 6,943.7M mass, 13,887 blocks; field 99.5%, Keccak 0.5%
+base opcodes, binary fast path (model)               total     14.9G = 148.8M mass, 298 blocks; field 72.8%, Keccak 27.2%
++ Dot, Gather, BitProduct, binary fast path (model)  total      3.6G = 36.5M mass, 73 blocks; field 13.9%, Keccak 86.1%

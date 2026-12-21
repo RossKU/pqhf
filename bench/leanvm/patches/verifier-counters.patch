@@ -1,0 +1,458 @@
+diff --git a/crates/verifier/src/field.rs b/crates/verifier/src/field.rs
+index e85742dfe7..7ee84b0549 100644
+--- a/crates/verifier/src/field.rs
++++ b/crates/verifier/src/field.rs
+@@ -3,6 +3,61 @@
+ use std::iter::{self, Product, Sum};
+ use std::ops::{Add, AddAssign, Mul, MulAssign};
+ 
++/// Benchmark counters (Kaspa opcode benchmark): operations by verifier phase, by the helper they run in, and by kind.
++/// Work inside an inversion or a multiplication table counts as that one operation.
++pub mod count {
++    use std::cell::{Cell, RefCell};
++    use std::collections::BTreeMap;
++
++    type Key = (&'static str, &'static str, &'static str);
++    thread_local! {
++        static PHASE: Cell<&'static str> = const { Cell::new("start") };
++        static SITE: Cell<&'static str> = const { Cell::new("other") };
++        static QUIET: Cell<u32> = const { Cell::new(0) };
++        static TABLE: RefCell<BTreeMap<Key, u64>> = const { RefCell::new(BTreeMap::new()) };
++    }
++
++    pub fn bump(kind: &'static str, n: u64) {
++        if QUIET.get() == 0 {
++            TABLE.with_borrow_mut(|t| *t.entry((PHASE.get(), SITE.get(), kind)).or_default() += n);
++        }
++    }
++
++    pub fn phase(p: &'static str) {
++        PHASE.set(p);
++    }
++
++    pub fn reset() {
++        TABLE.with_borrow_mut(|t| t.clear());
++        PHASE.set("start");
++    }
++
++    /// Everything counted since the last reset: (phase, site, kind) and the count.
++    pub fn take() -> Vec<(Key, u64)> {
++        TABLE.with_borrow(|t| t.iter().map(|(k, v)| (*k, *v)).collect())
++    }
++
++    pub struct Site(&'static str);
++
++    /// The helper the following operations run in, until the guard drops.
++    pub fn site(s: &'static str) -> Site {
++        Site(SITE.replace(s))
++    }
++
++    impl Drop for Site {
++        fn drop(&mut self) {
++            SITE.set(self.0);
++        }
++    }
++
++    pub fn quiet<T>(f: impl FnOnce() -> T) -> T {
++        QUIET.set(QUIET.get() + 1);
++        let out = f();
++        QUIET.set(QUIET.get() - 1);
++        out
++    }
++}
++
+ /// The low 64 bits of a 64x64 carry-less product, by integer multiplication: with both operands split into the four
+ /// classes of their bit positions mod 4, a coefficient below bit 60 sums at most 15 bits, so its carries stay below
+ /// the next bit of its class. One at bit 60 or above may sum 16, whose carry lands past bit 63. Masking each class
+@@ -68,11 +123,17 @@ impl K {
+     }
+ 
+     pub fn square(self) -> Self {
++        count::bump("K^2", 1);
+         Self(reduce(spread(self.0)))
+     }
+ 
+     /// `self^(2^64 - 2)` by Itoh-Tsujii, each `t_k = self^(2^k - 1)`; zero maps to zero.
+     pub fn inv(self) -> Self {
++        count::bump("K inv", 1);
++        count::quiet(|| self.inv_inner())
++    }
++
++    fn inv_inner(self) -> Self {
+         let sq = |mut v: Self, n: u32| {
+             for _ in 0..n {
+                 v = v.square();
+@@ -96,6 +157,7 @@ impl Add for K {
+     type Output = Self;
+     #[expect(clippy::suspicious_arithmetic_impl, reason = "addition in characteristic 2 is XOR")]
+     fn add(self, rhs: Self) -> Self {
++        count::bump("K+K", 1);
+         Self(self.0 ^ rhs.0)
+     }
+ }
+@@ -103,6 +165,7 @@ impl Add for K {
+ impl Mul for K {
+     type Output = Self;
+     fn mul(self, rhs: Self) -> Self {
++        count::bump("K*K", 1);
+         Self(base_mul(self.0, rhs.0))
+     }
+ }
+@@ -142,6 +205,7 @@ impl E {
+     }
+ 
+     pub fn square(self) -> Self {
++        count::bump("E^2", 1);
+         let (s0, s1, s2) = (spread(self.c0), spread(self.c1), spread(self.c2));
+         // y^4 = y^2 + y.
+         Self::new(reduce(s0), reduce(s2), reduce(s1 ^ s2))
+@@ -167,6 +231,11 @@ impl E {
+     /// `self^(2^192 - 2)` through the norm to K: with `m` the product of the two conjugates, `self * m` lies in K.
+     /// Zero maps to zero.
+     pub fn inv(self) -> Self {
++        count::bump("E inv", 1);
++        count::quiet(|| self.inv_inner())
++    }
++
++    fn inv_inner(self) -> Self {
+         let conjugate = self.frobenius();
+         let m = conjugate * conjugate.frobenius();
+         let norm = self * m;
+@@ -183,6 +252,7 @@ impl From<K> for E {
+ impl Add for E {
+     type Output = Self;
+     fn add(self, rhs: Self) -> Self {
++        count::bump("E+E", 1);
+         Self::new(self.c0 ^ rhs.c0, self.c1 ^ rhs.c1, self.c2 ^ rhs.c2)
+     }
+ }
+@@ -198,6 +268,7 @@ impl Mul for E {
+     /// Karatsuba: six base products into the coefficients of y^0..y^4, then y^3 = y + 1 folds them back into three
+     /// limbs.
+     fn mul(self, rhs: Self) -> Self {
++        count::bump("E*E", 1);
+         let (a, b) = (self, rhs);
+         let (p0, p1, p2) = (clmul(a.c0, b.c0), clmul(a.c1, b.c1), clmul(a.c2, b.c2));
+         let e1 = clmul(a.c0 ^ a.c1, b.c0 ^ b.c1) ^ p0 ^ p1;
+@@ -210,6 +281,7 @@ impl Mul for E {
+ impl Mul<K> for E {
+     type Output = Self;
+     fn mul(self, rhs: K) -> Self {
++        count::bump("E*K", 1);
+         Self::new(
+             base_mul(self.c0, rhs.0),
+             base_mul(self.c1, rhs.0),
+@@ -262,6 +334,10 @@ pub struct Scaled(Vec<E>);
+ 
+ impl Scaled {
+     pub fn new(r: E) -> Self {
++        count::quiet(|| Self::new_inner(r))
++    }
++
++    fn new_inner(r: E) -> Self {
+         // r * x^k * y^t, k ascending: each step multiplies every limb by x.
+         let mut tables = vec![E::ZERO; (3 * WINDOWS_PER_LIMB) << WINDOW];
+         let mut monomial = r;
+@@ -283,6 +359,11 @@ impl Scaled {
+ 
+     #[inline]
+     pub fn mul(&self, a: E) -> E {
++        count::bump("E*E", 1);
++        count::quiet(|| self.mul_inner(a))
++    }
++
++    fn mul_inner(&self, a: E) -> E {
+         let mut product = E::ZERO;
+         for (i, limb) in [a.c0, a.c1, a.c2].into_iter().enumerate() {
+             for window in 0..WINDOWS_PER_LIMB {
+@@ -296,6 +377,7 @@ impl Scaled {
+ 
+ /// `[1, base, base^2, ...]`, `count` terms.
+ pub fn powers(base: E, count: usize) -> Vec<E> {
++    let _site = self::count::site("powers");
+     iter::successors(Some(E::ONE), |&power| Some(power * base))
+         .take(count)
+         .collect()
+diff --git a/crates/verifier/src/hash.rs b/crates/verifier/src/hash.rs
+index ea3ecdb20b..67f37193f0 100644
+--- a/crates/verifier/src/hash.rs
++++ b/crates/verifier/src/hash.rs
+@@ -47,6 +47,7 @@ pub const KECCAK_PI: [usize; STATE_LANES] = {
+     pi
+ };
+ pub fn keccak_f(a: &mut [u64; STATE_LANES]) {
++    crate::field::count::bump("keccak-f", 1);
+     for rc in KECCAK_RC {
+         // Row by row, so every index is a constant: an index computed per lane vectorizes to gathers.
+         let c: [u64; 5] = std::array::from_fn(|x| a[x] ^ a[x + 5] ^ a[x + 10] ^ a[x + 15] ^ a[x + 20]);
+diff --git a/crates/verifier/src/lib.rs b/crates/verifier/src/lib.rs
+index c1c6f03e9c..6630d709ec 100644
+--- a/crates/verifier/src/lib.rs
++++ b/crates/verifier/src/lib.rs
+@@ -22,7 +22,9 @@ mod transcript;
+ mod whir;
+ 
+ pub use bytecode::{Bytecode, KECCAK_BYTECODE_FLAG_SLOT, keccak_flags_are_valid};
+-pub use field::{E, K, clmul};
++pub use field::{E, K, clmul, count};
++pub use merkle::{hash_leaf, hash_pair};
++pub use hash::keccak_f;
+ pub use layout::{
+     MAX_LOG_BYTECODE, MAX_LOG_MEMORY, MAX_STACKED_LOG, MAX_TABLE_LOG, MIN_LOG_MEMORY, MIN_STACKED_LOG, TAG,
+     min_execution_stacked_log,
+@@ -186,7 +188,18 @@ pub struct Summary {
+ 
+ /// Verify that `proof` shows an execution of `bytecode` (the stacked bytecode multilinear) on the 256-bit `public_input`.
+ pub fn verify_execution(bytecode: &Bytecode, public_input: &[u8; 32], proof: &[u8]) -> Result<Summary, VerifierError> {
+-    walk(bytecode, public_input, proof, true)
++    let summary = walk(bytecode, public_input, proof, true)?;
++    LAST.with_borrow_mut(|last| *last = Some((summary.clone(), *public_input, proof.to_vec())));
++    Ok(summary)
++}
++
++std::thread_local! {
++    static LAST: std::cell::RefCell<Option<(Summary, [u8; 32], Vec<u8>)>> = const { std::cell::RefCell::new(None) };
++}
++
++/// Benchmark hook: the last accepted proof on this thread, its public input and what the walk read.
++pub fn last_verified() -> Option<(Summary, [u8; 32], Vec<u8>)> {
++    LAST.with_borrow(|last| last.clone())
+ }
+ 
+ /// NOT a verification: the [`Summary`] of `proof`, read out without checking it. An invalid proof is accepted.
+@@ -267,6 +280,8 @@ fn keccak_claims(transcript: &mut Transcript, out: &[E], input: &[E]) -> [(Vec<E
+ 
+ fn walk(bytecode: &Bytecode, public_input: &[u8; 32], proof: &[u8], checked: bool) -> Result<Summary, VerifierError> {
+     let public_input = Digest(*public_input);
++    count::reset();
++    count::phase("1 transcript start");
+     let mut transcript = Transcript::new(proof, bytecode.fiat_shamir_iv, public_input, checked);
+ 
+     // 1] memory log-size, table row counts, and log-inv-rate in WHIR
+@@ -288,14 +303,17 @@ fn walk(bytecode: &Bytecode, public_input: &[u8; 32], proof: &[u8], checked: boo
+         VerifierError::CommittedSize,
+     )?;
+ 
++    count::phase("2 commitment and OOD");
+     // 2] parse WHIR commitment: one Merkle root, then its OOD sample, which binds the commitment to one polynomial.
+     let root = transcript.next_digest()?;
+     let ood = read_ood(&mut transcript, layout.stack_log)?;
+ 
++    count::phase("3 bus GKR");
+     // 3] Bus: one batched GKR over the push, pull and count trees, then the leaf decomposition, which leaves each table
+     // a degree-2 claim per tree.
+     let bus = verify_bus_balance(&layout, &mut transcript)?;
+ 
++    count::phase("4 table sumcheck");
+     // 4] One batched (back-loaded) "table sumcheck" over every table, at the bus point, proving the target the
+     // trees' leaf claims derive and that constraints vanish. Every table takes a disjoint range of xi powers for its
+     // constraints, then one power per bus tree, shared by every table.
+@@ -324,6 +342,7 @@ fn walk(bytecode: &Bytecode, public_input: &[u8; 32], proof: &[u8], checked: boo
+         }));
+     }
+ 
++    count::phase("5 public input");
+     // 5] binding the public input: each memory limb's claim is that limb's public line at the challenge, which the
+     // verifier evaluates itself, so the prover sends nothing. The public input's words are 128-bit, so the top limb's
+     // claim is zero.
+@@ -340,6 +359,7 @@ fn walk(bytecode: &Bytecode, public_input: &[u8; 32], proof: &[u8], checked: boo
+         });
+     }
+ 
++    count::phase("6 Keccak reduction");
+     // 6] KECCAK validity. The table's claims on its output and input words become a claim on the output and one on the
+     // input words at the table's point (`keccak_claims`), which the reduction takes: they leave the batch, their columns
+     // having no placement.
+@@ -359,6 +379,7 @@ fn walk(bytecode: &Bytecode, public_input: &[u8; 32], proof: &[u8], checked: boo
+     )?;
+     let keccak_scalars = keccak_start..transcript.scalars_read();
+ 
++    count::phase("7 ring switch");
+     // 7] Ring-switching: the opening's slices. Its claim is supported on q_keccak's region of the stack, so its weight
+     // carries the placement's selector, and it leads the batch, taking the first power.
+     let qkeccak = layout.placements[QKECCAK].expect("q_keccak is committed");
+@@ -369,6 +390,7 @@ fn walk(bytecode: &Bytecode, public_input: &[u8; 32], proof: &[u8], checked: boo
+     )];
+     stack_claims.extend(claims.iter().filter_map(|claim| claim.on_stack(&layout)));
+     stack_claims.push(ood);
++    count::phase("8 WHIR opening");
+     verify_stacked_opening(
+         &mut transcript,
+         root,
+@@ -378,6 +400,7 @@ fn walk(bytecode: &Bytecode, public_input: &[u8; 32], proof: &[u8], checked: boo
+         &stack_claims,
+     )?;
+ 
++    count::phase("9 bytecode");
+     // 8] The bus's bytecode claim, last: a pass over the bytecode.
+     if transcript.checked() {
+         require(
+@@ -386,6 +409,7 @@ fn walk(bytecode: &Bytecode, public_input: &[u8; 32], proof: &[u8], checked: boo
+         )?;
+     }
+     let read = transcript.finish()?;
++    count::phase("after");
+     Ok(Summary {
+         log_memory: layout.log_memory,
+         table_rows,
+diff --git a/crates/verifier/src/merkle.rs b/crates/verifier/src/merkle.rs
+index 04ca465658..16df66a299 100644
+--- a/crates/verifier/src/merkle.rs
++++ b/crates/verifier/src/merkle.rs
+@@ -4,13 +4,15 @@ use crate::field::K;
+ use crate::hash::{Digest, keccak_hash};
+ 
+ pub fn hash_pair(left: &[u8], right: &[u8]) -> Digest {
++    let _site = crate::field::count::site("merkle pair");
+     let mut pair = [0u8; 64];
+     pair[..32].copy_from_slice(left);
+     pair[32..].copy_from_slice(right);
+     keccak_hash(&pair)
+ }
+ 
+-pub(crate) fn hash_leaf(image: &[K]) -> Digest {
++pub fn hash_leaf(image: &[K]) -> Digest {
++    let _site = crate::field::count::site("merkle leaf");
+     keccak_hash(&image.iter().flat_map(|word| word.to_bytes()).collect::<Vec<u8>>())
+ }
+ 
+diff --git a/crates/verifier/src/multilinear.rs b/crates/verifier/src/multilinear.rs
+index 264931032a..e324a0dfaa 100644
+--- a/crates/verifier/src/multilinear.rs
++++ b/crates/verifier/src/multilinear.rs
+@@ -5,6 +5,7 @@ use crate::{VerifierError, require};
+ 
+ /// `eq(i, point)` for every index `i`, LSB-first, at one product per entry: `v * (1 + r) = v + v * r`.
+ pub fn eq_kernel(point: &[E]) -> Vec<E> {
++    let _site = crate::field::count::site("eq_kernel");
+     let mut out = vec![E::ZERO; 1 << point.len()];
+     out[0] = E::ONE;
+     for (k, &r) in point.iter().enumerate() {
+@@ -43,6 +44,7 @@ impl Scaler {
+ }
+ 
+ pub fn multilinear_eval<T: Copy + Into<E>>(mle: &[T], point: &[E]) -> Result<E, VerifierError> {
++    let _site = crate::field::count::site("multilinear_eval");
+     require(
+         point.len() < 64 && mle.len() == 1 << point.len(),
+         VerifierError::MultilinearSize,
+@@ -68,6 +70,7 @@ pub fn log2_strict(value: u64) -> Result<usize, VerifierError> {
+ }
+ 
+ pub fn eq_eval(left: &[E], right: &[E]) -> E {
++    let _site = crate::field::count::site("eq_eval");
+     assert_eq!(left.len(), right.len());
+     let mut result = E::ONE;
+     for (&x, &y) in left.iter().zip(right) {
+@@ -77,6 +80,7 @@ pub fn eq_eval(left: &[E], right: &[E]) -> E {
+ }
+ 
+ pub fn dot(left: &[E], right: &[E]) -> E {
++    let _site = crate::field::count::site("dot");
+     assert_eq!(left.len(), right.len());
+     let mut result = E::ZERO;
+     for (&x, &y) in left.iter().zip(right) {
+@@ -87,6 +91,7 @@ pub fn dot(left: &[E], right: &[E]) -> E {
+ 
+ /// `pad_n(point)`, the multilinear extension of `[z >= n]`, `n <= 2^len(point)` (lemma lem:suffix).
+ pub fn padding_weight(point: &[E], n: u64) -> E {
++    let _site = crate::field::count::site("padding_weight");
+     let bit = |k: usize| E::new(n >> k & 1, 0, 0);
+     let low = point.iter().enumerate().fold(E::ONE, |pad, (k, &r)| {
+         (E::ONE + bit(k)) * r + (E::ONE + bit(k) + r) * pad
+@@ -96,6 +101,7 @@ pub fn padding_weight(point: &[E], n: u64) -> E {
+ 
+ /// MLE of `[1, g, g^2, ...]` at an LSB-first point.
+ pub fn index_mle(point: &[E]) -> E {
++    let _site = crate::field::count::site("index_mle");
+     let mut result = E::ONE;
+     let mut generator_power = E::GEN;
+     for &challenge in point {
+@@ -107,6 +113,7 @@ pub fn index_mle(point: &[E]) -> E {
+ 
+ /// A polynomial at `point`, by Horner over its coefficients, constant first.
+ pub fn poly_eval(coefficients: &[E], point: E) -> E {
++    let _site = crate::field::count::site("poly_eval");
+     coefficients.iter().rev().fold(E::ZERO, |acc, &c| acc * point + c)
+ }
+ 
+diff --git a/crates/verifier/src/transcript.rs b/crates/verifier/src/transcript.rs
+index 71224d0cdc..c1b9279b02 100644
+--- a/crates/verifier/src/transcript.rs
++++ b/crates/verifier/src/transcript.rs
+@@ -48,6 +48,7 @@ impl Sponge {
+     }
+ 
+     fn duplex(&mut self) {
++        let _site = crate::field::count::site("transcript");
+         self.state[..4 * RATE_SCALARS].fill(0);
+         for (i, &(value, tag)) in self.pending[..self.n_pending].iter().enumerate() {
+             self.state[4 * i..4 * i + 4].copy_from_slice(&[value.c0, value.c1, value.c2, tag]);
+@@ -273,6 +274,7 @@ impl<'a> Transcript<'a> {
+         claim: E,
+         eq_factor: Option<E>,
+     ) -> Result<Vec<E>, VerifierError> {
++        let _site = crate::field::count::site("sumcheck round");
+         Ok(match eq_factor {
+             // `q(0) + q(1) == claim`. The transcript contains c0, c2, c3 ...
+             None => {
+diff --git a/crates/verifier/src/whir.rs b/crates/verifier/src/whir.rs
+index af8861182d..a3b84b6847 100644
+--- a/crates/verifier/src/whir.rs
++++ b/crates/verifier/src/whir.rs
+@@ -92,6 +92,7 @@ fn ext_row(words: &[K]) -> Vec<E> {
+ 
+ /// `count` positions in a block of `2^depth` rows, `192 / depth` from each challenge.
+ fn sample_queries(transcript: &mut Transcript, depth: usize, count: usize) -> Vec<u64> {
++    let _site = crate::field::count::site("whir sample_queries");
+     let per_word = 192 / depth;
+     let mut result = Vec::with_capacity(count);
+     while result.len() < count {
+@@ -129,6 +130,7 @@ pub struct Subspace {
+ 
+ impl Subspace {
+     pub fn new(mu: usize) -> Self {
++        let _site = crate::field::count::site("whir subspace");
+         let roots = subspace_roots(mu);
+         let inverses = roots.iter().map(|value| value.inv()).collect();
+         Self { roots, inverses }
+@@ -136,6 +138,7 @@ impl Subspace {
+ 
+     /// `What_i(x)` for `i <= mu`, by `W_(i+1) = W_i^2 + W_i(beta_i) W_i`.
+     pub fn at(&self, x: K) -> Vec<K> {
++        let _site = crate::field::count::site("whir subspace");
+         let mut basis = x;
+         let mut values = Vec::with_capacity(self.roots.len());
+         for (&root, &inverse) in self.roots.iter().zip(&self.inverses) {
+@@ -166,6 +169,7 @@ fn novel_basis(what: &[K], count: usize) -> Vec<K> {
+ 
+ /// `P(x) = sum_c p_c X_c(x)`, `p` the coefficients in the novel basis.
+ fn novel_eval(coefficients: &[E], what: &[K]) -> E {
++    let _site = crate::field::count::site("whir novel_eval");
+     let basis = novel_basis(what, coefficients.len());
+     coefficients.iter().zip(basis).map(|(&p, b)| p * b).sum()
+ }
+@@ -173,6 +177,7 @@ fn novel_eval(coefficients: &[E], what: &[K]) -> E {
+ /// One opened row, its lanes in eq_kernel order, folded round by round as the prover folds the lanes: round `j`
+ /// takes lanes `2m` and `2m + 1` to `(1 + alpha_j) v_2m + alpha_j v_(2m+1)`.
+ fn fold_row(mut values: Vec<E>, alphas: &[E]) -> E {
++    let _site = crate::field::count::site("whir fold_row");
+     for &alpha in alphas {
+         let half = values.len() / 2;
+         for i in 0..half {
+@@ -188,6 +193,7 @@ fn fold_row(mut values: Vec<E>, alphas: &[E]) -> E {
+ /// column weight (Annex D, `lem:colweight`), `prod_k (1 + p_k (1 + What_k(x_q)))`, scaled by its power of the level's
+ /// batching challenge.
+ fn induced_weight(message_log: usize, queries: &[u64], query_weights: &[E], point: &[E]) -> E {
++    let _site = crate::field::count::site("whir induced_weight");
+     let subspace = Subspace::new(message_log);
+     let mut total = E::ZERO;
+     for (&weight, &query) in query_weights.iter().zip(queries) {
+@@ -279,6 +285,7 @@ pub fn verify_whir(
+             // Each glued claim is rebound at the terminal point: the folds drawn after it was made, then the tail.
+             let point = [&folds[..], &tail].concat();
+             let lane_folds = config.folds[0];
++            let _site = crate::field::count::site("whir terminal weights");
+             let mut weight = evaluate_basis(&[&point[lane_folds..], &point[..lane_folds]].concat());
+             for glued_claim in &glued {
+                 weight += glued_claim.scalar * (glued_claim.weight_at)(&point[glued_claim.fold_start..]);

@@ -1,0 +1,26 @@
+[package]
+name = "kaspa-count"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+sp1-sdk = { workspace = true }
+sp1-verifier = { workspace = true }
+sp1-hypercube = { workspace = true }
+sp1-primitives = { workspace = true }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+bincode = { workspace = true }
+serde_json = "1"
+slop-algebra = { workspace = true }
+slop-koala-bear = { workspace = true }
+slop-poseidon2 = { workspace = true }
+slop-symmetric = { workspace = true }
+
+[[bin]]
+name = "prove"
+path = "src/prove.rs"
+
+[[bin]]
+name = "count"
+path = "src/count.rs"
