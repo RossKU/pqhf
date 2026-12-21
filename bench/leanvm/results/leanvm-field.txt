@@ -1,0 +1,15 @@
+SINGLE OpFieldMul E=8481526 OpFieldMul K=655110 OpFieldAdd E=50926 OpXor E=26
+PART eq evaluation (26 coordinates, 25 E products)    | BaseE | units=212061437 per_product=8482457 compute_mass=2123872 transient_mass=11608 script=1450 payload=1248 pattern_bytes=0 k_products=25 batches=0
+PART fold weights (6 challenges, 124 E products)      | BaseE | units=1051874597 per_product=8482859 compute_mass=0 transient_mass=0 script=4180 payload=144 pattern_bytes=0 k_products=124 batches=0
+PART row fold (64 words, 64 E x K terms)              | BaseE | units=534370635 per_product=8349541 compute_mass=5348119 transient_mass=16196 script=3189 payload=656 pattern_bytes=0 k_products=63 batches=0
+PART eq evaluation (26 coordinates, 25 E products)    | BaseK | units=98311587 per_product=3932463 compute_mass=990397 transient_mass=27708 script=5475 payload=1248 pattern_bytes=0 k_products=150 batches=0
+PART fold weights (6 challenges, 124 E products)      | BaseK | units=487675231 per_product=3932864 compute_mass=4901507 transient_mass=97748 script=24089 payload=144 pattern_bytes=0 k_products=744 batches=0
+PART row fold (64 words, 64 E x K terms)              | BaseK | units=184807539 per_product=2887617 compute_mass=1858177 transient_mass=39228 script=8947 payload=656 pattern_bytes=0 k_products=282 batches=0
+PART eq evaluation (26 coordinates, 25 E products)    | Vector | units=54002770 per_product=2160110 compute_mass=544157 transient_mass=15148 script=2335 payload=1248 pattern_bytes=550 k_products=150 batches=5
+PART fold weights (6 challenges, 124 E products)      | Vector | units=267203849 per_product=2154869 compute_mass=2678102 transient_mass=22928 script=5384 payload=144 pattern_bytes=2480 k_products=744 batches=5
+PART row fold (64 words, 64 E x K terms)              | Vector | units=68894291 per_product=1076473 compute_mass=691604 transient_mass=9336 script=83 payload=2048 pattern_bytes=0 k_products=192 batches=1
+PART eq evaluation (26 coordinates, 25 E products)    | Table | units=2018811 per_product=80752 compute_mass=290148 transient_mass=1078712 script=268224 payload=1248 pattern_bytes=118300 k_products=150 batches=5
+PART fold weights (6 challenges, 124 E products)      | Table | units=5638801 per_product=45474 compute_mass=794598 transient_mass=2951712 script=737578 payload=144 pattern_bytes=586520 k_products=744 batches=5
+PART row fold (64 words, 64 E x K terms)              | Table | units=1409938 per_product=22030 compute_mass=312303 transient_mass=1191732 script=295679 payload=2048 pattern_bytes=147942 k_products=192 batches=1
+PART eq evaluation, one BitProduct over E             | VectorE | units=116607277 per_product=4664291 compute_mass=1168556 transient_mass=8744 script=734 payload=1248
+TABLES product table 131072 bytes, reduction table 16384 bytes

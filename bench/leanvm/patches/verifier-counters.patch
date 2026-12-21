@@ -1,8 +1,31 @@
+diff --git a/crates/verifier/src/bytecode.rs b/crates/verifier/src/bytecode.rs
+index 84a278e9df..c1558acfd1 100644
+--- a/crates/verifier/src/bytecode.rs
++++ b/crates/verifier/src/bytecode.rs
+@@ -83,6 +83,18 @@ impl Bytecode {
+             point.len() < 64 && self.len == 1 << point.len(),
+             VerifierError::MultilinearSize,
+         )?;
++        crate::field::rec::once("bytecode".to_string(), || {
++            let groups: usize = self.blocks.iter().map(|b| b.len()).sum();
++            let positions: usize = self.blocks.iter().flat_map(|b| b.iter().map(|(_, at)| at.len())).sum();
++            let distinct: std::collections::BTreeSet<u64> =
++                self.blocks.iter().flat_map(|b| b.iter().map(|(w, _)| w.0)).collect();
++            format!(
++                "{{\"len\":{},\"blocks\":{},\"groups\":{groups},\"nonzero\":{positions},\"distinct_values\":{}}}",
++                self.len,
++                self.blocks.len(),
++                distinct.len()
++            )
++        });
+         let (low, high) = point.split_at(point.len().min(BLOCK_LOG));
+         let (low_weights, high_weights) = (eq_kernel(low), eq_kernel(high));
+         let block_value = |block: &Vec<(K, Vec<u16>)>| {
 diff --git a/crates/verifier/src/field.rs b/crates/verifier/src/field.rs
-index e85742dfe7..7ee84b0549 100644
+index e85742dfe7..4465a243ee 100644
 --- a/crates/verifier/src/field.rs
 +++ b/crates/verifier/src/field.rs
-@@ -3,6 +3,61 @@
+@@ -3,6 +3,91 @@
  use std::iter::{self, Product, Sum};
  use std::ops::{Add, AddAssign, Mul, MulAssign};
  
@@ -61,10 +84,40 @@ index e85742dfe7..7ee84b0549 100644
 +    }
 +}
 +
++/// Benchmark records (Kaspa opcode benchmark): the first inputs and output of a few verifier routines, as JSON.
++pub mod rec {
++    use std::cell::RefCell;
++    use std::collections::BTreeMap;
++
++    thread_local! {
++        static R: RefCell<BTreeMap<String, String>> = const { RefCell::new(BTreeMap::new()) };
++    }
++
++    /// Records `f()` under `key` unless a record is there already.
++    pub fn once(key: String, f: impl FnOnce() -> String) {
++        R.with_borrow_mut(|r| {
++            r.entry(key).or_insert_with(f);
++        });
++    }
++
++    pub fn take() -> BTreeMap<String, String> {
++        R.with_borrow_mut(std::mem::take)
++    }
++
++    /// An element of E as its 24 bytes (c0, c1, c2, each little-endian), in hex.
++    pub fn e(x: &super::E) -> String {
++        format!("\"{}\"", x.to_bytes().iter().map(|b| format!("{b:02x}")).collect::<String>())
++    }
++
++    pub fn es(v: &[super::E]) -> String {
++        format!("[{}]", v.iter().map(e).collect::<Vec<_>>().join(","))
++    }
++}
++
  /// The low 64 bits of a 64x64 carry-less product, by integer multiplication: with both operands split into the four
  /// classes of their bit positions mod 4, a coefficient below bit 60 sums at most 15 bits, so its carries stay below
  /// the next bit of its class. One at bit 60 or above may sum 16, whose carry lands past bit 63. Masking each class
-@@ -68,11 +123,17 @@ impl K {
+@@ -68,11 +153,17 @@ impl K {
      }
  
      pub fn square(self) -> Self {
@@ -82,7 +135,7 @@ index e85742dfe7..7ee84b0549 100644
          let sq = |mut v: Self, n: u32| {
              for _ in 0..n {
                  v = v.square();
-@@ -96,6 +157,7 @@ impl Add for K {
+@@ -96,6 +187,7 @@ impl Add for K {
      type Output = Self;
      #[expect(clippy::suspicious_arithmetic_impl, reason = "addition in characteristic 2 is XOR")]
      fn add(self, rhs: Self) -> Self {
@@ -90,7 +143,7 @@ index e85742dfe7..7ee84b0549 100644
          Self(self.0 ^ rhs.0)
      }
  }
-@@ -103,6 +165,7 @@ impl Add for K {
+@@ -103,6 +195,7 @@ impl Add for K {
  impl Mul for K {
      type Output = Self;
      fn mul(self, rhs: Self) -> Self {
@@ -98,7 +151,7 @@ index e85742dfe7..7ee84b0549 100644
          Self(base_mul(self.0, rhs.0))
      }
  }
-@@ -142,6 +205,7 @@ impl E {
+@@ -142,6 +235,7 @@ impl E {
      }
  
      pub fn square(self) -> Self {
@@ -106,7 +159,7 @@ index e85742dfe7..7ee84b0549 100644
          let (s0, s1, s2) = (spread(self.c0), spread(self.c1), spread(self.c2));
          // y^4 = y^2 + y.
          Self::new(reduce(s0), reduce(s2), reduce(s1 ^ s2))
-@@ -167,6 +231,11 @@ impl E {
+@@ -167,6 +261,11 @@ impl E {
      /// `self^(2^192 - 2)` through the norm to K: with `m` the product of the two conjugates, `self * m` lies in K.
      /// Zero maps to zero.
      pub fn inv(self) -> Self {
@@ -118,7 +171,7 @@ index e85742dfe7..7ee84b0549 100644
          let conjugate = self.frobenius();
          let m = conjugate * conjugate.frobenius();
          let norm = self * m;
-@@ -183,6 +252,7 @@ impl From<K> for E {
+@@ -183,6 +282,7 @@ impl From<K> for E {
  impl Add for E {
      type Output = Self;
      fn add(self, rhs: Self) -> Self {
@@ -126,7 +179,7 @@ index e85742dfe7..7ee84b0549 100644
          Self::new(self.c0 ^ rhs.c0, self.c1 ^ rhs.c1, self.c2 ^ rhs.c2)
      }
  }
-@@ -198,6 +268,7 @@ impl Mul for E {
+@@ -198,6 +298,7 @@ impl Mul for E {
      /// Karatsuba: six base products into the coefficients of y^0..y^4, then y^3 = y + 1 folds them back into three
      /// limbs.
      fn mul(self, rhs: Self) -> Self {
@@ -134,7 +187,7 @@ index e85742dfe7..7ee84b0549 100644
          let (a, b) = (self, rhs);
          let (p0, p1, p2) = (clmul(a.c0, b.c0), clmul(a.c1, b.c1), clmul(a.c2, b.c2));
          let e1 = clmul(a.c0 ^ a.c1, b.c0 ^ b.c1) ^ p0 ^ p1;
-@@ -210,6 +281,7 @@ impl Mul for E {
+@@ -210,6 +311,7 @@ impl Mul for E {
  impl Mul<K> for E {
      type Output = Self;
      fn mul(self, rhs: K) -> Self {
@@ -142,7 +195,7 @@ index e85742dfe7..7ee84b0549 100644
          Self::new(
              base_mul(self.c0, rhs.0),
              base_mul(self.c1, rhs.0),
-@@ -262,6 +334,10 @@ pub struct Scaled(Vec<E>);
+@@ -262,6 +364,10 @@ pub struct Scaled(Vec<E>);
  
  impl Scaled {
      pub fn new(r: E) -> Self {
@@ -153,7 +206,7 @@ index e85742dfe7..7ee84b0549 100644
          // r * x^k * y^t, k ascending: each step multiplies every limb by x.
          let mut tables = vec![E::ZERO; (3 * WINDOWS_PER_LIMB) << WINDOW];
          let mut monomial = r;
-@@ -283,6 +359,11 @@ impl Scaled {
+@@ -283,6 +389,11 @@ impl Scaled {
  
      #[inline]
      pub fn mul(&self, a: E) -> E {
@@ -165,7 +218,7 @@ index e85742dfe7..7ee84b0549 100644
          let mut product = E::ZERO;
          for (i, limb) in [a.c0, a.c1, a.c2].into_iter().enumerate() {
              for window in 0..WINDOWS_PER_LIMB {
-@@ -296,6 +377,7 @@ impl Scaled {
+@@ -296,6 +407,7 @@ impl Scaled {
  
  /// `[1, base, base^2, ...]`, `count` terms.
  pub fn powers(base: E, count: usize) -> Vec<E> {
@@ -186,7 +239,7 @@ index ea3ecdb20b..67f37193f0 100644
          // Row by row, so every index is a constant: an index computed per lane vectorizes to gathers.
          let c: [u64; 5] = std::array::from_fn(|x| a[x] ^ a[x + 5] ^ a[x + 10] ^ a[x + 15] ^ a[x + 20]);
 diff --git a/crates/verifier/src/lib.rs b/crates/verifier/src/lib.rs
-index c1c6f03e9c..6630d709ec 100644
+index c1c6f03e9c..fc8f37080d 100644
 --- a/crates/verifier/src/lib.rs
 +++ b/crates/verifier/src/lib.rs
 @@ -22,7 +22,9 @@ mod transcript;
@@ -194,7 +247,7 @@ index c1c6f03e9c..6630d709ec 100644
  
  pub use bytecode::{Bytecode, KECCAK_BYTECODE_FLAG_SLOT, keccak_flags_are_valid};
 -pub use field::{E, K, clmul};
-+pub use field::{E, K, clmul, count};
++pub use field::{E, K, clmul, count, rec};
 +pub use merkle::{hash_leaf, hash_pair};
 +pub use hash::keccak_f;
  pub use layout::{
@@ -317,7 +370,7 @@ index 04ca465658..16df66a299 100644
  }
  
 diff --git a/crates/verifier/src/multilinear.rs b/crates/verifier/src/multilinear.rs
-index 264931032a..e324a0dfaa 100644
+index 264931032a..a8f204851e 100644
 --- a/crates/verifier/src/multilinear.rs
 +++ b/crates/verifier/src/multilinear.rs
 @@ -5,6 +5,7 @@ use crate::{VerifierError, require};
@@ -336,7 +389,7 @@ index 264931032a..e324a0dfaa 100644
      require(
          point.len() < 64 && mle.len() == 1 << point.len(),
          VerifierError::MultilinearSize,
-@@ -68,6 +70,7 @@ pub fn log2_strict(value: u64) -> Result<usize, VerifierError> {
+@@ -68,15 +70,23 @@ pub fn log2_strict(value: u64) -> Result<usize, VerifierError> {
  }
  
  pub fn eq_eval(left: &[E], right: &[E]) -> E {
@@ -344,7 +397,15 @@ index 264931032a..e324a0dfaa 100644
      assert_eq!(left.len(), right.len());
      let mut result = E::ONE;
      for (&x, &y) in left.iter().zip(right) {
-@@ -77,6 +80,7 @@ pub fn eq_eval(left: &[E], right: &[E]) -> E {
+         result *= E::ONE + x + y;
+     }
++    if left.len() >= 8 {
++        crate::field::rec::once(format!("eq_eval_{}", left.len()), || {
++            use crate::field::rec::{e, es};
++            format!("{{\"left\":{},\"right\":{},\"out\":{}}}", es(left), es(right), e(&result))
++        });
++    }
+     result
  }
  
  pub fn dot(left: &[E], right: &[E]) -> E {
@@ -352,7 +413,7 @@ index 264931032a..e324a0dfaa 100644
      assert_eq!(left.len(), right.len());
      let mut result = E::ZERO;
      for (&x, &y) in left.iter().zip(right) {
-@@ -87,6 +91,7 @@ pub fn dot(left: &[E], right: &[E]) -> E {
+@@ -87,6 +97,7 @@ pub fn dot(left: &[E], right: &[E]) -> E {
  
  /// `pad_n(point)`, the multilinear extension of `[z >= n]`, `n <= 2^len(point)` (lemma lem:suffix).
  pub fn padding_weight(point: &[E], n: u64) -> E {
@@ -360,7 +421,7 @@ index 264931032a..e324a0dfaa 100644
      let bit = |k: usize| E::new(n >> k & 1, 0, 0);
      let low = point.iter().enumerate().fold(E::ONE, |pad, (k, &r)| {
          (E::ONE + bit(k)) * r + (E::ONE + bit(k) + r) * pad
-@@ -96,6 +101,7 @@ pub fn padding_weight(point: &[E], n: u64) -> E {
+@@ -96,6 +107,7 @@ pub fn padding_weight(point: &[E], n: u64) -> E {
  
  /// MLE of `[1, g, g^2, ...]` at an LSB-first point.
  pub fn index_mle(point: &[E]) -> E {
@@ -368,7 +429,7 @@ index 264931032a..e324a0dfaa 100644
      let mut result = E::ONE;
      let mut generator_power = E::GEN;
      for &challenge in point {
-@@ -107,6 +113,7 @@ pub fn index_mle(point: &[E]) -> E {
+@@ -107,6 +119,7 @@ pub fn index_mle(point: &[E]) -> E {
  
  /// A polynomial at `point`, by Horner over its coefficients, constant first.
  pub fn poly_eval(coefficients: &[E], point: E) -> E {
@@ -377,7 +438,7 @@ index 264931032a..e324a0dfaa 100644
  }
  
 diff --git a/crates/verifier/src/transcript.rs b/crates/verifier/src/transcript.rs
-index 71224d0cdc..c1b9279b02 100644
+index 71224d0cdc..3c6fed239d 100644
 --- a/crates/verifier/src/transcript.rs
 +++ b/crates/verifier/src/transcript.rs
 @@ -48,6 +48,7 @@ impl Sponge {
@@ -396,8 +457,28 @@ index 71224d0cdc..c1b9279b02 100644
          Ok(match eq_factor {
              // `q(0) + q(1) == claim`. The transcript contains c0, c2, c3 ...
              None => {
+@@ -306,7 +308,19 @@ pub fn sumcheck(
+         let message = transcript.sumcheck_round_poly(count, claim, equality)?;
+         let challenge = transcript.sample();
+         point.push(challenge);
++        let claim_in = claim;
+         claim = poly_eval(&message, challenge);
++        crate::field::rec::once(format!("sumcheck_{count}_{}", equality.is_some()), || {
++            use crate::field::rec::{e, es};
++            format!(
++                "{{\"message\":{},\"claim_in\":{},\"eq_factor\":{},\"challenge\":{},\"claim_out\":{}}}",
++                es(&message),
++                e(&claim_in),
++                equality.map_or("null".to_string(), |x| e(&x)),
++                e(&challenge),
++                e(&claim)
++            )
++        });
+     }
+     Ok((point, claim))
+ }
 diff --git a/crates/verifier/src/whir.rs b/crates/verifier/src/whir.rs
-index af8861182d..a3b84b6847 100644
+index af8861182d..2b88ba3924 100644
 --- a/crates/verifier/src/whir.rs
 +++ b/crates/verifier/src/whir.rs
 @@ -92,6 +92,7 @@ fn ext_row(words: &[K]) -> Vec<E> {
@@ -432,15 +513,25 @@ index af8861182d..a3b84b6847 100644
      let basis = novel_basis(what, coefficients.len());
      coefficients.iter().zip(basis).map(|(&p, b)| p * b).sum()
  }
-@@ -173,6 +177,7 @@ fn novel_eval(coefficients: &[E], what: &[K]) -> E {
+@@ -173,6 +177,17 @@ fn novel_eval(coefficients: &[E], what: &[K]) -> E {
  /// One opened row, its lanes in eq_kernel order, folded round by round as the prover folds the lanes: round `j`
  /// takes lanes `2m` and `2m + 1` to `(1 + alpha_j) v_2m + alpha_j v_(2m+1)`.
  fn fold_row(mut values: Vec<E>, alphas: &[E]) -> E {
 +    let _site = crate::field::count::site("whir fold_row");
++    let input = values.clone();
++    let out = fold_row_inner(values, alphas);
++    crate::field::rec::once(format!("fold_row_{}", input.len()), || {
++        use crate::field::rec::{e, es};
++        format!("{{\"values\":{},\"alphas\":{},\"out\":{}}}", es(&input), es(alphas), e(&out))
++    });
++    out
++}
++
++fn fold_row_inner(mut values: Vec<E>, alphas: &[E]) -> E {
      for &alpha in alphas {
          let half = values.len() / 2;
          for i in 0..half {
-@@ -188,6 +193,7 @@ fn fold_row(mut values: Vec<E>, alphas: &[E]) -> E {
+@@ -188,6 +203,7 @@ fn fold_row(mut values: Vec<E>, alphas: &[E]) -> E {
  /// column weight (Annex D, `lem:colweight`), `prod_k (1 + p_k (1 + What_k(x_q)))`, scaled by its power of the level's
  /// batching challenge.
  fn induced_weight(message_log: usize, queries: &[u64], query_weights: &[E], point: &[E]) -> E {
@@ -448,7 +539,20 @@ index af8861182d..a3b84b6847 100644
      let subspace = Subspace::new(message_log);
      let mut total = E::ZERO;
      for (&weight, &query) in query_weights.iter().zip(queries) {
-@@ -279,6 +285,7 @@ pub fn verify_whir(
+@@ -231,6 +247,12 @@ pub fn verify_whir(
+ ) -> Result<(), VerifierError> {
+     let config = derive_config(log_n, log_inv_rate)?;
+     let levels = config.folds.len();
++    crate::field::rec::once(format!("whir_config_{log_n}"), || {
++        format!(
++            "{{\"log_n\":{log_n},\"lanes\":{lanes},\"folds\":{:?},\"log_inv_rates\":{:?},\"queries\":{:?}}}",
++            config.folds, config.log_inv_rates, config.queries
++        )
++    });
+ 
+     let mut claim = target;
+     let mut folds: Vec<E> = Vec::new();
+@@ -279,6 +301,7 @@ pub fn verify_whir(
              // Each glued claim is rebound at the terminal point: the folds drawn after it was made, then the tail.
              let point = [&folds[..], &tail].concat();
              let lane_folds = config.folds[0];

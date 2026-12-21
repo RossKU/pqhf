@@ -24,9 +24,11 @@ fn main() {
     let bytes = sig.to_bytes();
     std::fs::write(out.join("aggregate.bin"), &bytes).unwrap();
 
-    // The verifier's own run, counted.
+    // The verifier's own run, counted, and the values a few routines read and computed.
+    let _ = verifier::rec::take();
     assert!(sig.verify(&claims), "the aggregate verifies");
     let counts = verifier::count::take();
+    let records = verifier::rec::take();
     let (summary, public_input, proof) = verifier::last_verified().expect("a verified proof");
     std::fs::write(out.join("proof.bin"), &proof).unwrap();
 
@@ -92,5 +94,7 @@ fn main() {
     }
     js += "]}";
     std::fs::write(out.join("leanvm-openings.json"), js).unwrap();
+    let values: Vec<String> = records.iter().map(|(k, v)| format!("\"{k}\":{v}")).collect();
+    std::fs::write(out.join("leanvm-values.json"), format!("{{{}}}\n", values.join(",\n"))).unwrap();
     eprintln!("wrote {}", out.display());
 }

@@ -1,5 +1,5 @@
-Keccak-256 opening, level 0 (512 leaf bytes, first 3 of 22 levels) Base units=5563473 compute_mass=324487 transient_mass=1074068 script=267668 payload=643 keccak_f=7 units_per_keccak_f=794781
-Keccak-256 opening, level 0 (512 leaf bytes, first 3 of 22 levels) Gather units=4311547 compute_mass=253804 transient_mass=841336 script=209485 payload=643 keccak_f=7 units_per_keccak_f=615935
-Keccak-256 opening, level 1 (384 leaf bytes, first 3 of 21 levels) Base units=4663612 compute_mass=274508 transient_mass=910152 script=226817 payload=515 keccak_f=6 units_per_keccak_f=777268
-Keccak-256 opening, level 1 (384 leaf bytes, first 3 of 21 levels) Gather units=3691651 compute_mass=218689 transient_mass=725676 script=180698 payload=515 keccak_f=6 units_per_keccak_f=615275
+Keccak-256 opening, level 0 (512 leaf bytes, first 3 of 24 levels) Base units=5563244 compute_mass=324487 transient_mass=1074068 script=267668 payload=643 keccak_f=7 units_per_keccak_f=794749
+Keccak-256 opening, level 0 (512 leaf bytes, first 3 of 24 levels) Gather units=4311546 compute_mass=253804 transient_mass=841336 script=209485 payload=643 keccak_f=7 units_per_keccak_f=615935
+Keccak-256 opening, level 1 (384 leaf bytes, first 3 of 23 levels) Base units=4663759 compute_mass=274508 transient_mass=910152 script=226817 payload=515 keccak_f=6 units_per_keccak_f=777293
+Keccak-256 opening, level 1 (384 leaf bytes, first 3 of 23 levels) Gather units=3691650 compute_mass=218689 transient_mass=725676 script=180698 payload=515 keccak_f=6 units_per_keccak_f=615275
 Keccak-f[1600] alone (64-byte input, bit lanes) units=597075 script=30649
