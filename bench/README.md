@@ -29,7 +29,7 @@ The first rusty-kaspa test build takes longer and about 1.5 GB of disk; `cargo c
 | `sp1/results/sp1-counts.txt` | operations of SP1's compressed verifier by phase (Poseidon2 permutations, base and extension operations) |
 | `sp1/results/sp1-parts.txt` | each SP1 part as a Kaspa script, both forms, both field encodings; single-op and Dot-element prices |
 | `sp1/results/sp1_dump.json` | the values the scripts use: Poseidon2 constants and matrices, Merkle openings, folds, batching, sumchecks |
-| `leanvm/results/leanvm-counts.txt` | leanVM's verifier operations by phase, helper and kind |
+| `leanvm/results/rate<R>/leanvm-counts.txt` | leanVM's verifier operations by phase, helper and kind, per rate |
 | `leanvm/results/leanvm-parts.txt` | Keccak-256 openings and Keccak-f as Kaspa scripts |
 | `flock/results/flock-counts.txt` | Flock's verifier products, inversions and hashes by phase |
 | `*/results/summary.txt` | the whole-verifier estimate (`summarize.py`) |
