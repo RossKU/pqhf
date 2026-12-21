@@ -17,7 +17,7 @@ The three alone (Dot, Gather, BitProduct on #1195, 271 lines, without the speedu
 
 The sections below give the details.
 
-For #1195's 96 conjectured bits, no Stwo change is needed; proven bits above about 72 need prover-side changes. None of the 7 added opcodes is tied to Stwo's field or hash, but measured on four other systems only Dot, Gather and BitProduct (and OpFieldFold for RISC Zero, 0.18M) save compute outside Stwo; OpFieldFold serves FRI-based systems only, and over binary fields OpFieldFold and OpFieldReduce do not apply ([opcode-additions.md](opcode-additions.md#the-other-four-of-the-seven)). 6 are simple and 1 (OpMerkleMultiVerify) is complex. Fold (FRI-only) and MerkleMultiVerify (complex) are needed only for 128.1 proven bits; up to 110.5, four generic, simple opcodes suffice. From step 2 on, consensus never computes an inverse: OpFieldBatchInv takes one witness value w, the claimed inverse of the product of a whole batch, checks product × w = 1, and derives every inverse in the batch with multiplications only (the few single inverses are witness values checked with one OpFieldMul). With the 31-bit speedup, the minimum for one transaction is 3 opcodes at 96.3 proven bits (using #1195's OpFieldInv), 4 without native inversion (96.3 to 110.5 proven bits) and 6 at 128.1.
+For #1195's 96 conjectured bits, no Stwo change is needed; proven bits above about 72 need prover-side changes. None of the 7 added opcodes is tied to Stwo's field or hash, but measured on four other systems only Dot, Gather and BitProduct (and OpFieldFold for RISC Zero, 0.18M) save compute outside Stwo; OpFieldFold serves FRI-based systems only, and over binary fields OpFieldFold and OpFieldReduce do not apply ([opcode-additions.md](opcode-additions.md#the-other-four-of-the-seven)). 6 are simple and 1 (OpMerkleMultiVerify) is complex. Fold (FRI-only) and MerkleMultiVerify (complex) are needed only for 128.1 proven bits; up to 110.5, four generic, simple opcodes suffice. No step needs native inversion. A script takes one witness value w per batch, the claimed inverse of the product of the whole batch, checks product × w = 1 with OpFieldMul, and derives every inverse in the batch with multiplications only; at step 1 this costs about the same as #1195's OpFieldInv. OpFieldBatchInv (step 2) does the same in one opcode, with fewer bytes and less compute. With the 31-bit speedup, the minimum for one transaction is 3 opcodes at 96.3 proven bits, 4 at 110.5 and 6 at 128.1.
 
 Proven bits are for the whole recursion chain; see [stwo-one-transaction.md](stwo-one-transaction.md) for how they are counted.
 
@@ -30,14 +30,20 @@ Sources: steps 0 and 1 are measured in [bench/stwo/](bench/stwo/RESULTS-nospeed.
 | Step | Adds | Lines added (total) | Proven bits | #1195's 96 conjectured bits |
 | --- | --- | --- | --- | --- |
 | 0 | 31-bit speedup of the field arithmetic (no new opcode) | ~540 (540) | does not fit one transaction | does not fit<br>(10 queries: 1.10M compute) |
-| 1 | Dot, Gather, BitProduct | ~390 (930) | 96.3<br>(using #1195's OpFieldInv; margins on the first 17 queries of the 108.1-bit proof: 11.7% compute, 10.5% transient) | fits<br>(up to 19 queries) |
-| 2 | + BatchInv | ~55 (985) | 96.3 to 110.5<br>(without native inversion; at 110.5: 5.9% compute, 0.1% transient (272 bytes) left) | fits<br>(up to 21 queries) |
+| 1 | Dot, Gather, BitProduct | ~390 (930) | 96.3<br>(without native inversion: 11.7% compute, 10.3% transient left) | fits<br>(up to 19 queries) |
+| 2 | + BatchInv | ~55 (985) | 110.5<br>(5.9% compute, 0.03% transient (272 mass, 68 bytes) left) | fits<br>(up to 21 queries) |
 | 3 | + Fold, MerkleMultiVerify | ~180 (1,165) | 128.1<br>(margins: 2.8% compute, 1.8% transient) | fits<br>(up to 28 queries) |
 | 4 | + Reduce | ~60 (1,225) | 128.1<br>(margins: 3.4% compute, 3.7% transient) | fits<br>(up to 29 queries) |
 
 Queries beyond 10 add margin, not conjectured bits.
 
-Step 1 is measured with the script of [bench/stwo/RESULTS-nospeed.md](bench/stwo/RESULTS-nospeed.md) (`ops3-measurement.patch`, with the speedup), on the first k queries of the branch's 21-query proof (a per-round-PoW prover): 19 queries take 483,466 compute and 981,584 transient; 20 are over both limits. The 96.3-bit proof itself (per-round PoW, 17 queries) is not in the branch's test data; its margins are measured on the first 17 queries of the 108.1-bit proof (same prover, same circuit size): 441,714 compute (11.7% left) and 894,576 transient (10.5% left).
+Step 1 is measured with the script of [bench/stwo/RESULTS-nospeed.md](bench/stwo/RESULTS-nospeed.md) (`ops3-measurement.patch`, with the speedup), on the first k queries of the branch's 21-query proof (a per-round-PoW prover): 19 queries take 483,466 compute and 981,584 transient; 20 are over both limits. The 96.3-bit proof (per-round PoW, 17 queries; not in the branch's test data), by how the inverses are obtained:
+
+| Inverses at step 1, 96.3 proven bits | Compute | Transient | One transaction |
+| --- | --- | --- | --- |
+| #1195's OpFieldInv | 441,077 | 892,428 | fits |
+| one witness value per batch, checked with OpFieldMul | 441,343 | 896,692 | fits |
+| one witness value per element, checked with OpFieldMul | 501,708 | 1,045,752 | does not fit |
 
 The 7 opcodes add about 690 lines in all.
 
@@ -52,7 +58,7 @@ The 7 opcodes add about 690 lines in all.
 | the same proof, its first 14 queries | 513,781 | 752,844 | does not fit |
 | #1195's fixture (blowup 2, 70 queries) | 2,289,016 | 4,460,584 | does not fit (11 of its 70 queries fit) |
 
-With the 31-bit speedup (step 1 above) the same script fits up to 19 queries. The three opcodes and the vector code they share are 271 lines; the measured engine also carries 73 lines of changes to #1195's existing field code (Barrett reduction, a fixed charge, recalibrated prices), which the measured prices use and the opcodes' logic does not: 344 in all, counted against #1195. Step 1 above counts about 390 in the Stwo branch, on top of the speedup. Details: [bench/stwo/RESULTS-nospeed.md](bench/stwo/RESULTS-nospeed.md).
+These use #1195's OpFieldInv. With witness inverses instead, a 10-query proof also fits: 401,407 compute and 580,948 transient with one witness value per batch, 431,835 and 669,060 with one per element (405,463 and 578,372 with OpFieldInv on the same proof). With the 31-bit speedup (step 1 above) the same script fits up to 19 queries. The three opcodes and the vector code they share are 271 lines; the measured engine also carries 73 lines of changes to #1195's existing field code (Barrett reduction, a fixed charge, recalibrated prices), which the measured prices use and the opcodes' logic does not: 344 in all, counted against #1195. Step 1 above counts about 390 in the Stwo branch, on top of the speedup. Details: [bench/stwo/RESULTS-nospeed.md](bench/stwo/RESULTS-nospeed.md).
 
 ## Opcodes
 
