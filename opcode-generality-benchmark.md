@@ -47,10 +47,6 @@ Field arithmetic only (the hash is taken as native). Compute mass; a transaction
 - Measured parts on each real proof; leanVM's and Flock's totals are parts × counts *(model)*. SP1 covers its scripted parts only. All opcodes, #1195's included, are priced by the opcode branch's rule, not #1195's own prices.
 - Per-column detail, prices and sources: [bench/NOTES.md](bench/NOTES.md#the-main-table-column-by-column).
 
-## Stwo in one transaction
-
-With the three alone (no 31-bit speedup), a Stwo proof at 96 bits by Stwo's own count (blowup 2^7) verifies in one transaction: 405,673 compute, 578,812 transient. #1195's own fixture (blowup 2, 70 queries) does not fit. Details: [stwo-opcode-tradeoffs.md](stwo-opcode-tradeoffs.md#the-three-alone-without-the-speedup).
-
 ## Reproduce
 
 Engine: RossKU/rusty-kaspa [`stwo-vector-opcodes` at `6bdd762`](https://github.com/RossKU/rusty-kaspa/commit/6bdd762). Scripts, results and how to rerun: [bench/](bench/README.md), [bench/NOTES.md](bench/NOTES.md#reproduce).
