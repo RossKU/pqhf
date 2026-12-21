@@ -1,0 +1,18 @@
+sp1, SP1's x^4 = 3: units per part; totals = units x count (compute mass = units / 100)
+   part                               count        base          +3            w/o Dot         w/o Gather     w/o BitProduct
+   Basefold folds, per query            124     670,156     185,567     670,156 (base)     229,041            670,156 (base)
+   batched input openings, per query    124     843,705      45,143     843,705 (base)      45,143             45,143       
+   jagged sumcheck (once)                 1     857,969     267,710     857,969 (base)     315,925            768,892       
+   total (parts x counts)                       188.58M      28.88M     188.58M             34.31M             89.47M       
+     compute mass                                1.886M      0.289M      1.886M             0.343M             0.895M       
+   without it, extra compute mass over +3: Dot +1.597M, Gather +0.054M, BitProduct +0.606M; the in-place forms alone: Dot +2.148M, Gather +0.054M, BitProduct +1.208M
+
+sp1, 2x2 re-encoding (fast path): units per part; totals = units x count (compute mass = units / 100)
+   part                               count        base          +3            w/o Dot         w/o Gather     w/o BitProduct
+   Basefold folds, per query            124     607,784     141,745     607,784 (base)     185,219            607,784 (base)
+   batched input openings, per query    124     736,803      27,109     736,803 (base)      27,109             27,109       
+   jagged sumcheck (once)                 1     758,267      81,608     758,267 (base)     129,823            642,946       
+   total (parts x counts)                       167.49M      21.02M     167.49M             26.46M             79.37M       
+     compute mass                                1.675M      0.210M      1.675M             0.265M             0.794M       
+   without it, extra compute mass over +3: Dot +1.465M, Gather +0.054M, BitProduct +0.584M; the in-place forms alone: Dot +1.912M, Gather +0.054M, BitProduct +1.167M
+

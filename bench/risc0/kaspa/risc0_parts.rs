@@ -124,10 +124,71 @@ fn scriptnum(n: i64) -> Vec<u8> {
 
 // ---------------------------------------------------------------- script builder
 
-#[derive(Clone, PartialEq, Debug)]
+/// Where the bytes of a stack item come from, when the builder knows (a payload range or
+/// bytes pushed by the script): lets the base-opcode forms below read an element directly.
+#[derive(Clone, Debug)]
+enum Src {
+    Pay(usize),
+    Lit(Vec<u8>),
+}
+type Prov = Option<Vec<(usize, Src)>>;
+
+fn prov_slice(p: &Prov, from: usize, to: usize) -> Prov {
+    let p = p.as_ref()?;
+    let (mut out, mut at) = (vec![], 0);
+    for (len, src) in p {
+        let (s, e) = (at, at + len);
+        let (a, b) = (from.max(s), to.min(e));
+        if a < b {
+            out.push((b - a, match src {
+                Src::Pay(o) => Src::Pay(o + a - s),
+                Src::Lit(v) => Src::Lit(v[a - s..b - s].to_vec()),
+            }));
+        }
+        at = e;
+    }
+    Some(out)
+}
+
+fn prov_cat(a: &Prov, b: &Prov) -> Prov {
+    Some([a.as_ref()?.clone(), b.as_ref()?.clone()].concat())
+}
+
+#[derive(Clone, Debug)]
 struct Slot {
     name: Option<String>,
     w: usize,
+    prov: Prov,
+}
+
+impl PartialEq for Slot {
+    fn eq(&self, o: &Self) -> bool {
+        self.name == o.name && self.w == o.w
+    }
+}
+
+// Which of OpFieldDot (1), OpGather (2), OpFieldBitProduct (3) the vector forms do without,
+// with base opcodes in its place (0: none).
+thread_local! {
+    static WITHOUT: std::cell::Cell<u8> = const { std::cell::Cell::new(0) };
+}
+
+fn without() -> u8 {
+    WITHOUT.with(|c| c.get())
+}
+
+fn set_without(k: u8) {
+    WITHOUT.with(|c| c.set(k))
+}
+
+/// How a base-opcode form reads elements of an operand.
+enum Acc {
+    /// from where its bytes come from (payload ranges, script bytes)
+    Prov(String, Prov),
+    /// computed: a copy, then the element cut out
+    Whole(String),
+    /// computed and long: split once into chunks of `per` elements
+    Chunks(Vec<String>, usize),
 }
 
 struct Sb {
@@ -171,18 +232,18 @@ impl Sb {
     }
     fn data(&mut self, d: &[u8]) {
         Self::raw_data(&mut self.s, d);
-        self.st.push(Slot { name: None, w: d.len() });
+        self.st.push(Slot { name: None, w: d.len(), prov: Some(vec![(d.len(), Src::Lit(d.to_vec()))]) });
     }
     fn num(&mut self, n: i64) {
         Self::raw_num(&mut self.s, n);
-        self.st.push(Slot { name: None, w: 0 });
+        self.st.push(Slot { name: None, w: 0, prov: None });
     }
     fn op(&mut self, code: u8, pops: usize, push: Option<usize>) {
         self.s.push(code);
         assert!(self.st.len() >= pops, "stack underflow at {code:#x}");
         self.st.truncate(self.st.len() - pops);
         if let Some(w) = push {
-            self.st.push(Slot { name: None, w });
+            self.st.push(Slot { name: None, w, prov: None });
         }
     }
     fn w(&self) -> usize {
@@ -207,6 +268,7 @@ impl Sb {
     fn pick(&mut self, n: &str) {
         let d = self.depth(n);
         let w = self.st[self.st.len() - 1 - d].w;
+        let prov = self.st[self.st.len() - 1 - d].prov.clone();
         match d {
             0 => self.op(OpDup, 0, Some(w)),
             1 => self.op(OpOver, 0, Some(w)),
@@ -215,6 +277,7 @@ impl Sb {
                 self.op(OpPick, 1, Some(w));
             }
         }
+        self.st.last_mut().unwrap().prov = prov;
     }
     fn take(&mut self, n: &str) {
         let d = self.depth(n);
@@ -229,7 +292,7 @@ impl Sb {
                 self.s.push(OpRoll);
             }
         }
-        self.st.push(Slot { name: None, w: slot.w });
+        self.st.push(Slot { name: None, w: slot.w, prov: slot.prov });
     }
     fn drop(&mut self, n: &str) {
         self.take(n);
@@ -238,12 +301,16 @@ impl Sb {
     fn cat(&mut self) {
         let n = self.st.len();
         let w = self.st[n - 1].w + self.st[n - 2].w;
+        let prov = prov_cat(&self.st[n - 2].prov, &self.st[n - 1].prov);
         self.op(OpCat, 2, Some(w));
+        self.st.last_mut().unwrap().prov = prov;
     }
     fn substr(&mut self, from: usize, to: usize) {
+        let prov = prov_slice(&self.st.last().unwrap().prov, from, to);
         self.num(from as i64);
         self.num(to as i64);
         self.op(OpSubstr, 3, Some(to - from));
+        self.st.last_mut().unwrap().prov = prov;
     }
     fn put(&mut self, bytes: &[u8]) -> usize {
         self.pay.extend_from_slice(bytes);
@@ -253,6 +320,7 @@ impl Sb {
         self.num(at as i64);
         self.num((at + len) as i64);
         self.op(OpTxPayloadSubstr, 2, Some(len));
+        self.st.last_mut().unwrap().prov = Some(vec![(len, Src::Pay(at))]);
     }
     fn read(&mut self, bytes: &[u8]) {
         let at = self.put(bytes);
@@ -284,6 +352,9 @@ impl Sb {
         self.s.push(OpEndIf);
     }
     fn dot(&mut self, n: usize, m: usize) {
+        if without() == 1 {
+            return self.dot_base(n, m);
+        }
         let w = self.st[self.st.len() - 1].w / n.max(1);
         let wa = self.st[self.st.len() - 2].w / (n * m).max(1);
         self.num(n as i64);
@@ -291,12 +362,28 @@ impl Sb {
         self.op(OpFieldDot, 4, Some(w.max(wa) * m));
     }
     fn gather(&mut self, idx: &[usize], width: usize) {
+        if without() == 2 {
+            return self.gather_base(idx, width);
+        }
+        let src = self.st.last().unwrap().prov.clone();
+        let prov = src.as_ref().map(|_| {
+            idx.iter()
+                .flat_map(|&i| match i {
+                    65535 => vec![(width, Src::Lit(vec![0; width]))],
+                    i => prov_slice(&src, i * width, (i + 1) * width).unwrap(),
+                })
+                .collect()
+        });
         self.data(&idx16(idx));
         self.num(width as i64);
         self.op(OpGather, 3, Some(idx.len() * width));
+        self.st.last_mut().unwrap().prov = prov;
     }
     /// init and bases are on the stack; the selector q is pushed by `q`.
-    fn bitprod(&mut self, q: impl FnOnce(&mut Sb), lo: u32, n: usize, m: usize) {
+    fn bitprod(&mut self, q: impl Fn(&mut Sb), lo: u32, n: usize, m: usize) {
+        if without() == 3 {
+            return self.bitprod_base(&q, lo, n, m);
+        }
         let wi = self.st[self.st.len() - 2].w / m;
         let wb = self.st[self.st.len() - 1].w / (n * m);
         q(self);
@@ -642,6 +729,183 @@ fn p2_vector(sb: &mut Sb, form: P2Form) {
     }
     sbox(sb);
     affine(sb, "MAZ");
+}
+
+// ---------------------------------------------------------------- the three opcodes in base opcodes
+
+impl Sb {
+    /// Names the item `d` below the top.
+    fn name_at(&mut self, d: usize, p: &str) -> String {
+        let n = self.fresh(p);
+        let i = self.st.len() - 1 - d;
+        self.st[i].name = Some(n.clone());
+        n
+    }
+    /// How to read elements of `count` x `w` bytes from the named item.
+    fn access(&mut self, name: &str, count: usize, w: usize) -> Acc {
+        let prov = self.st[self.st.len() - 1 - self.depth(name)].prov.clone();
+        if prov.is_some() {
+            return Acc::Prov(name.to_string(), prov);
+        }
+        if count <= 32 {
+            return Acc::Whole(name.to_string());
+        }
+        let per = 32usize.max(count.div_ceil(64));
+        let mut out = vec![];
+        self.chunk_rec(name.to_string(), count * w, per * w, &mut out);
+        Acc::Chunks(out, per)
+    }
+    fn chunk_rec(&mut self, x: String, len: usize, per: usize, out: &mut Vec<String>) {
+        if len <= per {
+            out.push(x);
+            return;
+        }
+        let half = (len / per).div_ceil(2) * per;
+        self.pick(&x);
+        self.substr(0, half);
+        let l = self.named("ck");
+        self.take(&x);
+        self.substr(half, len);
+        let r = self.named("ck");
+        self.chunk_rec(l, half, per, out);
+        self.chunk_rec(r, len - half, per, out);
+    }
+    /// Pushes element k (w bytes): read from its sources, or cut from a copy.
+    fn push_elem(&mut self, a: &Acc, k: usize, w: usize) {
+        match a {
+            Acc::Prov(_, p) => {
+                let segs = prov_slice(p, k * w, (k + 1) * w).unwrap();
+                for (j, (len, src)) in segs.iter().enumerate() {
+                    match src {
+                        Src::Pay(at) => self.read_at(*at, *len),
+                        Src::Lit(v) => self.data(v),
+                    }
+                    if j > 0 {
+                        self.cat();
+                    }
+                }
+            }
+            Acc::Whole(n) => {
+                self.pick(n);
+                self.substr(k * w, (k + 1) * w);
+            }
+            Acc::Chunks(c, per) => {
+                self.pick(&c[k / per]);
+                self.substr((k % per) * w, (k % per + 1) * w);
+            }
+        }
+    }
+    fn release(&mut self, a: Acc) {
+        match a {
+            Acc::Prov(n, _) | Acc::Whole(n) => self.drop(&n),
+            Acc::Chunks(c, _) => c.iter().for_each(|n| self.drop(n)),
+        }
+    }
+    /// Elements lo..hi made by `f` (one item each), concatenated as a balanced tree.
+    fn assemble(&mut self, lo: usize, hi: usize, f: &mut dyn FnMut(&mut Sb, usize)) {
+        if hi - lo == 1 {
+            return f(self, lo);
+        }
+        let mid = (lo + hi) / 2;
+        self.assemble(lo, mid, f);
+        self.assemble(mid, hi, f);
+        self.cat();
+    }
+    /// OpFieldDot by single OpFieldMul and OpFieldAdd.
+    fn dot_base(&mut self, n: usize, m: usize) {
+        let wb = self.st[self.st.len() - 1].w / n;
+        let wa = self.st[self.st.len() - 2].w / (n * m);
+        let b = self.named("eB");
+        let a = self.name_at(1, "eA");
+        let ab = self.access(&b, n, wb);
+        let aa = self.access(&a, n * m, wa);
+        self.assemble(0, m, &mut |sb, r| {
+            for i in 0..n {
+                sb.push_elem(&aa, r * n + i, wa);
+                sb.push_elem(&ab, i, wb);
+                sb.f(OpFieldMul);
+                if i > 0 {
+                    sb.f(OpFieldAdd);
+                }
+            }
+        });
+        let res = self.named("eR");
+        self.release(aa);
+        self.release(ab);
+        self.take(&res);
+    }
+    /// OpGather by reading each element and concatenating.
+    fn gather_base(&mut self, idx: &[usize], width: usize) {
+        let count = self.st.last().unwrap().w / width;
+        let s = self.named("eS");
+        let a = self.access(&s, count, width);
+        self.assemble(0, idx.len(), &mut |sb, j| match idx[j] {
+            65535 => sb.data(&vec![0; width]),
+            i => sb.push_elem(&a, i, width),
+        });
+        let res = self.named("eR");
+        self.release(a);
+        self.take(&res);
+    }
+    /// OpFieldBitProduct by single OpFieldMul, one per set bit; a selector known to the
+    /// script is resolved when the script is written, one pushed at run time is tested
+    /// bit by bit.
+    fn bitprod_base(&mut self, q: &dyn Fn(&mut Sb), lo: u32, n: usize, m: usize) {
+        let wb = self.st[self.st.len() - 1].w / (n * m);
+        let wi = self.st[self.st.len() - 2].w / m;
+        let wo = wi.max(wb);
+        let konst = {
+            let mut t = Sb { s: vec![], st: self.st.clone(), pay: vec![], ctr: 0, mode: self.mode };
+            q(&mut t);
+            match t.s.as_slice() {
+                [c] if *c == OpFalse => Some(0u64),
+                [c] if (0x51..=0x60).contains(c) => Some((*c - 0x50) as u64),
+                [l, rest @ ..] if (*l as usize) == rest.len() && rest.len() <= 8 => {
+                    Some(rest.iter().rev().fold(0u64, |a, x| (a << 8) | *x as u64))
+                }
+                _ => None,
+            }
+        };
+        let b = self.named("eB");
+        let i0 = self.name_at(1, "eI");
+        let ab = self.access(&b, n * m, wb);
+        let ai = self.access(&i0, m, wi);
+        self.assemble(0, m, &mut |sb, r| {
+            sb.push_elem(&ai, r, wi);
+            if wi < wo {
+                sb.data(&vec![0; wo - wi]);
+                sb.cat();
+            }
+            for i in 0..n {
+                let bit = lo + i as u32;
+                match konst {
+                    Some(v) => {
+                        if (v >> bit) & 1 == 1 {
+                            sb.push_elem(&ab, r * n + i, wb);
+                            sb.f(OpFieldMul);
+                        }
+                    }
+                    None => {
+                        q(sb);
+                        if bit > 0 {
+                            sb.num(1i64 << bit);
+                            sb.op(OpDiv, 2, Some(0));
+                        }
+                        sb.num(2);
+                        sb.op(OpMod, 2, Some(0));
+                        sb.iff(|sb| {
+                            sb.push_elem(&ab, r * n + i, wb);
+                            sb.f(OpFieldMul);
+                        });
+                    }
+                }
+            }
+        });
+        let res = self.named("eR");
+        self.release(ai);
+        self.release(ab);
+        self.take(&res);
+    }
 }
 
 impl Sb {
@@ -2591,5 +2855,50 @@ fn risc0_reprice() {
     }
     if let Ok(path) = std::env::var("R0_REPRICE") {
         std::fs::write(path, lines.join("\n") + "\n").unwrap();
+    }
+}
+
+// ---------------------------------------------------------------- field parts without one of the three
+
+/// The field parts (not Poseidon2) in base opcodes, with the three opcodes, and with the
+/// three less one (that one's work done by base opcodes: single OpFieldMul and OpFieldAdd for
+/// OpFieldDot, one OpFieldMul per set bit for OpFieldBitProduct, elements read and
+/// concatenated for OpGather), on the real seal's values, accepting it and rejecting
+/// tampered payloads; RISC Zero's field and its 2x2 re-encoding.
+#[test]
+fn risc0_field_without() {
+    let d = Dump::load();
+    let tp = taps(&d);
+    let poly = poly_native(&d);
+    let mut out = Out { lines: vec![] };
+    for mode in [Mode::Deg4, Mode::Tower] {
+        for (vector, k, form) in [(false, 0u8, "base"), (true, 0, "vector"), (true, 1, "noDot"), (true, 2, "noGather"), (true, 3, "noBitProduct")] {
+            set_without(k);
+            let (s, p, t) = deep_script(mode, vector, false, &d, &tp, &d.j["queries"][0]);
+            out.row("DEEP-ALI per query", mode, form, 50, accept_reject("deep", &s, &p, &t), "");
+            for r in 0..3 {
+                let (s, p, t) = fold_script(mode, vector, false, &d, &d.j["folds"][r]);
+                out.row(&format!("FRI fold, round {r}"), mode, form, 50, accept_reject("fold", &s, &p, &t), "");
+            }
+            let (s, p, t) = final_script(mode, vector, &d, &d.j["finals"][0]);
+            out.row("FRI final polynomial per query", mode, form, 50, accept_reject("final", &s, &p, &t), "");
+            let (s, p, t) = evalu_script(mode, vector, &d, &tp);
+            out.row("U values at z (once)", mode, form, 1, accept_reject("evalu", &s, &p, &t), "");
+            let (s, p, t) = poly_script(mode, vector, &d, &poly);
+            out.row("constraint polynomial (once)", mode, form, 1, accept_reject("poly", &s, &p, &t), "");
+            // spot checks on other queries
+            for qi in [17usize, 49] {
+                let (s, p, t) = deep_script(mode, vector, false, &d, &tp, &d.j["queries"][qi]);
+                accept_reject("deep spot check", &s, &p, &t);
+                let (s, p, t) = fold_script(mode, vector, false, &d, &d.j["folds"][3 * qi + 2]);
+                accept_reject("fold spot check", &s, &p, &t);
+                let (s, p, t) = final_script(mode, vector, &d, &d.j["finals"][qi]);
+                accept_reject("final spot check", &s, &p, &t);
+            }
+        }
+    }
+    set_without(0);
+    if let Ok(path) = std::env::var("R0_FIELD") {
+        std::fs::write(path, out.lines.join("\n") + "\n").unwrap();
     }
 }

@@ -1,0 +1,26 @@
+risc0, RISC Zero's x^4 = -11: units per part; totals = units x count (compute mass = units / 100)
+   part                               count        base          +3            w/o Dot         w/o Gather     w/o BitProduct
+   DEEP-ALI per query                    50   2,192,191     259,696   2,192,191 (base)     274,257            447,532       
+   FRI fold, round 0                     50     548,257     204,617     548,257 (base)     203,955            226,896       
+   FRI fold, round 1                     50     541,980     204,214     541,980 (base)     203,552            220,590       
+   FRI fold, round 2                     50     529,615     203,812     529,615 (base)     203,150            208,192       
+   FRI final polynomial per query        50     632,439      85,961     632,439 (base)      85,961             90,341       
+   U values at z (once)                   1  27,284,851   5,650,124  27,284,851 (base)   5,729,385          5,971,388       
+   constraint polynomial (once)           1  69,438,793  16,606,457  69,438,793 (base)  23,712,790         46,735,268       
+   total (parts x counts)                       318.95M      70.17M     318.95M             77.99M            112.38M       
+     compute mass                                3.189M      0.702M      3.189M             0.780M             1.124M       
+   without it, extra compute mass over +3: Dot +2.488M, Gather +0.078M, BitProduct +0.422M; the in-place forms alone: Dot +6.691M, Gather +0.078M, BitProduct +0.422M
+
+risc0, 2x2 re-encoding (fast path): units per part; totals = units x count (compute mass = units / 100)
+   part                               count        base          +3            w/o Dot         w/o Gather     w/o BitProduct
+   DEEP-ALI per query                    50   1,915,769     145,654   1,915,769 (base)     160,215            352,172       
+   FRI fold, round 0                     50     487,325     104,006     487,325 (base)     103,344            125,175       
+   FRI fold, round 1                     50     481,188     103,483     481,188 (base)     102,821            119,009       
+   FRI fold, round 2                     50     469,103     102,961     469,103 (base)     102,299            106,891       
+   FRI final polynomial per query        50     553,677      74,371     553,677 (base)      74,371             78,301       
+   U values at z (once)                   1  23,787,399     875,886  23,787,399 (base)     955,147          1,162,698       
+   constraint polynomial (once)           1  60,575,441   6,234,330  60,575,441 (base)  13,340,663         37,112,408       
+   total (parts x counts)                       279.72M      33.63M     279.72M             41.45M             77.35M       
+     compute mass                                2.797M      0.336M      2.797M             0.414M             0.774M       
+   without it, extra compute mass over +3: Dot +2.461M, Gather +0.078M, BitProduct +0.437M; the in-place forms alone: Dot +6.056M, Gather +0.078M, BitProduct +0.437M
+

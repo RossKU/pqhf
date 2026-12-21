@@ -1,0 +1,30 @@
+Basefold folds, per query          Deg4   base         units=     670156 compute_mass=   10510 transient_mass=   13760 script=   2161 payload=   1075 count=   124 rounds=20
+batched input openings, per query  Deg4   base         units=     843705 compute_mass=   12100 transient_mass=   13320 script=   1390 payload=   1736 count=   124 columns=86
+jagged sumcheck (once)             Deg4   base         units=     857969 compute_mass=   12620 transient_mass=   15000 script=   1786 payload=   1760 count=     1 rounds=27
+Basefold folds, per query          Deg4   vector       units=     185567 compute_mass=    6114 transient_mass=   15776 script=   2665 payload=   1075 count=   124 rounds=20
+batched input openings, per query  Deg4   vector       units=      45143 compute_mass=    2757 transient_mass=    7948 script=     49 payload=   1736 count=   124 columns=86
+jagged sumcheck (once)             Deg4   vector       units=     267710 compute_mass=    5664 transient_mass=   10776 script=    730 payload=   1760 count=     1 rounds=27
+Basefold folds, per query          Deg4   noDot        units=    1106965 compute_mass=   17093 transient_mass=   22892 script=   4444 payload=   1075 count=   124 rounds=20
+batched input openings, per query  Deg4   noDot        units=     845457 compute_mass=   12116 transient_mass=   13384 script=   1406 payload=   1736 count=   124 columns=86
+jagged sumcheck (once)             Deg4   noDot        units=    1614668 compute_mass=   21553 transient_mass=   20332 script=   3119 payload=   1760 count=     1 rounds=27
+Basefold folds, per query          Deg4   noGather     units=     229041 compute_mass=    7465 transient_mass=   19580 script=   3616 payload=   1075 count=   124 rounds=20
+batched input openings, per query  Deg4   noGather     units=      45143 compute_mass=    2757 transient_mass=    7948 script=     49 payload=   1736 count=   124 columns=86
+jagged sumcheck (once)             Deg4   noGather     units=     315925 compute_mass=    6788 transient_mass=   13272 script=   1354 payload=   1760 count=     1 rounds=27
+Basefold folds, per query          Deg4   noBitProduct units=    1155522 compute_mass=   23833 transient_mass=   47852 script=  10684 payload=   1075 count=   124 rounds=20
+batched input openings, per query  Deg4   noBitProduct units=      45143 compute_mass=    2757 transient_mass=    7948 script=     49 payload=   1736 count=   124 columns=86
+jagged sumcheck (once)             Deg4   noBitProduct units=     768892 compute_mass=   12509 transient_mass=   18156 script=   2575 payload=   1760 count=     1 rounds=27
+Basefold folds, per query          Tower  base         units=     607784 compute_mass=    9819 transient_mass=   13796 script=   2170 payload=   1075 count=   124 rounds=20
+batched input openings, per query  Tower  base         units=     736803 compute_mass=   11009 transient_mass=   13356 script=   1399 payload=   1736 count=   124 columns=86
+jagged sumcheck (once)             Tower  base         units=     758267 compute_mass=   11629 transient_mass=   15036 script=   1795 payload=   1760 count=     1 rounds=27
+Basefold folds, per query          Tower  vector       units=     141745 compute_mass=    5723 transient_mass=   15812 script=   2674 payload=   1075 count=   124 rounds=20
+batched input openings, per query  Tower  vector       units=      27109 compute_mass=    2566 transient_mass=    7984 script=     58 payload=   1736 count=   124 columns=86
+jagged sumcheck (once)             Tower  vector       units=      81608 compute_mass=    3873 transient_mass=   10812 script=    739 payload=   1760 count=     1 rounds=27
+Basefold folds, per query          Tower  noDot        units=     962583 compute_mass=   15702 transient_mass=   22928 script=   4453 payload=   1075 count=   124 rounds=20
+batched input openings, per query  Tower  noDot        units=     738555 compute_mass=   11025 transient_mass=   13420 script=   1415 payload=   1736 count=   124 columns=86
+jagged sumcheck (once)             Tower  noDot        units=    1282010 compute_mass=   18262 transient_mass=   20368 script=   3128 payload=   1760 count=     1 rounds=27
+Basefold folds, per query          Tower  noGather     units=     185219 compute_mass=    7074 transient_mass=   19616 script=   3625 payload=   1075 count=   124 rounds=20
+batched input openings, per query  Tower  noGather     units=      27109 compute_mass=    2566 transient_mass=    7984 script=     58 payload=   1736 count=   124 columns=86
+jagged sumcheck (once)             Tower  noGather     units=     129823 compute_mass=    4897 transient_mass=   13308 script=   1363 payload=   1760 count=     1 rounds=27
+Basefold folds, per query          Tower  noBitProduct units=    1078080 compute_mass=   23042 transient_mass=   47888 script=  10693 payload=   1075 count=   124 rounds=20
+batched input openings, per query  Tower  noBitProduct units=      27109 compute_mass=    2566 transient_mass=    7984 script=     58 payload=   1736 count=   124 columns=86
+jagged sumcheck (once)             Tower  noBitProduct units=     642946 compute_mass=   11318 transient_mass=   18192 script=   2584 payload=   1760 count=     1 rounds=27
