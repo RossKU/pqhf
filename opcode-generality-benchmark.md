@@ -41,7 +41,21 @@ Compute mass, execution only; a block holds 500,000.
 - leanVM: removed from all seven opcodes at today's binary-field prices; to be restated against the three.
 - leanVM and Flock: Dot and BitProduct do a product at the same price, so removing one moves the work to the other; with Gather doing the products as table lookups, Dot and BitProduct add little.
 
-## Consensus code
+## What each system needs in consensus
+
+On top of #1195 and the three opcodes (about 390 lines, already proposed for Stwo). "Required" is what the system cannot do without; "optional" only makes it cheaper.
+
+| System | Required | Optional | Consensus lines beyond the three |
+| --- | --- | --- | --- |
+| Stwo | BLAKE2s (in #1195's plan) | 31-bit speedup (about 540) | 0 |
+| RISC Zero | Poseidon2 permutation (173) | degree-4 fast-path shape (3) | 173, or 176 |
+| SP1 | Poseidon2 permutation (same opcode) | degree-4 fast-path shape (same) | 0 more once RISC Zero's are in |
+| leanVM | Keccak-f permutation (16) | binary fast path (237) | 16, or 253 |
+| Flock | nothing: its Merkle trees can use SHA-256, which Kaspa has | binary fast path (same as leanVM's) | 0 |
+
+The three opcodes need no change for any of them: the field is described by the caller. The binary fields work without the binary fast path, because Gather does their products as table lookups (measured above).
+
+### The changes, measured
 
 | Change | Rust lines added | Serves | Unit cost before → after (units) |
 | --- | --- | --- | --- |
