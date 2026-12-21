@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Reruns the leanVM benchmark. Step 1 needs Linux (WSL on Windows: jemalloc) and Rust
 # stable >= 1.95; step 2 runs where the rusty-kaspa checkout builds.
-#   LEANVM  leanMultisig checkout (default ~/bench-work/leanvm), reset to the pinned commit
+#   LEANVM  leanMultisig checkout (default ~/pqhf-bench/leanvm), reset to the pinned commit
 #   RK      rusty-kaspa checkout with the opcodes (branch stwo-vector-opcodes)
 #   STEP    1, 2 or all (default all)
 #   RATES   the rate exponents R (rate 1/2^R) step 1 proves at (default 1 2 3 4; all are 128 proven bits)
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 out="$here/results"
-LEANVM=${LEANVM:-$HOME/bench-work/leanvm}
+LEANVM=${LEANVM:-$HOME/pqhf-bench/leanvm}
 RK=${RK:-$(cd "$here/../../.." && pwd)/rk-opcodes}
 TOOLCHAIN=${TOOLCHAIN:-+1.95.0}
 STEP=${STEP:-all}

@@ -1,6 +1,6 @@
-//! Script builder and runner shared by the benchmark's Kaspa scripts (copied from
-//! risc0/kaspa/risc0_parts.rs, made field-agnostic). Included by each system's parts
-//! file with `#[path = "bench_common.rs"] mod common;`.
+//! Script builder and runner shared by the benchmark's Kaspa scripts, for any field
+//! (the builder of risc0/kaspa/risc0_parts.rs without its RISC Zero field). Included by the
+//! SP1, leanVM, Flock and prototype scripts with `#[path = "bench_common.rs"] mod common;`.
 #![allow(dead_code)]
 
 use kaspa_consensus_core::{

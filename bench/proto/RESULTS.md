@@ -40,7 +40,7 @@ Price (units) = 1,500 + 6 × (S-box multiplications: (rf·t + rp) × 2, 3, 4 for
 
 - A bare `OpPoseidon2` also charges its output push (4·t units: +64 or +96). OpHashChain charges the permutation price per step (plus its 32-byte output once); OpMerkleMultiVerify 5,000 per call plus (permutation + 100) per hash, leaves included (`ceil(words / (t − 8))` permutations per leaf).
 - Measured time: about 1.2 µs (BabyBear t = 16), 1.5 µs (KoalaBear t = 16), 2.0 to 2.3 µs (t = 24) per permutation; scalar code, no SIMD.
-- SP1 at 128 bits, 326 Poseidon2 per query: 326 × 8,240 = **2.69M units** (26.9K compute mass) per query in OpMerkleMultiVerify, plus 5,000 per call.
+- SP1 at 128 bits, 326 Poseidon2 per query: 326 × 8,240 = **2.69M units** (26.9K compute mass) per query in OpMerkleMultiVerify, plus 5,000 per call *(model)*.
 
 On the systems' real Merkle openings (`proto_parts.rs`; every opening accepted, a changed root rejected; per opening including OpMerkleMultiVerify's fixed 5,000):
 
@@ -69,7 +69,7 @@ Tests: RISC Zero (risc0-zkp 3.0.6): its own vector (0..23), 200 random states ag
 | `OpKeccak256` (0xeb) | Keccak-256 of a stack element (`sha3` crate, already in the workspace) | 1,000 + 3,000 per 136-byte block |
 | `OpHashChain` / `OpMerkleMultiVerify` tag 4 | Keccak-256 as a hash choice: leanVM's leaves keccak256(leaf) and nodes keccak256(left ‖ right) | 3,000 per block (+100 per hash in OpMerkleMultiVerify) |
 
-Worst need/charged: OpKeccakF1600 0.79, OpKeccak256 0.40, OpHashChain tag 4 0.61 (depth 1) and 0.42 (depth 22); the depth-1 chain needed up to 1.3 at 2,000 per block, hence 3,000. Time: about 0.35 to 0.6 µs per Keccak-f.
+Worst need/charged: OpKeccakF1600 0.79, OpKeccak256 0.40, OpHashChain tag 4 0.61 (depth 1) and 0.42 (depth 22). The per-block price is set so that every case stays below 1: at 2,000 per block the depth-1 chain needs up to 1.3, at 3,000 0.61. Time: about 0.35 to 0.6 µs per Keccak-f.
 
 On leanVM's real Merkle openings (Keccak-256 leaves of 512 to 384 bytes and 21 to 22 levels; every opening accepted, a changed root rejected):
 

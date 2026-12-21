@@ -17,6 +17,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 
 here = Path(__file__).resolve().parent
+sys.path.insert(0, str(here))  # soundness128.py, also under python -I
 res = here / "results"
 BLOCK = 500_000
 Q_NATIVE, Q128 = 50, 132

@@ -1,6 +1,6 @@
-//! Script builder and runner shared by the benchmark's Kaspa scripts (copied from
-//! risc0/kaspa/risc0_parts.rs, made field-agnostic). Included by each system's parts
-//! file with `#[path = "bench_common.rs"] mod common;`.
+//! Script builder and runner for SP1's field-parts benchmark: bench/common/bench_common.rs
+//! with the base-opcode forms of OpFieldDot, OpGather and OpFieldBitProduct. Included by
+//! sp1_parts.rs here with `#[path = "bench_common.rs"] mod common;`.
 #![allow(dead_code)]
 
 use kaspa_consensus_core::{
@@ -35,10 +35,9 @@ pub fn scriptnum(n: i64) -> Vec<u8> {
 
 // ---------------------------------------------------------------- script builder
 
-// Copy of bench/common/bench_common.rs with, for the field-parts
-// benchmark: where stack items come from (payload ranges, script bytes), and OpFieldDot,
-// OpGather and OpFieldBitProduct each replaceable by base opcodes (same code as
-// bench/risc0/kaspa/risc0_parts.rs).
+// For the field-parts benchmark: where stack items come from (payload ranges, script
+// bytes), and OpFieldDot, OpGather and OpFieldBitProduct each replaceable by base opcodes
+// (the same forms as in bench/risc0/kaspa/risc0_parts.rs).
 
 #[derive(Clone, Debug)]
 pub enum Src {

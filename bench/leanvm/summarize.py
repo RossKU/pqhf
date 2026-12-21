@@ -297,6 +297,11 @@ def against_three():
         print(f"    base opcodes only        {mass(t0 - t3) / 1e6:+12,.3f}M compute mass")
         print(f"  hash, native (OpKeccakF1600, OpKeccak256, OpHashChain with Keccak-256; not in the totals): "
               f"{mass(native_hash(c)) / 1e6:,.3f}M compute mass")
+        s0 = sum(verifier(c, False, THREE, native_hash=False).values())
+        s1 = sum(verifier(c, True, THREE, native_hash=False).values())
+        print(f"  whole verifier, the three, every Keccak-f in script (model): {mass(s0) / 1e6:,.2f}M compute mass "
+              f"({mass(s0) / BLOCK:,.1f} blocks); with the binary fast path (prototype prices) {mass(s1) / 1e6:,.2f}M "
+              f"({mass(s1) / BLOCK:,.1f} blocks)")
         w0 = t3 + native_hash(c)
         w1 = sum(verifier(c, True, THREE, perm_opcode=True).values())
         print(f"  whole verifier, the three and the Keccak opcodes (model): {mass(w0) / 1e6:,.2f}M compute mass "

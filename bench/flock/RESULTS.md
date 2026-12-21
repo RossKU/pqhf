@@ -16,7 +16,7 @@ Statement: 256 BLAKE3 compressions (m = 22, the smallest shape Flock registers),
 | Additions | 44,755,368 (44,508,243 in the R1CS matrix evaluation) | 44,796,995 |
 | SHA-256: leaves, nodes, transcript hashes, PoW | 220, 1,059, 391 (5.7 MB), 109 | 423, 1,090, 493 (9.5 MB), 109 |
 | #1195 base opcodes, native SHA-256 *(model)* | 4,212M compute mass (8,423 blocks) | 5,339M (10,677 blocks) |
-| + OpFieldDot, OpGather, OpFieldBitProduct *(model)* | 2,326M (4,653 blocks) | 2,946M (5,891 blocks) |
+| + the three, vector form (products by OpFieldDot and OpFieldBitProduct) *(model)* | 2,326M (4,653 blocks) | 2,946M (5,891 blocks) |
 | Without OpFieldDot, vector form *(model)* | +0.14M | +0.17M |
 | Without OpFieldBitProduct, vector form *(model, at most)* | +2.4M | +3.0M |
 | Without OpGather, vector form (it only does 3 phi8 lookups) | +0 | +0 |
@@ -27,9 +27,9 @@ Statement: 256 BLAKE3 compressions (m = 22, the smallest shape Flock registers),
 
 Compute mass is execution only (units / 100); a block holds 500,000. "Without it" is the extra compute when only that opcode is removed from the three. Neither setting fits a transaction.
 
-- **Dot and BitProduct**: the same element price, so together they save 44.8% of the verifier (45% to 50% measured per part), and either alone stands in for the other: OpFieldBitProduct does products element-wise, OpFieldDot does a chained product as length-1 calls. Removing one of them costs under 0.2%.
+- **Dot and BitProduct**: the same element price, so together they save 44.8% of the verifier *(model)* (45% to 50% measured per part), and either alone stands in for the other: OpFieldBitProduct does products element-wise, OpFieldDot does a chained product as length-1 calls. Removing one of them costs under 0.2%.
 - **Gather**: in the vector form it does only three table lookups (phi8) per proof; opened rows are already in the field opcodes' encoding of GF(2^128). As in leanVM, though, it multiplies binary-field elements far more cheaply than the field opcodes: the 256 carry-less byte products of a GF(2^128) product are looked up in a 64K-entry table, placed by a second OpGather and summed with OpXor, and the high half is reduced with a 4,096-entry table. Measured on the proof's values: **25,838 units per product** in a batch of 127, 98 times cheaper than OpFieldMul and 54 times cheaper than an OpFieldDot element (about 1.6 units per GF(2) multiplication). A sumcheck round costs 0.50M units instead of 4.20M with OpFieldDot (small batches: the two table copies dominate), an L0 query's row combination 2.61M instead of 131M. Used that way, removing OpGather costs +2,265M (Slim, *model*): the opcode is the largest saving of the three for Flock.
-- **What dominates**: GF(2^128) products at the generic field-opcode prices (a product is priced as 16,892 GF(2) multiplications). With table products, products are still 69% (4.3G units) and the R1CS matrix evaluation's 44.5M additions 29%: Flock's lincheck evaluates the circuit's sparse matrices in O(nnz) (BLAKE3 here; a small circuit makes it small). With a fast path the additions dominate. Hashing is 0.01% to 0.3%.
+- **What dominates** *(model)*: GF(2^128) products at the generic field-opcode prices (a product is priced as 16,892 GF(2) multiplications). With table products, products are still 69% (4.3G units) and the R1CS matrix evaluation's 44.5M additions 29%: Flock's lincheck evaluates the circuit's sparse matrices in O(nnz) (BLAKE3 here; a small circuit makes it small). With a fast path the additions dominate. Hashing is 0.01% to 0.3%.
 
 ## Proven bits (for information)
 
@@ -95,5 +95,5 @@ Also measured, for the other opcodes of the seven: an inverse costs 2,538,411 as
 ## How measured
 
 - Flock: succinctlabs/flock `d5050a6` with `patches/kaspa-bench.patch` (counters, phase marks, value records; also an extra-PoW knob and m = 20 configs, unused here). Linux, Rust stable.
-- Opcodes: RossKU/rusty-kaspa `stwo-vector-opcodes` `6bdd762` (a copy), Rust 1.95.0.
+- Opcodes: RossKU/rusty-kaspa `stwo-vector-opcodes` `6bdd762`, Rust 1.95.0.
 - Rerun: `bench/flock/run.sh` (`STEP=1` in Linux, `STEP=2` where rusty-kaspa builds).

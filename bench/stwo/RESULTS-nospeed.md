@@ -27,6 +27,8 @@ The blowup-128 proof in the branch's test data (`circuit_proof_b7_q15_sc4d8a7a0.
 
 Each further query adds about 27,040 compute and 43,500 transient without the speedup (20,880 compute with it; transient is the same). Bytes per transaction are a quarter of the transient mass.
 
+The raw output of the 10-query rows is committed: the `three` runs of [field.sh](field.sh) in [results/stwo-field.txt](results/stwo-field.txt) (405,673 and 292,173 compute, 578,812 transient). The other rows, and the all-7 reference below, are from runs of the command under [Rerun](#rerun); their output is quoted here and not committed.
+
 The speedup columns are [stwo-opcode-tradeoffs.md](../../stwo-opcode-tradeoffs.md)'s step 1 (the three opcodes, the speedup, #1195's OpFieldInv), measured with this script: up to 19 queries. The speedup is worth 6 queries in this script (19 → 13), and 10 queries fit either way.
 
 Step 1's 96.3-proven-bit proof (per-round PoW, 17 queries; [soundness.py](../../soundness.py)) is not in the branch's test data. The first 17 queries of the 108.1-bit proof `qm31_proof_b7_q21.json` (same prover, same circuit size, one more PoW check) stand in for it: 441,714 compute (11.7% left) and 894,576 transient (10.5% left) with this script and the speedup, the margins stwo-opcode-tradeoffs.md gives for step 1.

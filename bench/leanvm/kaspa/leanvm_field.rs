@@ -1,6 +1,6 @@
 //! leanVM's field arithmetic (K = GF(2^64), x^64 = x^4 + x^3 + x + 1; E = K[y]/(y^3 + y + 1)) as Kaspa
 //! scripts, on values leanVM's own verifier read and computed (bench/leanvm writes them to
-//! results/rate<R>/leanvm-values.json). Three parts, each in four forms:
+//! results/rate<R>/leanvm-values.json). Three parts, each in five forms:
 //!
 //!   eq evaluation     eq(l, r) = prod (1 + l_i + r_i) over 26 coordinates: 25 products of E
 //!   tensor            the 64 weights of a WHIR level-0 fold, prod_j (bit j ? a_j : 1 + a_j), from the

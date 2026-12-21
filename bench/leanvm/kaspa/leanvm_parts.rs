@@ -4,7 +4,7 @@
 //! OpSubstr and an OpCat. The packed bytes the proof carries are spread to bits either with
 //! script arithmetic ("base") or with one table lookup by OpGather ("gather"). OpFieldDot and
 //! OpFieldBitProduct have no use here. Each opening is one that leanVM's own verifier read for
-//! a real proof (bench/leanvm writes them to leanvm-openings.json); the script must reach the
+//! a real proof (bench/leanvm writes them to results/rate<R>/leanvm-openings.json); the script must reach the
 //! root the verifier checked and reject tampered data.
 //!
 //! Copied into rusty-kaspa's crypto/txscript/tests with bench_common.rs by bench/leanvm/run.sh:
@@ -416,7 +416,7 @@ fn opening_script(form: Form, o: &Opening, levels: usize) -> (Vec<u8>, Vec<u8>, 
 
 #[test]
 fn leanvm_parts() {
-    let path = std::env::var("LEANVM_OPENINGS").expect("set LEANVM_OPENINGS to bench/leanvm/results/leanvm-openings.json");
+    let path = std::env::var("LEANVM_OPENINGS").expect("set LEANVM_OPENINGS to bench/leanvm/results/rate<R>/leanvm-openings.json");
     let j: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     let levels = j["openings"].as_array().unwrap();
     let mut lines = vec![];

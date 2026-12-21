@@ -2,7 +2,7 @@ Slim (rate 1/4, the largest blowup Flock's configs offer): 256 BLAKE3 compressio
   Ligerito: initial_k 6, recursive_ks [4, 4], log_inv_rates [2, 4, 6], queries [119, 60, 41], query PoW [16, 16, 16], claim batch PoW [6, 7, 8], consistency batch PoW [9, 10, 11], fold PoW [0, 0, 0], OOD samples [1, 2, 2], msg cols 9 [6, 3]
   159,271 GF(2^128) products, 5,650 GF(2^256) products among them, 425 inversions (393 challenge-dependent), 44,755,368 additions (44,508,243 in the R1CS matrix evaluation, with 50,621 products), 220 SHA-256 leaves, 1059 nodes, 391 transcript hashes (5,730,592 B), 109 PoW, 3 phi8 lookups
   #1195 base opcodes, native SHA-256                                421.165G units =   4211.65M compute mass =    8423.3 blocks
-  + OpFieldDot, OpGather, OpFieldBitProduct                         232.645G units =   2326.45M compute mass =    4652.9 blocks
+  + OpFieldDot, OpGather, OpFieldBitProduct, vector form            232.645G units =   2326.45M compute mass =    4652.9 blocks
     without OpFieldDot (model)                                      232.659G units =   2326.59M compute mass =    4653.2 blocks
     without OpFieldBitProduct (model, at most)                      232.882G units =   2328.82M compute mass =    4657.6 blocks
     without OpGather, as the vector form uses it (3 phi8 lookups by OpSubstr)    232.645G units =   2326.45M compute mass =    4652.9 blocks
@@ -16,7 +16,7 @@ Fast (rate 1/2, the default): 256 BLAKE3 compressions, m = 22; proof 287,868 B +
   Ligerito: initial_k 6, recursive_ks [4, 4], log_inv_rates [1, 2, 4], queries [244, 119, 60], query PoW [16, 16, 16], claim batch PoW [6, 6, 7], consistency batch PoW [9, 9, 10], fold PoW [0, 0, 0], OOD samples [1, 2, 2], msg cols 9 [6, 3]
   198,706 GF(2^128) products, 10,637 GF(2^256) products among them, 425 inversions (393 challenge-dependent), 44,796,995 additions (44,508,243 in the R1CS matrix evaluation, with 50,621 products), 423 SHA-256 leaves, 1090 nodes, 493 transcript hashes (9,454,864 B), 109 PoW, 3 phi8 lookups
   #1195 base opcodes, native SHA-256                                533.864G units =   5338.64M compute mass =   10677.3 blocks
-  + OpFieldDot, OpGather, OpFieldBitProduct                         294.566G units =   2945.66M compute mass =    5891.3 blocks
+  + OpFieldDot, OpGather, OpFieldBitProduct, vector form            294.566G units =   2945.66M compute mass =    5891.3 blocks
     without OpFieldDot (model)                                      294.583G units =   2945.83M compute mass =    5891.7 blocks
     without OpFieldBitProduct (model, at most)                      294.867G units =   2948.67M compute mass =    5897.3 blocks
     without OpGather, as the vector form uses it (3 phi8 lookups by OpSubstr)    294.566G units =   2945.66M compute mass =    5891.3 blocks

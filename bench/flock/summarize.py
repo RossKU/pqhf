@@ -61,7 +61,7 @@ for fn, name in (("flock-counts-256-slim-x0.txt", "Slim (rate 1/4, the largest b
     base = P * MUL + inv * MUL + T["adds"] * ADD + hashing
     vec = P * DOT + inv * MUL + max(T["adds"] - P, 0) * ADD + hashing
     put("#1195 base opcodes, native SHA-256", base)
-    put("+ OpFieldDot, OpGather, OpFieldBitProduct", vec)
+    put("+ OpFieldDot, OpGather, OpFieldBitProduct, vector form", vec)
     put("  without OpFieldDot (model)", vec + P * (ADD + 700 / 16))
     put("  without OpFieldBitProduct (model, at most)", vec + 0.4 * P * 3600)
     put("  without OpGather, as the vector form uses it (3 phi8 lookups by OpSubstr)", vec)

@@ -23,9 +23,10 @@ out="$here"
 (cd "$RK" && BENCH_SETS="$SETS" cargo "$TOOLCHAIN" test --release -p kaspa-txscript --test price_bench proto_price_vs_time \
   -- --ignored --nocapture --test-threads 1) | grep REL | sed 's/test proto_price_vs_time ... //' | tee "$out/proto-prices.txt"
 
-# 3. The real Merkle openings of RISC Zero, SP1 and leanVM with the hash opcodes.
+# 3. The real Merkle openings of RISC Zero, SP1 and leanVM with the hash opcodes (leanVM's
+#    are the rate-1/4 ones, written by bench/leanvm/run.sh step 1 to results/rate2/).
 cp "$here/../common/bench_common.rs" "$here/proto_parts.rs" "$RK/crypto/txscript/tests/"
 (cd "$RK" && R0_DUMP="$here/../risc0/results/r0_dump.json" SP1_DUMP="$here/../sp1/results/sp1_dump.json" \
-  LEANVM_OPENINGS="$here/../leanvm/results/leanvm-openings.json" PROTO_RESULTS="$out/proto-openings.txt" \
+  LEANVM_OPENINGS="$here/../leanvm/results/rate2/leanvm-openings.json" PROTO_RESULTS="$out/proto-openings.txt" \
   cargo "$TOOLCHAIN" test --release -p kaspa-txscript --test proto_parts -- --nocapture --test-threads 1)
 rm "$RK/crypto/txscript/tests/proto_parts.rs" "$RK/crypto/txscript/tests/bench_common.rs"

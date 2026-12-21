@@ -14,7 +14,7 @@ RISC Zero's succinct seal (the rusty-kaspa test vector: recursion circuit, 2^18 
 | Compute, + Dot, Gather, BitProduct | 73.8M (148 blocks) | 184.5M (369 blocks) |
 | Compute, all 7 opcodes | 73.7M (147 blocks); 73.4M re-encoded as 2×2 (fast path) | 184.2M (368 blocks) with the 3×2 fast path; 185.3M as x^6 = 31 (generic) |
 | (a) Total as measured, Poseidon2 in script | 73.7M compute mass (147 blocks) | 184.2M (368 blocks) |
-| (b) Total with a native Poseidon2 opcode *(the prototype's 14,100 units per permutation)* | 1.37M (Poseidon2 0.83M, field parts 0.54M) | 2.71M (Poseidon2 and Merkle paths 2.08M, field parts 0.64M) |
+| (b) Total with all 7 and a native Poseidon2 opcode *(model: the prototype's 14,100 units per permutation, the script around it counted)* | 1.37M (Poseidon2 0.83M, field parts 0.54M) | 2.71M (Poseidon2 and Merkle paths 2.08M, field parts 0.64M) |
 | Fits one transaction? | no, either way | no, at any blowup up to 128, even with (b) and every change of "One transaction": the closest is 0.91M compute, 0.79M transient at blowup 128 *(model)* |
 
 Compute mass is execution only (units / 100); a block and a transaction hold at most 500,000 compute and 1,000,000 transient mass (4 per byte).
@@ -50,7 +50,7 @@ Compute mass is execution only (units / 100); a block and a transaction hold at 
 
 Line (b) prices a native Poseidon2 permutation at the prototype's measured 14,100 units ([../proto/RESULTS.md](../proto/RESULTS.md); `summarize128.py <price>` and `onetx.py <price>` take another). The script around the permutations is measured (the vector form's Merkle opening with each permutation left out): 347 units and 58 bytes per two-to-one hash, 212 units and 12 bytes per sponge block, 315 units and 111 bytes per opening.
 
-With the hash native, the field opcodes decide what is left (128 proven bits, 3×2 prices, compute mass):
+With the hash native, the field opcodes decide what is left (128 proven bits, 3×2 prices, compute mass) *(model)*:
 
 | Without | blowup 4, 132 queries | blowup 128, 39 queries |
 | --- | --- | --- |

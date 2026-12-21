@@ -38,6 +38,6 @@ pqhf has no 128-bit Stwo proof at a lower blowup. [blowup.py](blowup.py) → [bl
 | 16 | 42 | 351,000 | 728,000 | 1,406,000 | no |
 | 32 | 34 | 303,000 | 620,000 | 1,211,000 | no |
 | 64 | 28 | 265,000 | 537,000 | 1,062,000 | no |
-| 128 | 24 | 240,840 | 482,840 | 963,360 | yes (the measured row) |
+| 128 | 24 | 240,840 | 482,840 | 963,360 | yes (the model at the measured row's parameters; measured: 240,841 bytes, 482,911 compute, 963,364 transient) |
 
 With 30 or 20 bits of query PoW nothing fits, not even at blowup 128 (29 and 32 queries). So the lowest blowup at which Stwo's 128-bit proof fits one transaction is 128, with 47 bits of query PoW: both a large low-degree extension and a long grind on the prover.

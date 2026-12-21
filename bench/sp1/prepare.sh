@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Prepares an SP1 checkout (SP1=<dir>, default ~/bench-work/sp1) for the benchmark:
+# Prepares an SP1 checkout (SP1=<dir>, default ~/pqhf-bench/sp1) for the benchmark:
 # copies Plonky3's p3-field, p3-koala-bear and p3-poseidon2 0.4.3-succinct into
 # bench-vendor/ with operation counters, patches the workspace to use them, adds the
 # verifier's phase marks and the kaspa-count crate. Linux (WSL) only.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-SP1=${SP1:-$HOME/bench-work/sp1}
+SP1=${SP1:-$HOME/pqhf-bench/sp1}
 cd "$SP1"
 git checkout -q -- crates/verifier crates/hypercube slop Cargo.toml
 reg=$(ls -d "$HOME"/.cargo/registry/src/*/ | head -1)

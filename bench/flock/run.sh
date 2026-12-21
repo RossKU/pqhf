@@ -8,13 +8,13 @@
 #      counts and the values the scripts read. (The patch also carries an extra-PoW knob,
 #      FLOCK_EXTRA_POW_BITS, and m = 20 configs; both are unused here.)
 #   2. The parts as Kaspa scripts on those values, then the whole-verifier estimate.
-#   FLOCK  Flock checkout (default ~/bench-work/flock), reset to the pinned commit
+#   FLOCK  Flock checkout (default ~/pqhf-bench/flock), reset to the pinned commit
 #   RK     rusty-kaspa checkout with the opcodes (branch stwo-vector-opcodes)
 #   STEP   1, 2 or all (default all)
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 out="$here/results"
-FLOCK=${FLOCK:-$HOME/bench-work/flock}
+FLOCK=${FLOCK:-$HOME/pqhf-bench/flock}
 RK=${RK:-$(cd "$here/../../.." && pwd)/rk-opcodes}
 TOOLCHAIN=${TOOLCHAIN:-+1.95.0}
 STEP=${STEP:-all}

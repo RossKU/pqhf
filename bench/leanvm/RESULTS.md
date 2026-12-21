@@ -83,7 +83,7 @@ Field parts only, generic binary prices, the 197,896-byte proof at 128 proven bi
 | the three without Gather | 3,666M | **+3,584M** |
 | the three without BitProduct | 82.0M | **+0** |
 
-- **With the three**, every GF(2^64)^3 product is a table lookup with OpGather (the table form, no field opcode): products 74.9M, table copies 4.3M *(model)*, bytecode lookups 2.8M, additions 0.03M. With the Keccak opcodes the whole verifier is 82.1M (164 blocks); with the prototype's binary fast path as well, 5.35M (10.7 blocks: bytecode lookups 2.8M, products 2.4M) *(model)*.
+- **With the three**, every GF(2^64)^3 product is a table lookup with OpGather (the table form, no field opcode): products 74.9M, table copies 4.3M *(model)*, bytecode lookups 2.8M, additions 0.03M. With every Keccak-f in script the whole verifier is 106.6M (213 blocks; 29.8M, 60 blocks, with the prototype's binary fast path); with the Keccak opcodes 82.1M (164 blocks); with both, 5.35M (10.7 blocks: bytecode lookups 2.8M, products 2.4M) *(model)*.
 - **Without Dot or without BitProduct** nothing changes: the table form uses neither.
 - **Without Gather** the products fall to the vector form without OpGather (+3,588M; the table copies go, −4.3M). Arranging the operands with OpSubstr and OpCat instead of OpGather costs 0.6% more per product.
 - **Base opcodes only:** OpFieldMul on K, an E product as 6 K products.
@@ -122,9 +122,9 @@ Compute mass is execution only (units / 100). One transaction may use a whole bl
 
 | Configuration | Generic binary prices | Binary fast path *(prototype prices)* | What dominates (fast path) |
 | --- | --- | --- | --- |
-| #1195 base opcodes, native Keccak-256 | 6,674M (13,348 blocks) | 25.5M (51 blocks) | products 58%, transcript Keccak-f in script 30% *(model)* |
-| all 7, no hash opcode | 106.6M (213 blocks) | 29.8M (60 blocks) | Keccak-f in script 83% |
-| all 7, native Keccak-256 | 88.1M (176 blocks) | 11.3M (23 blocks) | transcript Keccak-f in script 53%, bytecode pass 25%, products 21% |
+| #1195 base opcodes, native Keccak-256 *(model)* | 6,674M (13,348 blocks) | 25.5M (51 blocks) | products 58%, transcript Keccak-f in script 30% *(model)* |
+| all 7, no hash opcode *(model)* | 106.6M (213 blocks) | 29.8M (60 blocks) | Keccak-f in script 83% |
+| all 7, native Keccak-256 *(model)* | 88.1M (176 blocks) | 11.3M (23 blocks) | transcript Keccak-f in script 53%, bytecode pass 25%, products 21% |
 | all 7, Keccak-f permutation opcode *(model)* | 82.1M (164 blocks) | 5.33M (10.7 blocks) | bytecode pass 52%, products 45% |
 | the same, bytecode pass left out *(model)* | 43.3M (87 blocks) | 1.68M (3.4 blocks) | GF(2^64)^3 products 92% |
 
@@ -151,7 +151,7 @@ Each step below is a model on the measured counts and on the prototype's fast-pa
 2. **The bytecode pass** cannot shrink with opcodes. It needs a prover change: commit the 2^23-word bytecode once, with a WHIR root fixed in the verifier like a verifying key, and open it at the bus point together with level 0's queries.
    - It removes 6.1 MB of data and 3.6M compute (2.8M of it the lookups).
    - It adds a second level-0 Merkle opening and a row fold per query: +57 KB proof and +0.05M compute at rate 1/16.
-   - Effort: a second commitment in leanVM's stacked WHIR opening, prover and verifier, likely several hundred lines. Not done.
+   - Effort: a second commitment in leanVM's stacked WHIR opening, prover and verifier, likely several hundred lines. It is modelled here, not built.
 3. **Products** are then 89% of the remaining 1.73M. A fast-path kernel that multiplies GF(2^64)^3 by Karatsuba (6 base products instead of the generic 13) brings the total to 0.92M.
 4. **Still not one transaction, even at rate 1/16:**
    - Compute: 922K against 500K.
@@ -166,7 +166,7 @@ Each step below is a model on the measured counts and on the prototype's fast-pa
 | Measured | Model |
 | --- | --- |
 | verifier counts at four rates; prover peak memory | whole-verifier totals (counts × prices) |
-| every per-product price of the four field forms, and their acceptance and rejection on real values | additions: OpXor is measured, and its operand picks are added at one unit per byte |
+| every per-product price of the five field forms, and their acceptance and rejection on real values | additions: OpXor is measured, and its operand picks are added at one unit per byte |
 | OpFieldMul, OpFieldAdd, OpXor | table batches: three per transcript permutation |
 | Keccak-f in script, three ways | the native Keccak opcodes and the binary fast path: the prototype's measured prices × counts |
 | leanVM's proven bits (recomputed exactly) | inner products and K × K products at the scripted parts' prices |
@@ -177,7 +177,7 @@ Each step below is a model on the measured counts and on the prototype's fast-pa
 
 ## Scope
 
-- **Scripted parts:** the eq evaluation, the fold weights and the row fold, in four forms. Sumcheck and GKR rounds, the Keccak reduction, the bytecode pass (its lookups measured on a synthetic table of the real size) and the WHIR subspace polynomials are counted at the measured unit prices.
+- **Scripted parts:** the eq evaluation, the fold weights and the row fold, in five forms. Sumcheck and GKR rounds, the Keccak reduction, the bytecode pass (its lookups measured on a synthetic table of the real size) and the WHIR subspace polynomials are counted at the measured unit prices.
 - **Table.** The 128 KB product table is carried in the measured scripts as literal pushes.
 - **Prices.** `summarize.py` takes the binary fast-path and native Keccak prices from its constants `BIN_MUL`, `KECCAK_F_OP`, `KECCAK_BLOCK`, `KECCAK256_FIXED`, `MERKLE_PER_HASH`: the prototype's measured prices ([../proto/RESULTS.md](../proto/RESULTS.md)).
 

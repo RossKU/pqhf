@@ -8,7 +8,7 @@ Systems: Stwo, RISC Zero, SP1, leanVM, Flock.
 
 | System | Field parts with and without each of the three | Native parameters, 128 proven bits, one transaction |
 | --- | --- | --- |
-| Stwo | [stwo/RESULTS-field.md](stwo/RESULTS-field.md) | [stwo/RESULTS-nospeed.md](stwo/RESULTS-nospeed.md) (the three alone), [stwo/RESULTS.md](stwo/RESULTS.md) (the 128.1-bit proof) |
+| Stwo | [stwo/RESULTS-field.md](stwo/RESULTS-field.md) | [stwo/RESULTS-nospeed.md](stwo/RESULTS-nospeed.md) (the three alone), [stwo/RESULTS.md](stwo/RESULTS.md) (the 128.1-bit proof, collected from [stwo-one-transaction.md](../stwo-one-transaction.md); not rerunnable from bench/) |
 | RISC Zero | [risc0/RESULTS-field.md](risc0/RESULTS-field.md) | [risc0/RESULTS-128.md](risc0/RESULTS-128.md) |
 | SP1 | [sp1/RESULTS-field.md](sp1/RESULTS-field.md) | [sp1/RESULTS.md](sp1/RESULTS.md) |
 | leanVM | [leanvm/RESULTS.md](leanvm/RESULTS.md) ("Against the three") | [leanvm/RESULTS.md](leanvm/RESULTS.md) |
@@ -17,15 +17,15 @@ Systems: Stwo, RISC Zero, SP1, leanVM, Flock.
 
 ## Rerun
 
-Needs a Unix shell (Git Bash or WSL on Windows), Python 3, and a checkout of the opcodes next to this repository (`git clone --depth 1 --branch stwo-vector-opcodes https://github.com/RossKU/rusty-kaspa ../rk-opcodes`; for `proto/`, branch `proto-hash-field` in `../rk-opcodes-proto`). The Kaspa scripts build with Rust 1.95 (`TOOLCHAIN=+<toolchain>` overrides); SP1, leanVM and Flock build on Linux with a recent stable Rust.
+Needs a Unix shell (Git Bash or WSL on Windows), Python 3, and a checkout of the opcodes next to this repository at the measured commit (`git clone --branch stwo-vector-opcodes https://github.com/RossKU/rusty-kaspa ../rk-opcodes && git -C ../rk-opcodes checkout 6bdd762`; for `proto/`, branch `proto-hash-field` at `48fbbf2` in `../rk-opcodes-proto`). The Kaspa scripts build with Rust 1.95 (`TOOLCHAIN=+<toolchain>` overrides); SP1, leanVM and Flock build on Linux with a recent stable Rust.
 
 | System | Command | Notes |
 | --- | --- | --- |
 | Stwo | `bench/stwo/field.sh` | ten runs of the whole verifier, a few minutes after the first build; applies its two patches to the opcodes checkout and takes them out afterwards. The three alone: the command in [stwo/RESULTS-nospeed.md](stwo/RESULTS-nospeed.md) |
 | RISC Zero | `bench/risc0/run.sh` | a few minutes after the first build; curl, `patch` |
-| SP1 | `bench/sp1/run.sh` (`STEP=1`, `2`, `3`) | clones SP1, `prepare.sh` adds the counters; step 1 proves (16 GB, needs `protoc`); step 3 runs where rusty-kaspa builds |
+| SP1 | `bench/sp1/run.sh` (`STEP=1`, `2`, `3`) | clones SP1, `prepare.sh` adds the counters; step 1 proves (needs about 16 GB of memory and `protoc`); step 3 runs where rusty-kaspa builds |
 | SP1 field parts | `bench/sp1/field/run.sh` | on `sp1/results/sp1_dump.json` |
-| leanVM | `bench/leanvm/run.sh` (`STEP=1`, `2`) | clones leanMultisig and applies the counter patch; step 1 proves 1,300 signatures (5 GB) |
+| leanVM | `bench/leanvm/run.sh` (`STEP=1`, `2`) | clones leanMultisig and applies the counter patch; step 1 proves 1,300 signatures at four rates (peak memory 3.5 to 6.7 GB) |
 | Flock | `bench/flock/run.sh` (`STEP=1`, `2`) | clones Flock and applies the counter patch; step 2 runs the parts as Kaspa scripts |
 | Prototype opcodes | `bench/proto/run.sh` | on the `proto-hash-field` checkout: unit tests, prices against time, the real Merkle openings |
 
@@ -41,7 +41,7 @@ The Python steps (`summarize*.py`, `onetx.py`, `soundness*.py`) rerun on the com
 | `risc0/results/risc0-field.txt` | the RISC Zero parts with each of the three replaced by base opcodes |
 | `risc0/results/risc0-profile.txt` | units per opcode inside the vector forms |
 | `risc0/results/field-prices.txt` | `OpFieldMul` and per-element `OpFieldDot` prices for the fields of all four systems |
-| `risc0/results/r0_dump.json`, `leanvm/results/leanvm-openings.json` | the verifiers' values for the scripts (1.1 MB and 0.5 MB, not committed) |
+| `risc0/results/r0_dump.json`, `leanvm/results/rate<R>/leanvm-openings.json` | the verifiers' values for the scripts (1.1 MB and 0.5 MB, not committed; `proto/` reads the rate-1/4 openings in `rate2/`) |
 | `sp1/results/sp1-counts.txt` | operations of SP1's compressed verifier by phase (Poseidon2 permutations, base and extension operations) |
 | `sp1/results/sp1-parts.txt` | each SP1 part as a Kaspa script, both forms, both field encodings; single-op and Dot-element prices |
 | `sp1/results/sp1_dump.json` | the values the scripts use: Poseidon2 constants and matrices, Merkle openings, folds, batching, sumchecks |
@@ -78,5 +78,5 @@ The Python steps (`summarize*.py`, `onetx.py`, `soundness*.py`) rerun on the com
 ## Reusing it for another system
 
 - **Counting.** Patch the system's field arithmetic and hash to bump counters (one counter per operation kind and verifier phase; work inside a composite operation such as an extension multiplication or a permutation counts once), mark the verifier's phases, and dump the values each part reads and produces.
-- **Scripts.** `common/bench_common.rs` has the pieces that do not depend on a system; each `*_parts.rs` includes it with `#[path = "bench_common.rs"] mod common;`.
-- **Field descriptors.** `levels()` in each parts file shows how a field is given to `OpFieldDefine`; `risc0/results/field-prices.txt` says whether the fast path applies.
+- **Scripts.** `common/bench_common.rs` has the pieces that do not depend on a system; the SP1, leanVM, Flock and prototype scripts include it with `#[path = "bench_common.rs"] mod common;` (`sp1/field/` with its own extended `bench_common.rs`; `risc0_parts.rs` has the builder inside).
+- **Field descriptors.** `levels()` in `risc0_parts.rs`, `sp1_parts.rs` and `leanvm_field.rs`, and `levels128()` and `levels256()` in `flock_parts.rs`, show how a field is given to `OpFieldDefine`; `risc0/results/field-prices.txt` says whether the fast path applies.

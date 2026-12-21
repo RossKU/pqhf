@@ -485,7 +485,7 @@ struct Dump {
 
 impl Dump {
     fn load() -> Self {
-        let path = std::env::var("R0_DUMP").expect("set R0_DUMP to bench/risc0/out/r0_dump.json");
+        let path = std::env::var("R0_DUMP").expect("set R0_DUMP to bench/risc0/results/r0_dump.json");
         Self { j: serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap() }
     }
     fn u(&self, k: &str) -> Vec<u64> {

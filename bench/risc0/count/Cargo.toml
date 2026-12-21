@@ -15,7 +15,7 @@ hex = "0.4"
 [target.'cfg(windows)'.dependencies]
 risc0-zkvm-platform = { version = "=2.2.3", features = ["export-syscalls"] }
 
-# The counters and the dump live in patched copies of the crates; tools/prepare.sh
+# The counters and the dump live in patched copies of the crates; bench/risc0/prepare.sh
 # copies the published crates here and applies ../patches.
 [patch.crates-io]
 risc0-core = { path = "vendor/risc0-core-3.0.2" }

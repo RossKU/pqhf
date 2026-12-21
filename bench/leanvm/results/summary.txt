@@ -94,6 +94,7 @@ against the three (field parts only: the hash native and left out; generic binar
     without BitProduct         +0.000M compute mass (lookups: Payload)
     base opcodes only          +6,584.386M compute mass
   hash, native (OpKeccakF1600, OpKeccak256, OpHashChain with Keccak-256; not in the totals): 0.133M compute mass
+  whole verifier, the three, every Keccak-f in script (model): 106.62M compute mass (213.2 blocks); with the binary fast path (prototype prices) 29.84M (59.7 blocks)
   whole verifier, the three and the Keccak opcodes (model): 82.12M compute mass (164.2 blocks); with the binary fast path (prototype prices) 5.35M (10.7 blocks)
  rate 1/4:
   field parts, base opcodes only (lookups: Payload)            6,938.33M compute mass (13,876.7 blocks); products 100%
@@ -103,4 +104,5 @@ against the three (field parts only: the hash native and left out; generic binar
     without BitProduct         +0.000M compute mass (lookups: Payload)
     base opcodes only          +6,853.233M compute mass
   hash, native (OpKeccakF1600, OpKeccak256, OpHashChain with Keccak-256; not in the totals): 0.185M compute mass
+  whole verifier, the three, every Keccak-f in script (model): 116.51M compute mass (233.0 blocks); with the binary fast path (prototype prices) 36.74M (73.5 blocks)
   whole verifier, the three and the Keccak opcodes (model): 85.28M compute mass (170.6 blocks); with the binary fast path (prototype prices) 5.51M (11.0 blocks)

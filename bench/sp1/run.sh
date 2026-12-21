@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 # Reruns the SP1 benchmark. Steps 1-2 need Linux (WSL on Windows), Rust stable and
-# protoc; step 1 proves with the CPU prover (about 5 minutes and 16 GB on 32 threads).
-#   SP1    SP1 checkout (default ~/bench-work/sp1), reset to the pinned commit
+# protoc; step 1 proves with the CPU prover (needs about 16 GB of memory).
+#   SP1    SP1 checkout (default ~/pqhf-bench/sp1), reset to the pinned commit
 #   RK     rusty-kaspa checkout with the opcodes (branch stwo-vector-opcodes); step 3 copies two
 #          test files into it and removes them after (point RK at a copy to keep it untouched)
 #   STEP   1 (prove), 2 (count), 3 (Kaspa scripts and estimate) or all (default)
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 out="$here/results"
-SP1=${SP1:-$HOME/bench-work/sp1}
+SP1=${SP1:-$HOME/pqhf-bench/sp1}
 RK=${RK:-$(cd "$here/../../.." && pwd)/rk-opcodes}
 TOOLCHAIN=${TOOLCHAIN:-+1.95.0}
 STEP=${STEP:-all}
 COMMIT=78c8c10c2e359cb240ec3ee74da567766a480818
-proof=${PROOF_DIR:-$HOME/bench-work/sp1-out}
+proof=${PROOF_DIR:-$HOME/pqhf-bench/sp1-out}
 
 if [ "$STEP" != 3 ]; then
   [ -d "$SP1" ] || git clone https://github.com/succinctlabs/sp1 "$SP1"
