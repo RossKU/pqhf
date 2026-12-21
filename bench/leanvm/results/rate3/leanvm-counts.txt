@@ -1,0 +1,99 @@
+leanVM verify_execution: 1300 leanXMSS signatures, log_inv_rate 3, aggregate 220056 bytes, VM proof 219480 bytes, log_memory 22, scalars read 2569
+COUNT 1 transcript start       | other                    | E*E        | 417
+COUNT 1 transcript start       | other                    | E+E        | 320
+COUNT 1 transcript start       | other                    | E^2        | 119
+COUNT 1 transcript start       | other                    | keccak-f   | 2
+COUNT 1 transcript start       | transcript               | keccak-f   | 1
+COUNT 2 commitment and OOD     | transcript               | keccak-f   | 27
+COUNT 3 bus GKR                | dot                      | E*E        | 46
+COUNT 3 bus GKR                | dot                      | E+E        | 46
+COUNT 3 bus GKR                | eq_eval                  | E*E        | 1215
+COUNT 3 bus GKR                | eq_eval                  | E+E        | 2430
+COUNT 3 bus GKR                | eq_kernel                | E*E        | 15
+COUNT 3 bus GKR                | eq_kernel                | E+E        | 15
+COUNT 3 bus GKR                | index_mle                | E*E        | 82
+COUNT 3 bus GKR                | index_mle                | E+E        | 82
+COUNT 3 bus GKR                | index_mle                | E^2        | 41
+COUNT 3 bus GKR                | multilinear_eval         | E*E        | 111
+COUNT 3 bus GKR                | multilinear_eval         | E+E        | 222
+COUNT 3 bus GKR                | other                    | E*E        | 3842
+COUNT 3 bus GKR                | other                    | E+E        | 3586
+COUNT 3 bus GKR                | other                    | E^2        | 19
+COUNT 3 bus GKR                | padding_weight           | E*E        | 5815
+COUNT 3 bus GKR                | padding_weight           | E+E        | 11471
+COUNT 3 bus GKR                | poly_eval                | E*E        | 810
+COUNT 3 bus GKR                | poly_eval                | E+E        | 810
+COUNT 3 bus GKR                | sumcheck round           | E*E        | 144
+COUNT 3 bus GKR                | sumcheck round           | E+E        | 728
+COUNT 3 bus GKR                | transcript               | keccak-f   | 229
+COUNT 4 table sumcheck         | dot                      | E*E        | 23
+COUNT 4 table sumcheck         | dot                      | E+E        | 23
+COUNT 4 table sumcheck         | other                    | E*E        | 1205
+COUNT 4 table sumcheck         | other                    | E+E        | 799
+COUNT 4 table sumcheck         | poly_eval                | E*E        | 76
+COUNT 4 table sumcheck         | poly_eval                | E+E        | 76
+COUNT 4 table sumcheck         | powers                   | E*E        | 5
+COUNT 4 table sumcheck         | sumcheck round           | E+E        | 57
+COUNT 4 table sumcheck         | transcript               | keccak-f   | 70
+COUNT 5 public input           | multilinear_eval         | E*E        | 3
+COUNT 5 public input           | multilinear_eval         | E+E        | 6
+COUNT 5 public input           | transcript               | keccak-f   | 1
+COUNT 6 Keccak reduction       | dot                      | E*E        | 19327
+COUNT 6 Keccak reduction       | dot                      | E+E        | 19327
+COUNT 6 Keccak reduction       | eq_eval                  | E*E        | 32
+COUNT 6 Keccak reduction       | eq_eval                  | E+E        | 64
+COUNT 6 Keccak reduction       | eq_kernel                | E*E        | 1348
+COUNT 6 Keccak reduction       | eq_kernel                | E+E        | 1348
+COUNT 6 Keccak reduction       | multilinear_eval         | E*E        | 15
+COUNT 6 Keccak reduction       | multilinear_eval         | E+E        | 30
+COUNT 6 Keccak reduction       | other                    | E*E        | 30279
+COUNT 6 Keccak reduction       | other                    | E*K        | 2701
+COUNT 6 Keccak reduction       | other                    | E+E        | 78006
+COUNT 6 Keccak reduction       | other                    | E^2        | 12
+COUNT 6 Keccak reduction       | poly_eval                | E*E        | 1704
+COUNT 6 Keccak reduction       | poly_eval                | E+E        | 1704
+COUNT 6 Keccak reduction       | sumcheck round           | E*E        | 180
+COUNT 6 Keccak reduction       | sumcheck round           | E+E        | 984
+COUNT 6 Keccak reduction       | transcript               | keccak-f   | 516
+COUNT 7 ring switch            | other                    | E*E        | 584
+COUNT 7 ring switch            | other                    | E+E        | 520
+COUNT 7 ring switch            | other                    | E^2        | 1312
+COUNT 7 ring switch            | poly_eval                | E*E        | 512
+COUNT 7 ring switch            | poly_eval                | E+E        | 512
+COUNT 7 ring switch            | transcript               | keccak-f   | 16
+COUNT 8 WHIR opening           | dot                      | E*E        | 302
+COUNT 8 WHIR opening           | dot                      | E+E        | 302
+COUNT 8 WHIR opening           | eq_eval                  | E*E        | 3958
+COUNT 8 WHIR opening           | eq_eval                  | E+E        | 7916
+COUNT 8 WHIR opening           | merkle leaf              | keccak-f   | 591
+COUNT 8 WHIR opening           | merkle pair              | keccak-f   | 2850
+COUNT 8 WHIR opening           | multilinear_eval         | E*E        | 15
+COUNT 8 WHIR opening           | multilinear_eval         | E+E        | 30
+COUNT 8 WHIR opening           | other                    | E*E        | 169
+COUNT 8 WHIR opening           | other                    | E+E        | 165
+COUNT 8 WHIR opening           | poly_eval                | E*E        | 78
+COUNT 8 WHIR opening           | poly_eval                | E+E        | 78
+COUNT 8 WHIR opening           | powers                   | E*E        | 308
+COUNT 8 WHIR opening           | sumcheck round           | E+E        | 52
+COUNT 8 WHIR opening           | transcript               | keccak-f   | 114
+COUNT 8 WHIR opening           | whir fold_row            | E*E        | 6180
+COUNT 8 WHIR opening           | whir fold_row            | E+E        | 12360
+COUNT 8 WHIR opening           | whir induced_weight      | E*E        | 2560
+COUNT 8 WHIR opening           | whir induced_weight      | E*K        | 2560
+COUNT 8 WHIR opening           | whir induced_weight      | E+E        | 2717
+COUNT 8 WHIR opening           | whir induced_weight      | K+K        | 2560
+COUNT 8 WHIR opening           | whir novel_eval          | E*K        | 240
+COUNT 8 WHIR opening           | whir novel_eval          | E+E        | 240
+COUNT 8 WHIR opening           | whir novel_eval          | K*K        | 225
+COUNT 8 WHIR opening           | whir subspace            | K inv      | 65
+COUNT 8 WHIR opening           | whir subspace            | K*K        | 6054
+COUNT 8 WHIR opening           | whir subspace            | K+K        | 3262
+COUNT 8 WHIR opening           | whir subspace            | K^2        | 3262
+COUNT 8 WHIR opening           | whir terminal weights    | E*E        | 1546
+COUNT 8 WHIR opening           | whir terminal weights    | E+E        | 3144
+COUNT 8 WHIR opening           | whir terminal weights    | E^2        | 1536
+COUNT 9 bytecode               | eq_kernel                | E*E        | 16894
+COUNT 9 bytecode               | eq_kernel                | E+E        | 16894
+COUNT 9 bytecode               | other                    | E*E        | 512
+COUNT 9 bytecode               | other                    | E*K        | 128445
+COUNT 9 bytecode               | other                    | E+E        | 2548454

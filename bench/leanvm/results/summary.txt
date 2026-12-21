@@ -1,6 +1,84 @@
-leanVM operation counts (whole verify_execution): {'E*E': 103840, 'E*K': 134866, 'E+E': 2721588, 'E^2': 3039, 'K inv': 65, 'K*K': 8210, 'K+K': 7684, 'K^2': 4220, 'keccak-f': 5101}
-Keccak-f in script: 597,075 units alone; per permutation in a real opening (with unpacking): base 794,781, with OpGather 615,935
-base opcodes, today's binary prices                  total  2,201.3G = 22,012.8M mass, 44,026 blocks; field 99.8%, Keccak 0.2%
-+ Dot, Gather, BitProduct, today's binary prices     total    694.4G = 6,943.7M mass, 13,887 blocks; field 99.5%, Keccak 0.5%
-base opcodes, binary fast path (model)               total     14.9G = 148.8M mass, 298 blocks; field 72.8%, Keccak 27.2%
-+ Dot, Gather, BitProduct, binary fast path (model)  total      3.6G = 36.5M mass, 73 blocks; field 13.9%, Keccak 86.1%
+measured prices (units): OpFieldMul E 8,481,526, K 655,110; OpFieldAdd E 50,926; OpXor E 26
+  generic base    E x E    3,932,864  E x K    1,965,274  K x K    655,110
+  generic vector  E x E    2,154,869  E x K    1,076,473  K x K    358,824
+  generic table   E x E       44,258  E x K       22,038  K x K      7,346
+  fast    base    E x E        4,850  E x K        4,850  K x K      3,050   (placeholder)
+  fast    vector  E x E        1,082  E x K          257  K x K         92   (placeholder)
+  Keccak-f in script: 794,749 (base), 615,935 (OpGather unpacking); native: 600 per block (placeholder)
+
+rate 1/16: proof 197,896 bytes; E*E 98,401, E*K 133,422, E+E 2,712,244, E+E chain 45,545, E+E inner 247,202, E^2 3,039, K inv 65, K*K 5,182, K+K 4,773, K^2 2,721, chain E*E 33,242, chain E*K 2,052, chain E^2 1,577, chain K*K 4,972, chain K^2 2,721, groups 128,445, inner E*E 65,159, inner E*K 131,370, inner E^2 1,462, inner K*K 210, keccak leaf 485, keccak pair 2,542, keccak transcript 971, keccak-f 3,998, lookups 2,419,497, path hashes 3,244, proof bytes 197,896, queries 143
+ generic binary prices (today), native Keccak-256 for the Merkle trees:
+  #1195 base opcodes                                           6,748.03M compute mass (13,496.1 blocks); products 99%, bytecode lookups 1%
+  all 7, every Keccak-f in script (no hash opcode)               107.49M compute mass (   215.0 blocks); products 70%, Merkle Keccak-f in script 17%, transcript Keccak-f 6%, table copies 4%, bytecode lookups 3%
+  all 7                                                           88.86M compute mass (   177.7 blocks); products 84%, transcript Keccak-f 7%, table copies 5%, bytecode lookups 4%
+  all 7, and a Keccak-f permutation opcode (model)                82.89M compute mass (   165.8 blocks); products 90%, table copies 5%, bytecode lookups 4%
+  the same without the bytecode pass (model)                      43.21M compute mass (    86.4 blocks); products 90%, table copies 10%
+    without Dot                      +0.000M compute mass
+    without Gather               +3,646.115M compute mass
+    without BitProduct               +0.000M compute mass
+    without BatchInv                 +0.000M compute mass
+    without Fold                     +0.000M compute mass
+    without MerkleMultiVerify        +0.002M compute mass
+    without Reduce                   +0.000M compute mass
+    base + Dot                 alone saves     3,011.45M
+    base + Gather              alone saves     6,659.17M
+    base + BitProduct          alone saves     3,012.91M
+ binary fast path (placeholder prices), native Keccak-256 for the Merkle trees:
+  #1195 base opcodes                                              96.29M compute mass (   192.6 blocks); bytecode lookups 80%, products 12%, transcript Keccak-f 8%
+  all 7, every Keccak-f in script (no hash opcode)                29.76M compute mass (    59.5 blocks); Merkle Keccak-f in script 63%, transcript Keccak-f 20%, bytecode lookups 12%, products 5%
+  all 7                                                           11.14M compute mass (    22.3 blocks); transcript Keccak-f 54%, bytecode lookups 33%, products 13%
+  all 7, and a Keccak-f permutation opcode (model)                 5.16M compute mass (    10.3 blocks); bytecode lookups 71%, products 28%
+  the same without the bytecode pass (model)                       0.98M compute mass (     2.0 blocks); products 95%, additions 2%, Merkle Keccak-256 2%
+    without Dot                      +0.147M compute mass
+    without Gather                  +74.781M compute mass
+    without BitProduct               +1.604M compute mass
+    without BatchInv                 +0.000M compute mass
+    without Fold                     +0.000M compute mass
+    without MerkleMultiVerify        +0.002M compute mass
+    without Reduce                   +0.000M compute mass
+    base + Dot                 alone saves         8.76M
+    base + Gather              alone saves        74.78M
+    base + BitProduct          alone saves        10.22M
+ bytes: proof 197,896 (transient 791,584); the bytecode the pass reads (positions as u16, values and group sizes) 6,123,444 (transient 24,493,776 = 24.5 blocks); lookup tables 147,456 (table form)
+
+rate 1/4: proof 255,784 bytes; E*E 103,840, E*K 134,866, E+E 2,721,588, E+E chain 47,034, E+E inner 255,057, E^2 3,039, K inv 65, K*K 8,210, K+K 7,684, K^2 4,220, chain E*E 34,731, chain E*K 3,464, chain E^2 1,577, chain K*K 7,970, chain K^2 4,220, groups 128,445, inner E*E 69,109, inner E*K 131,402, inner E^2 1,462, inner K*K 240, keccak leaf 778, keccak pair 3,342, keccak transcript 981, keccak-f 5,101, lookups 2,419,497, path hashes 4,656, proof bytes 255,784, queries 222
+ generic binary prices (today), native Keccak-256 for the Merkle trees:
+  #1195 base opcodes                                           7,020.07M compute mass (14,040.1 blocks); products 99%, bytecode lookups 1%
+  all 7, every Keccak-f in script (no hash opcode)               117.39M compute mass (   234.8 blocks); products 66%, Merkle Keccak-f in script 22%, transcript Keccak-f 5%, table copies 4%, bytecode lookups 3%
+  all 7                                                           92.04M compute mass (   184.1 blocks); products 85%, transcript Keccak-f 7%, table copies 5%, bytecode lookups 4%
+  all 7, and a Keccak-f permutation opcode (model)                86.00M compute mass (   172.0 blocks); products 91%, table copies 5%, bytecode lookups 4%
+  the same without the bytecode pass (model)                      46.33M compute mass (    92.7 blocks); products 91%, table copies 9%
+    without Dot                      +0.000M compute mass
+    without Gather               +3,792.022M compute mass
+    without BitProduct               +0.000M compute mass
+    without BatchInv                 +0.000M compute mass
+    without Fold                     +0.000M compute mass
+    without MerkleMultiVerify        +0.004M compute mass
+    without Reduce                   +0.000M compute mass
+    base + Dot                 alone saves     3,134.14M
+    base + Gather              alone saves     6,928.03M
+    base + BitProduct          alone saves     3,135.86M
+ binary fast path (placeholder prices), native Keccak-256 for the Merkle trees:
+  #1195 base opcodes                                              96.86M compute mass (   193.7 blocks); bytecode lookups 79%, products 12%, transcript Keccak-f 8%
+  all 7, every Keccak-f in script (no hash opcode)                36.62M compute mass (    73.2 blocks); Merkle Keccak-f in script 69%, transcript Keccak-f 16%, bytecode lookups 10%, products 4%
+  all 7                                                           11.28M compute mass (    22.6 blocks); transcript Keccak-f 54%, bytecode lookups 32%, products 13%
+  all 7, and a Keccak-f permutation opcode (model)                 5.24M compute mass (    10.5 blocks); bytecode lookups 70%, products 29%
+  the same without the bytecode pass (model)                       1.05M compute mass (     2.1 blocks); products 94%, Merkle Keccak-256 3%, additions 2%
+    without Dot                      +0.150M compute mass
+    without Gather                  +74.799M compute mass
+    without BitProduct               +1.871M compute mass
+    without BatchInv                 +0.000M compute mass
+    without Fold                     +0.000M compute mass
+    without MerkleMultiVerify        +0.004M compute mass
+    without Reduce                   +0.000M compute mass
+    base + Dot                 alone saves         8.91M
+    base + Gather              alone saves        74.80M
+    base + BitProduct          alone saves        10.63M
+ bytes: proof 255,784 (transient 1,023,136); the bytecode the pass reads (positions as u16, values and group sizes) 6,123,444 (transient 24,493,776 = 24.5 blocks); lookup tables 147,456 (table form)
+
+one transaction: all 7, native hash, binary fast path (placeholder prices); compute / transient (proof bytes only)
+  rate   queries                 proof B prover peak |             as is | + Keccak-f opcode |        + bytecode commitment | + Karatsuba kernel
+  1/2    [224, 56, 32, 23, 18]   358,024      3.5 GB |   11,495K / 25,926K |    5,378K / 25,926K |    1,263K /  2,206K (+194 KB) |      688K /  2,206K
+  1/4    [112, 45, 28, 21, 16]   255,784      4.6 GB |   11,275K / 25,517K |    5,239K / 25,517K |    1,090K /  1,439K (+104 KB) |      574K /  1,439K
+  1/8    [75, 38, 25, 19, 15]    219,480      6.7 GB |   11,196K / 25,372K |    5,190K / 25,372K |    1,030K /  1,166K (+72 KB) |      534K /  1,166K
+  1/16   [56, 32, 23, 18, 14]    197,896      5.2 GB |   11,138K / 25,285K |    5,163K / 25,285K |      997K /  1,021K (+57 KB) |      513K /  1,021K
