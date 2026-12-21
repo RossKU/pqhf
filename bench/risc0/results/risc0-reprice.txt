@@ -1,0 +1,100 @@
+single op mul ext*ext    Deg4 units=5766
+single op mul ext*base   Deg4 units=5766
+single op add ext        Deg4 units=3916
+dot element    Deg4 ext*ext=1577 ext*base=340
+single op mul ext*ext    Tower units=4916
+single op mul ext*base   Tower units=4916
+single op add ext        Tower units=3516
+dot element    Tower ext*ext=170 ext*base=128
+single op mul ext*ext    Deg6 units=9074
+single op mul ext*base   Deg6 units=9074
+single op add ext        Deg6 units=4424
+dot element    Deg6 ext*ext=3392 ext*base=505
+single op mul ext*ext    Tower6 units=7324
+single op mul ext*base   Tower6 units=7324
+single op add ext        Tower6 units=3824
+dot element    Tower6 ext*ext=230 ext*base=132
+REPRICE DEEP-ALI per query             from=Deg4 to=Deg4 form=base   count=50 units=2192191 other=12371 OpFieldDefine=10420/0 single_field_ops=2169400/0
+REPRICE FRI fold, round 0              from=Deg4 to=Deg4 form=base   count=50 units=548257 other=4943 OpFieldDefine=10420/0 single_field_ops=532894/0
+REPRICE FRI fold, round 1              from=Deg4 to=Deg4 form=base   count=50 units=541980 other=4774 OpFieldDefine=10420/0 single_field_ops=526786/0
+REPRICE FRI fold, round 2              from=Deg4 to=Deg4 form=base   count=50 units=529615 other=4625 OpFieldDefine=10420/0 single_field_ops=514570/0
+REPRICE FRI final polynomial per query from=Deg4 to=Deg4 form=base   count=50 units=632439 other=2891 OpFieldDefine=10420/0 single_field_ops=619128/0
+REPRICE U values at z (once)           from=Deg4 to=Deg4 form=base   count=1 units=27284851 other=190393 OpFieldDefine=10420/0 single_field_ops=27084038/0
+REPRICE constraint polynomial (once)   from=Deg4 to=Deg4 form=base   count=1 units=69438793 other=1276147 OpFieldDefine=10420/0 single_field_ops=68152226/0
+REPRICE DEEP-ALI per query             from=Deg4 to=Deg4 form=vector count=50 units=259696 other=12199 OpFieldBitProduct=71708/241170 OpFieldDefine=10420/0 OpFieldDot=146786/2467004 OpGather=12475/10092 single_field_ops=6108/0
+REPRICE FRI fold, round 0              from=Deg4 to=Deg4 form=vector count=50 units=204617 other=4242 OpFieldBitProduct=5776/27486 OpFieldDefine=10420/0 OpFieldDot=158039/2653422 OpGather=3076/1792 single_field_ops=23064/0
+REPRICE FRI fold, round 1              from=Deg4 to=Deg4 form=vector count=50 units=204214 other=4207 OpFieldBitProduct=5408/21378 OpFieldDefine=10420/0 OpFieldDot=158039/2653422 OpGather=3076/1792 single_field_ops=23064/0
+REPRICE FRI fold, round 2              from=Deg4 to=Deg4 form=vector count=50 units=203812 other=4173 OpFieldBitProduct=5040/9162 OpFieldDefine=10420/0 OpFieldDot=158039/2653422 OpGather=3076/1792 single_field_ops=23064/0
+REPRICE FRI final polynomial per query from=Deg4 to=Deg4 form=vector count=50 units=85961 other=2207 OpFieldBitProduct=5040/9162 OpFieldDefine=10420/0 OpFieldDot=53024/808134 single_field_ops=15270/0
+REPRICE U values at z (once)           from=Deg4 to=Deg4 form=vector count=1 units=5650124 other=149771 OpFieldBitProduct=23524/311364 OpFieldDefine=10420/0 OpFieldDot=5425240/30445616 OpGather=29637/98160 single_field_ops=11532/0
+REPRICE constraint polynomial (once)   from=Deg4 to=Deg4 form=vector count=1 units=16606457 other=2449601 OpFieldBitProduct=7107675/35812626 OpFieldDefine=10420/0 OpFieldDot=6377172/109304168 OpGather=661589/5822624
+REPRICE DEEP-ALI per query             from=Deg4 to=Deg4 form=seven  count=50 units=279359 other=11815 OpFieldBatchInv=33905/0 OpFieldBitProduct=57850/206574 OpFieldDefine=10420/0 OpFieldDot=146786/2467004 OpGather=12475/10092 single_field_ops=6108/0
+REPRICE FRI fold, round 0              from=Deg4 to=Deg4 form=seven  count=50 units=84523 other=1603 OpFieldBitProduct=15944/155754 OpFieldDefine=10420/0 OpFieldFold=45079/0 OpGather=5711/2092 single_field_ops=5766/0
+REPRICE FRI fold, round 1              from=Deg4 to=Deg4 form=seven  count=50 units=82915 other=1467 OpFieldBitProduct=14472/131322 OpFieldDefine=10420/0 OpFieldFold=45079/0 OpGather=5711/2092 single_field_ops=5766/0
+REPRICE FRI fold, round 2              from=Deg4 to=Deg4 form=seven  count=50 units=81317 other=1341 OpFieldBitProduct=13000/82458 OpFieldDefine=10420/0 OpFieldFold=45079/0 OpGather=5711/2092 single_field_ops=5766/0
+REPRICE FRI final polynomial per query from=Deg4 to=Deg4 form=seven  count=50 units=85961 other=2207 OpFieldBitProduct=5040/9162 OpFieldDefine=10420/0 OpFieldDot=53024/808134 single_field_ops=15270/0
+REPRICE U values at z (once)           from=Deg4 to=Deg4 form=seven  count=1 units=5650124 other=149771 OpFieldBitProduct=23524/311364 OpFieldDefine=10420/0 OpFieldDot=5425240/30445616 OpGather=29637/98160 single_field_ops=11532/0
+REPRICE constraint polynomial (once)   from=Deg4 to=Deg4 form=seven  count=1 units=16606457 other=2449601 OpFieldBitProduct=7107675/35812626 OpFieldDefine=10420/0 OpFieldDot=6377172/109304168 OpGather=661589/5822624
+REPRICE DEEP-ALI per query             from=Tower to=Tower form=base   count=50 units=1915769 other=12389 OpFieldDefine=10600/0 single_field_ops=1892780/0
+REPRICE FRI fold, round 0              from=Tower to=Tower form=base   count=50 units=487325 other=4961 OpFieldDefine=10600/0 single_field_ops=471764/0
+REPRICE FRI fold, round 1              from=Tower to=Tower form=base   count=50 units=481188 other=4792 OpFieldDefine=10600/0 single_field_ops=465796/0
+REPRICE FRI fold, round 2              from=Tower to=Tower form=base   count=50 units=469103 other=4643 OpFieldDefine=10600/0 single_field_ops=453860/0
+REPRICE FRI final polynomial per query from=Tower to=Tower form=base   count=50 units=553677 other=2909 OpFieldDefine=10600/0 single_field_ops=540168/0
+REPRICE U values at z (once)           from=Tower to=Tower form=base   count=1 units=23787399 other=190411 OpFieldDefine=10600/0 single_field_ops=23586388/0
+REPRICE constraint polynomial (once)   from=Tower to=Tower form=base   count=1 units=60575441 other=1276165 OpFieldDefine=10600/0 single_field_ops=59288676/0
+REPRICE DEEP-ALI per query             from=Tower to=Tower form=vector count=50 units=145654 other=12217 OpFieldBitProduct=21656/209800 OpFieldDefine=10600/0 OpFieldDot=82738/2146004 OpGather=12475/10092 single_field_ops=5968/0
+REPRICE FRI fold, round 0              from=Tower to=Tower form=vector count=50 units=104006 other=4260 OpFieldBitProduct=6256/26856 OpFieldDefine=10600/0 OpFieldDot=60150/2307472 OpGather=3076/1792 single_field_ops=19664/0
+REPRICE FRI fold, round 1              from=Tower to=Tower form=vector count=50 units=103483 other=4225 OpFieldBitProduct=5768/20888 OpFieldDefine=10600/0 OpFieldDot=60150/2307472 OpGather=3076/1792 single_field_ops=19664/0
+REPRICE FRI fold, round 2              from=Tower to=Tower form=vector count=50 units=102961 other=4191 OpFieldBitProduct=5280/8952 OpFieldDefine=10600/0 OpFieldDot=60150/2307472 OpGather=3076/1792 single_field_ops=19664/0
+REPRICE FRI final polynomial per query from=Tower to=Tower form=vector count=50 units=74371 other=2225 OpFieldBitProduct=5280/8952 OpFieldDefine=10600/0 OpFieldDot=41346/724124 single_field_ops=14920/0
+REPRICE U values at z (once)           from=Tower to=Tower form=vector count=1 units=875886 other=149789 OpFieldBitProduct=12076/265464 OpFieldDefine=10600/0 OpFieldDot=663952/26452416 OpGather=29637/98160 single_field_ops=9832/0
+REPRICE constraint polynomial (once)   from=Tower to=Tower form=vector count=1 units=6234330 other=2449619 OpFieldBitProduct=1079058/30533276 OpFieldDefine=10600/0 OpFieldDot=2033464/94374168 OpGather=661589/5822624
+REPRICE DEEP-ALI per query             from=Tower to=Tower form=seven  count=50 units=145700 other=11833 OpFieldBatchInv=5846/0 OpFieldBitProduct=16240/180304 OpFieldDefine=10600/0 OpFieldDot=82738/2146004 OpGather=12475/10092 single_field_ops=5968/0
+REPRICE FRI fold, round 0              from=Tower to=Tower form=seven  count=50 units=52428 other=1621 OpFieldBitProduct=18314/152184 OpFieldDefine=10600/0 OpFieldFold=11266/0 OpGather=5711/2092 single_field_ops=4916/0
+REPRICE FRI fold, round 1              from=Tower to=Tower form=seven  count=50 units=50340 other=1485 OpFieldBitProduct=16362/128312 OpFieldDefine=10600/0 OpFieldFold=11266/0 OpGather=5711/2092 single_field_ops=4916/0
+REPRICE FRI fold, round 2              from=Tower to=Tower form=seven  count=50 units=48262 other=1359 OpFieldBitProduct=14410/80568 OpFieldDefine=10600/0 OpFieldFold=11266/0 OpGather=5711/2092 single_field_ops=4916/0
+REPRICE FRI final polynomial per query from=Tower to=Tower form=seven  count=50 units=74371 other=2225 OpFieldBitProduct=5280/8952 OpFieldDefine=10600/0 OpFieldDot=41346/724124 single_field_ops=14920/0
+REPRICE U values at z (once)           from=Tower to=Tower form=seven  count=1 units=875886 other=149789 OpFieldBitProduct=12076/265464 OpFieldDefine=10600/0 OpFieldDot=663952/26452416 OpGather=29637/98160 single_field_ops=9832/0
+REPRICE constraint polynomial (once)   from=Tower to=Tower form=seven  count=1 units=6234330 other=2449619 OpFieldBitProduct=1079058/30533276 OpFieldDefine=10600/0 OpFieldDot=2033464/94374168 OpGather=661589/5822624
+REPRICE DEEP-ALI per query             from=Deg4 to=Deg6 form=base   count=50 units=3041365 other=18557 OpFieldDefine=10580/0 single_field_ops=3012228/0
+REPRICE FRI fold, round 0              from=Deg4 to=Deg6 form=base   count=50 units=703493 other=7415 OpFieldDefine=10580/0 single_field_ops=685498/0
+REPRICE FRI fold, round 1              from=Deg4 to=Deg6 form=base   count=50 units=697132 other=7162 OpFieldDefine=10580/0 single_field_ops=679390/0
+REPRICE FRI fold, round 2              from=Deg4 to=Deg6 form=base   count=50 units=684692 other=6938 OpFieldDefine=10580/0 single_field_ops=667174/0
+REPRICE FRI final polynomial per query from=Deg4 to=Deg6 form=base   count=50 units=874453 other=4337 OpFieldDefine=10580/0 single_field_ops=859536/0
+REPRICE U values at z (once)           from=Deg4 to=Deg6 form=base   count=1 units=38064252 other=285590 OpFieldDefine=10580/0 single_field_ops=37768082/0
+REPRICE constraint polynomial (once)   from=Deg4 to=Deg6 form=base   count=1 units=97572815 other=1914221 OpFieldDefine=10580/0 single_field_ops=95648014/0
+REPRICE DEEP-ALI per query             from=Deg4 to=Deg6 form=vector count=50 units=386373 other=18299 OpFieldBitProduct=137144/360258 OpFieldDefine=10580/0 OpFieldDot=201383/3473696 OpGather=12859/12204 single_field_ops=6108/0
+REPRICE FRI fold, round 0              from=Deg4 to=Deg6 form=vector count=50 units=318892 other=6364 OpFieldBitProduct=5776/27486 OpFieldDefine=10580/0 OpFieldDot=256800/3732358 OpGather=3076/1792 single_field_ops=36296/0
+REPRICE FRI fold, round 1              from=Deg4 to=Deg6 form=vector count=50 units=318471 other=6311 OpFieldBitProduct=5408/21378 OpFieldDefine=10580/0 OpFieldDot=256800/3732358 OpGather=3076/1792 single_field_ops=36296/0
+REPRICE FRI fold, round 2              from=Deg4 to=Deg6 form=vector count=50 units=318052 other=6260 OpFieldBitProduct=5040/9162 OpFieldDefine=10580/0 OpFieldDot=256800/3732358 OpGather=3076/1792 single_field_ops=36296/0
+REPRICE FRI final polynomial per query from=Deg4 to=Deg6 form=vector count=50 units=97793 other=3311 OpFieldBitProduct=5040/9162 OpFieldDefine=10580/0 OpFieldDot=63592/1051850 single_field_ops=15270/0
+REPRICE U values at z (once)           from=Deg4 to=Deg6 form=vector count=1 units=11893400 other=224657 OpFieldBitProduct=32866/489996 OpFieldDefine=10580/0 OpFieldDot=11571936/43058224 OpGather=35213/147240 single_field_ops=18148/0
+REPRICE constraint polynomial (once)   from=Deg4 to=Deg6 form=vector count=1 units=29849655 other=3674402 OpFieldBitProduct=14686912/56358614 OpFieldDefine=10580/0 OpFieldDot=10594532/160409152 OpGather=883229/8671224
+REPRICE DEEP-ALI per query             from=Deg4 to=Deg6 form=seven  count=50 units=429439 other=17723 OpFieldBatchInv=68438/0 OpFieldBitProduct=112348/305814 OpFieldDefine=10580/0 OpFieldDot=201383/3473696 OpGather=12859/12204 single_field_ops=6108/0
+REPRICE FRI fold, round 0              from=Deg4 to=Deg6 form=seven  count=50 units=125761 other=2405 OpFieldBitProduct=15944/155754 OpFieldDefine=10580/0 OpFieldFold=82047/0 OpGather=5711/2092 single_field_ops=9074/0
+REPRICE FRI fold, round 1              from=Deg4 to=Deg6 form=seven  count=50 units=124085 other=2201 OpFieldBitProduct=14472/131322 OpFieldDefine=10580/0 OpFieldFold=82047/0 OpGather=5711/2092 single_field_ops=9074/0
+REPRICE FRI fold, round 2              from=Deg4 to=Deg6 form=seven  count=50 units=122424 other=2012 OpFieldBitProduct=13000/82458 OpFieldDefine=10580/0 OpFieldFold=82047/0 OpGather=5711/2092 single_field_ops=9074/0
+REPRICE FRI final polynomial per query from=Deg4 to=Deg6 form=seven  count=50 units=97793 other=3311 OpFieldBitProduct=5040/9162 OpFieldDefine=10580/0 OpFieldDot=63592/1051850 single_field_ops=15270/0
+REPRICE U values at z (once)           from=Deg4 to=Deg6 form=seven  count=1 units=11893400 other=224657 OpFieldBitProduct=32866/489996 OpFieldDefine=10580/0 OpFieldDot=11571936/43058224 OpGather=35213/147240 single_field_ops=18148/0
+REPRICE constraint polynomial (once)   from=Deg4 to=Deg6 form=seven  count=1 units=29849655 other=3674402 OpFieldBitProduct=14686912/56358614 OpFieldDefine=10580/0 OpFieldDot=10594532/160409152 OpGather=883229/8671224
+REPRICE DEEP-ALI per query             from=Tower to=Tower6 form=base   count=50 units=2522132 other=18584 OpFieldDefine=10840/0 single_field_ops=2492708/0
+REPRICE FRI fold, round 0              from=Tower to=Tower6 form=base   count=50 units=596250 other=7442 OpFieldDefine=10840/0 single_field_ops=577968/0
+REPRICE FRI fold, round 1              from=Tower to=Tower6 form=base   count=50 units=590029 other=7189 OpFieldDefine=10840/0 single_field_ops=572000/0
+REPRICE FRI fold, round 2              from=Tower to=Tower6 form=base   count=50 units=577869 other=6965 OpFieldDefine=10840/0 single_field_ops=560064/0
+REPRICE FRI final polynomial per query from=Tower to=Tower6 form=base   count=50 units=726480 other=4364 OpFieldDefine=10840/0 single_field_ops=711276/0
+REPRICE U values at z (once)           from=Tower to=Tower6 form=base   count=1 units=31487589 other=285617 OpFieldDefine=10840/0 single_field_ops=31191132/0
+REPRICE constraint polynomial (once)   from=Tower to=Tower6 form=base   count=1 units=80816452 other=1914248 OpFieldDefine=10840/0 single_field_ops=78891364/0
+REPRICE DEEP-ALI per query             from=Tower to=Tower6 form=vector count=50 units=156367 other=18326 OpFieldBitProduct=23912/296488 OpFieldDefine=10840/0 OpFieldDot=84462/2864596 OpGather=12859/12204 single_field_ops=5968/0
+REPRICE FRI fold, round 0              from=Tower to=Tower6 form=vector count=50 units=119149 other=6391 OpFieldBitProduct=6256/26856 OpFieldDefine=10840/0 OpFieldDot=63290/3077108 OpGather=3076/1792 single_field_ops=29296/0
+REPRICE FRI fold, round 1              from=Tower to=Tower6 form=vector count=50 units=118608 other=6338 OpFieldBitProduct=5768/20888 OpFieldDefine=10840/0 OpFieldDot=63290/3077108 OpGather=3076/1792 single_field_ops=29296/0
+REPRICE FRI fold, round 2              from=Tower to=Tower6 form=vector count=50 units=118069 other=6287 OpFieldBitProduct=5280/8952 OpFieldDefine=10840/0 OpFieldDot=63290/3077108 OpGather=3076/1792 single_field_ops=29296/0
+REPRICE FRI final polynomial per query from=Tower to=Tower6 form=vector count=50 units=75988 other=3338 OpFieldBitProduct=5280/8952 OpFieldDefine=10840/0 OpFieldDot=41610/897640 single_field_ops=14920/0
+REPRICE U values at z (once)           from=Tower to=Tower6 form=vector count=1 units=1169837 other=224684 OpFieldBitProduct=12724/395496 OpFieldDefine=10840/0 OpFieldDot=871728/35461024 OpGather=35213/147240 single_field_ops=14648/0
+REPRICE constraint polynomial (once)   from=Tower to=Tower6 form=vector count=1 units=8155096 other=3674429 OpFieldBitProduct=1373182/45489364 OpFieldDefine=10840/0 OpFieldDot=2213416/131162752 OpGather=883229/8671224
+REPRICE DEEP-ALI per query             from=Tower to=Tower6 form=seven  count=50 units=157001 other=17750 OpFieldBatchInv=7034/0 OpFieldBitProduct=18088/252544 OpFieldDefine=10840/0 OpFieldDot=84462/2864596 OpGather=12859/12204 single_field_ops=5968/0
+REPRICE FRI fold, round 0              from=Tower to=Tower6 form=seven  count=50 units=57095 other=2432 OpFieldBitProduct=18314/152184 OpFieldDefine=10840/0 OpFieldFold=12474/0 OpGather=5711/2092 single_field_ops=7324/0
+REPRICE FRI fold, round 1              from=Tower to=Tower6 form=seven  count=50 units=54939 other=2228 OpFieldBitProduct=16362/128312 OpFieldDefine=10840/0 OpFieldFold=12474/0 OpGather=5711/2092 single_field_ops=7324/0
+REPRICE FRI fold, round 2              from=Tower to=Tower6 form=seven  count=50 units=52798 other=2039 OpFieldBitProduct=14410/80568 OpFieldDefine=10840/0 OpFieldFold=12474/0 OpGather=5711/2092 single_field_ops=7324/0
+REPRICE FRI final polynomial per query from=Tower to=Tower6 form=seven  count=50 units=75988 other=3338 OpFieldBitProduct=5280/8952 OpFieldDefine=10840/0 OpFieldDot=41610/897640 single_field_ops=14920/0
+REPRICE U values at z (once)           from=Tower to=Tower6 form=seven  count=1 units=1169837 other=224684 OpFieldBitProduct=12724/395496 OpFieldDefine=10840/0 OpFieldDot=871728/35461024 OpGather=35213/147240 single_field_ops=14648/0
+REPRICE constraint polynomial (once)   from=Tower to=Tower6 form=seven  count=1 units=8155096 other=3674429 OpFieldBitProduct=1373182/45489364 OpFieldDefine=10840/0 OpFieldDot=2213416/131162752 OpGather=883229/8671224
