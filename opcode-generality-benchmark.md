@@ -32,7 +32,7 @@ Extra compute mass when only that opcode is removed. The hash is taken as native
 | Dot | +1.86M | +2.49M | +1.60M | +0 | +0.14M |
 | Gather | +0.24M | +0.08M | +0.05M | +3,584M | +2,265M |
 | BitProduct | +0.21M | +0.42M | +0.61M | +0 | +2.4M |
-| field parts, base opcodes only | — | 3.19M | 1.89M | 6,666M | 4,212M |
+| field parts, #1195's opcodes only (no Dot, Gather, BitProduct) | — | 3.19M | 1.89M | 6,666M | 4,212M |
 
 Compute mass, execution only; a block holds 500,000.
 
