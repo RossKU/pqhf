@@ -1,0 +1,831 @@
+diff --git a/crypto/txscript/tests/stwo_cairo_verifier.rs b/crypto/txscript/tests/stwo_cairo_verifier.rs
+index 9727249..1a3efef 100644
+--- a/crypto/txscript/tests/stwo_cairo_verifier.rs
++++ b/crypto/txscript/tests/stwo_cairo_verifier.rs
+@@ -345,10 +345,62 @@ struct Group {
+     f: Q,
+ }
+ 
+-#[derive(Clone, PartialEq, Debug)]
++#[derive(Clone, Debug)]
+ struct Slot {
+     name: Option<String>,
+     width: usize,
++    // Measurement copy: where the bytes come from (payload ranges, literal pushes), the value
++    // of a literal number, and the script position of a literal push.
++    prov: Prov,
++    val: Option<i64>,
++    at: Option<usize>,
++}
++
++impl Slot {
++    fn new(name: Option<String>, width: usize) -> Self {
++        Self { name, width, prov: None, val: None, at: None }
++    }
++}
++
++impl PartialEq for Slot {
++    fn eq(&self, o: &Self) -> bool {
++        self.name == o.name && self.width == o.width
++    }
++}
++
++#[derive(Clone, Debug)]
++enum PSrc {
++    Pay(usize),
++    Lit(Vec<u8>),
++}
++type Prov = Option<Vec<(usize, PSrc)>>;
++
++fn prov_slice(p: &Prov, from: usize, to: usize) -> Prov {
++    let p = p.as_ref()?;
++    let (mut out, mut at) = (vec![], 0);
++    for (len, src) in p {
++        let (s, e) = (at, at + len);
++        let (a, b) = (from.max(s), to.min(e));
++        if a < b {
++            out.push((b - a, match src {
++                PSrc::Pay(o) => PSrc::Pay(o + a - s),
++                PSrc::Lit(v) => PSrc::Lit(v[a - s..b - s].to_vec()),
++            }));
++        }
++        at = e;
++    }
++    Some(out)
++}
++
++fn prov_cat(a: &Prov, b: &Prov) -> Prov {
++    Some([a.as_ref()?.clone(), b.as_ref()?.clone()].concat())
++}
++
++/// How an in-place form reads elements of an operand.
++enum Acc {
++    Prov(String, Prov),
++    Whole(String),
++    Chunks(Vec<String>, usize),
+ }
+ 
+ const FAIL_BASE: i64 = 1_000_000_000;
+@@ -365,6 +417,10 @@ struct G {
+     tower: Option<TowerKind>,
+     wit: Vec<WSite>,
+     wregion: Option<(usize, usize)>,
++    hash_depth: usize,
++    hash_start: usize,
++    hash_ranges: Vec<(usize, usize)>,
++    ctr: usize,
+ }
+ 
+ #[derive(Clone, Debug)]
+@@ -378,7 +434,7 @@ pub struct WSite {
+ 
+ impl G {
+     fn new(debug: bool, inputs: &[(&str, usize)]) -> Self {
+-        let st = inputs.iter().map(|(n, w)| Slot { name: Some(n.to_string()), width: *w }).collect();
++        let st = inputs.iter().map(|(n, w)| Slot::new(Some(n.to_string()), *w)).collect();
+         Self {
+             s: vec![],
+             st,
+@@ -390,6 +446,24 @@ impl G {
+             tower: None,
+             wit: vec![],
+             wregion: None,
++            hash_depth: 0,
++            hash_start: 0,
++            hash_ranges: vec![],
++            ctr: 0,
++        }
++    }
++    // Measurement copy: script ranges that are BLAKE2s work (transcript, proof of work, Merkle
++    // checks, context digest), left out of the field parts.
++    fn hash_begin(&mut self) {
++        if self.hash_depth == 0 {
++            self.hash_start = self.s.len();
++        }
++        self.hash_depth += 1;
++    }
++    fn hash_end(&mut self) {
++        self.hash_depth -= 1;
++        if self.hash_depth == 0 {
++            self.hash_ranges.push((self.hash_start, self.s.len()));
+         }
+     }
+     fn has(&self, n: &str) -> bool {
+@@ -461,22 +535,120 @@ impl G {
+         s.extend_from_slice(d);
+     }
+     fn push(&mut self, width: usize) {
+-        self.st.push(Slot { name: None, width });
++        self.st.push(Slot::new(None, width));
+     }
+     fn data(&mut self, d: &[u8]) {
++        let at = self.s.len();
+         Self::raw_data(&mut self.s, d);
+         self.push(d.len());
++        let top = self.st.last_mut().unwrap();
++        top.prov = Some(vec![(d.len(), PSrc::Lit(d.to_vec()))]);
++        top.at = Some(at);
+     }
+     fn num(&mut self, n: i64) {
++        let at = self.s.len();
+         Self::raw_num(&mut self.s, n);
+         self.push(0);
++        let top = self.st.last_mut().unwrap();
++        top.val = Some(n);
++        top.at = Some(at);
++    }
++    /// The literal pushes on top of the stack, taken back out of the script (they must be the
++    /// last bytes written).
++    fn unpush(&mut self, k: usize) -> Vec<Slot> {
++        let n = self.st.len();
++        let slots: Vec<Slot> = self.st.drain(n - k..).collect();
++        let at = slots[0].at.expect("literal push");
++        let mut want = vec![];
++        for sl in &slots {
++            match (&sl.val, &sl.prov) {
++                (Some(v), _) => Self::raw_num(&mut want, *v),
++                (None, Some(p)) => match p.as_slice() {
++                    [(_, PSrc::Lit(d))] => Self::raw_data(&mut want, d),
++                    _ => panic!("not a literal push"),
++                },
++                _ => panic!("not a literal push"),
++            }
++        }
++        assert_eq!(&self.s[at..], &want[..], "literal pushes must be the last bytes");
++        self.s.truncate(at);
++        slots
++    }
++    fn fresh(&mut self, p: &str) -> String {
++        self.ctr += 1;
++        format!("{p}#{}", self.ctr)
++    }
++    fn named(&mut self, p: &str) -> String {
++        let n = self.fresh(p);
++        self.name(&n);
++        n
++    }
++    fn name_at(&mut self, d: usize, p: &str) -> String {
++        let n = self.fresh(p);
++        let i = self.st.len() - 1 - d;
++        self.st[i].name = Some(n.clone());
++        n
+     }
+     fn op(&mut self, code: u8, pops: usize, push: Option<usize>) {
++        match (code, without()) {
++            (c, 1) if c == OpFieldDot => {
++                let a = self.unpush(2);
++                return self.dot_base(a[0].val.unwrap() as usize, a[1].val.unwrap() as usize);
++            }
++            (c, 2) if c == OpGather => {
++                let a = self.unpush(2);
++                let idx = match a[0].prov.as_ref().unwrap().as_slice() {
++                    [(_, PSrc::Lit(d))] => d.chunks(2).map(|c| u16::from_le_bytes([c[0], c[1]]) as usize).collect::<Vec<_>>(),
++                    _ => unreachable!(),
++                };
++                return self.gather_base(&idx, a[1].val.unwrap() as usize);
++            }
++            (c, 3) if c == OpFieldBitProduct => {
++                let a = self.unpush(3);
++                let (lo, n, m) = (a[0].val.unwrap() as u32, a[1].val.unwrap() as usize, a[2].val.unwrap() as usize);
++                let q = match self.top().val {
++                    Some(q) => {
++                        self.unpush(1);
++                        Some(q as u64)
++                    }
++                    None => None,
++                };
++                return self.bitprod_base(q, lo, n, m);
++            }
++            _ => {}
++        }
++        let gather_prov = match code {
++            c if c == OpGather && self.st.len() >= 3 => {
++                let n = self.st.len();
++                match (&self.st[n - 3].prov, &self.st[n - 2].prov, self.st[n - 1].val) {
++                    (Some(_), Some(ip), Some(w)) => match ip.as_slice() {
++                        [(_, PSrc::Lit(d))] => {
++                            let w = w as usize;
++                            let src = self.st[n - 3].prov.clone();
++                            let mut out = vec![];
++                            for c in d.chunks(2) {
++                                match u16::from_le_bytes([c[0], c[1]]) {
++                                    u16::MAX => out.push((w, PSrc::Lit(vec![0; w]))),
++                                    i => out.extend(prov_slice(&src, i as usize * w, (i as usize + 1) * w).unwrap()),
++                                }
++                            }
++                            Some(out)
++                        }
++                        _ => None,
++                    },
++                    _ => None,
++                }
++            }
++            _ => None,
++        };
+         self.s.push(code);
+         assert!(self.st.len() >= pops, "stack underflow at {code:#x}");
+         self.st.truncate(self.st.len() - pops);
+         if let Some(w) = push {
+             self.push(w);
++            if gather_prov.is_some() {
++                self.st.last_mut().unwrap().prov = gather_prov;
++            }
+         }
+     }
+     fn top(&self) -> &Slot {
+@@ -495,6 +667,7 @@ impl G {
+     }
+     fn pick(&mut self, n: &str) {
+         let (d, w) = (self.depth(n), self.st[self.st.len() - 1 - self.depth(n)].width);
++        let src = self.st[self.st.len() - 1 - d].clone();
+         match d {
+             0 => self.op(OpDup, 0, Some(w)),
+             1 => self.op(OpOver, 0, Some(w)),
+@@ -503,6 +676,9 @@ impl G {
+                 self.op(OpPick, 1, Some(w));
+             }
+         }
++        let top = self.st.last_mut().unwrap();
++        top.prov = src.prov;
++        top.val = src.val;
+     }
+     fn take(&mut self, n: &str) {
+         let d = self.depth(n);
+@@ -517,7 +693,8 @@ impl G {
+                 self.s.push(OpRoll);
+             }
+         }
+-        self.st.push(Slot { name: None, width: slot.width });
++        let at = if d == 0 { slot.at } else { None };
++        self.st.push(Slot { name: None, width: slot.width, prov: slot.prov, val: slot.val, at });
+     }
+     fn drop_slot(&mut self, n: &str) {
+         self.take(n);
+@@ -559,7 +736,7 @@ impl G {
+         self.read(off, w);
+         self.s.push(OpTuck);
+         let n = self.st.len();
+-        self.st.insert(n - 2, Slot { name: None, width: w });
++        self.st.insert(n - 2, Slot::new(None, w));
+         self.site(w, off, false);
+         self.f(OpFieldMul);
+         self.data(&[e4(1), vec![0; w - 4]].concat());
+@@ -664,20 +841,183 @@ impl G {
+     fn cat(&mut self) {
+         let n = self.st.len();
+         let w = self.st[n - 1].width + self.st[n - 2].width;
++        let p = prov_cat(&self.st[n - 2].prov, &self.st[n - 1].prov);
+         self.op(OpCat, 2, Some(w));
++        self.st.last_mut().unwrap().prov = p;
+     }
+     fn blake(&mut self) {
+         self.op(OpBlake2s, 1, Some(32));
+     }
+     fn substr(&mut self, from: usize, to: usize) {
++        let p = prov_slice(&self.top().prov, from, to);
+         self.num(from as i64);
+         self.num(to as i64);
+         self.op(OpSubstr, 3, Some(to - from));
++        self.st.last_mut().unwrap().prov = p;
+     }
+     fn read(&mut self, at: usize, len: usize) {
+-        self.num((self.base + at) as i64);
+-        self.num((self.base + at + len) as i64);
++        self.read_abs(self.base + at, len);
++    }
++    fn read_abs(&mut self, abs: usize, len: usize) {
++        self.num(abs as i64);
++        self.num((abs + len) as i64);
+         self.op(OpTxPayloadSubstr, 2, Some(len));
++        self.st.last_mut().unwrap().prov = Some(vec![(len, PSrc::Pay(abs))]);
++    }
++    /// How to read elements of `count` x `w` bytes from the named item.
++    fn access(&mut self, name: &str, count: usize, w: usize) -> Acc {
++        let prov = self.st[self.st.len() - 1 - self.depth(name)].prov.clone();
++        if prov.is_some() {
++            return Acc::Prov(name.to_string(), prov);
++        }
++        if count <= 32 {
++            return Acc::Whole(name.to_string());
++        }
++        let per = 32usize.max(count.div_ceil(64));
++        let mut out = vec![];
++        self.chunk_rec(name.to_string(), count * w, per * w, &mut out);
++        Acc::Chunks(out, per)
++    }
++    fn chunk_rec(&mut self, x: String, len: usize, per: usize, out: &mut Vec<String>) {
++        if len <= per {
++            out.push(x);
++            return;
++        }
++        let half = (len / per).div_ceil(2) * per;
++        self.pick(&x);
++        self.substr(0, half);
++        let l = self.named("ck");
++        self.take(&x);
++        self.substr(half, len);
++        let r = self.named("ck");
++        self.chunk_rec(l, half, per, out);
++        self.chunk_rec(r, len - half, per, out);
++    }
++    /// Pushes element k (w bytes): read from its sources, or cut from a copy.
++    fn push_elem(&mut self, a: &Acc, k: usize, w: usize) {
++        match a {
++            Acc::Prov(_, p) => {
++                let segs = prov_slice(p, k * w, (k + 1) * w).unwrap();
++                for (j, (len, src)) in segs.iter().enumerate() {
++                    match src {
++                        PSrc::Pay(at) => self.read_abs(*at, *len),
++                        PSrc::Lit(v) => self.data(v),
++                    }
++                    if j > 0 {
++                        self.cat();
++                    }
++                }
++            }
++            Acc::Whole(n) => {
++                self.pick(n);
++                self.substr(k * w, (k + 1) * w);
++            }
++            Acc::Chunks(c, per) => {
++                self.pick(&c[k / per]);
++                self.substr((k % per) * w, (k % per + 1) * w);
++            }
++        }
++    }
++    fn release(&mut self, a: Acc) {
++        match a {
++            Acc::Prov(n, _) | Acc::Whole(n) => self.drop_slot(&n),
++            Acc::Chunks(c, _) => c.iter().for_each(|n| self.drop_slot(n)),
++        }
++    }
++    /// Elements lo..hi made by `f` (one item each), concatenated as a balanced tree.
++    fn assemble(&mut self, lo: usize, hi: usize, f: &mut dyn FnMut(&mut G, usize)) {
++        if hi - lo == 1 {
++            return f(self, lo);
++        }
++        let mid = (lo + hi) / 2;
++        self.assemble(lo, mid, f);
++        self.assemble(mid, hi, f);
++        self.cat();
++    }
++    /// OpFieldDot by single OpFieldMul and OpFieldAdd.
++    fn dot_base(&mut self, n: usize, m: usize) {
++        let wb = self.st[self.st.len() - 1].width / n;
++        let wa = self.st[self.st.len() - 2].width / (n * m);
++        let b = self.named("eB");
++        let a = self.name_at(1, "eA");
++        let ab = self.access(&b, n, wb);
++        let aa = self.access(&a, n * m, wa);
++        self.assemble(0, m, &mut |g, r| {
++            for i in 0..n {
++                g.push_elem(&aa, r * n + i, wa);
++                g.push_elem(&ab, i, wb);
++                g.f(OpFieldMul);
++                if i > 0 {
++                    g.f(OpFieldAdd);
++                }
++            }
++        });
++        let res = self.named("eR");
++        self.release(aa);
++        self.release(ab);
++        self.take(&res);
++    }
++    /// OpGather by reading each element and concatenating.
++    fn gather_base(&mut self, idx: &[usize], width: usize) {
++        let count = self.top().width / width;
++        let s = self.named("eS");
++        let a = self.access(&s, count, width);
++        self.assemble(0, idx.len(), &mut |g, j| match idx[j] {
++            65535 => g.data(&vec![0; width]),
++            i => g.push_elem(&a, i, width),
++        });
++        let res = self.named("eR");
++        self.release(a);
++        self.take(&res);
++    }
++    /// OpFieldBitProduct by single OpFieldMul, one per set bit; a selector known to the script
++    /// is resolved when the script is written, one computed at run time (on top) is tested bit
++    /// by bit.
++    fn bitprod_base(&mut self, konst: Option<u64>, lo: u32, n: usize, m: usize) {
++        let qn = match konst {
++            Some(_) => None,
++            None => Some(self.named("eQ")),
++        };
++        let d = qn.is_some() as usize;
++        let wb = self.st[self.st.len() - 1 - d].width / (n * m);
++        let wi = self.st[self.st.len() - 2 - d].width / m;
++        let wo = wi.max(wb);
++        let b = self.name_at(d, "eB");
++        let i0 = self.name_at(1 + d, "eI");
++        let ab = self.access(&b, n * m, wb);
++        let ai = self.access(&i0, m, wi);
++        self.assemble(0, m, &mut |g, r| {
++            g.push_elem(&ai, r, wi);
++            if wi < wo {
++                g.data(&vec![0; wo - wi]);
++                g.cat();
++            }
++            for i in 0..n {
++                let bit = lo + i as u32;
++                match konst {
++                    Some(v) => {
++                        if (v >> bit) & 1 == 1 {
++                            g.push_elem(&ab, r * n + i, wb);
++                            g.f(OpFieldMul);
++                        }
++                    }
++                    None => {
++                        g.bit(qn.as_ref().unwrap(), bit);
++                        g.iff(|g| {
++                            g.push_elem(&ab, r * n + i, wb);
++                            g.f(OpFieldMul);
++                        });
++                    }
++                }
++            }
++        });
++        let res = self.named("eR");
++        self.release(ai);
++        self.release(ab);
++        if let Some(q) = qn {
++            self.drop_slot(&q);
++        }
++        self.take(&res);
+     }
+     fn read_dyn(&mut self, len: usize) {
+         self.op(OpDup, 0, Some(0));
+@@ -1145,6 +1485,7 @@ fn build_inner(pf: &Proof, opts: &Opts, reserve: Option<usize>) -> Parts {
+     g.data(&[0; 32]);
+     g.name("D");
+     let mix = |g: &mut G, n_draws: &mut u32| {
++        g.hash_begin();
+         g.take("D");
+         g.swap();
+         g.cat();
+@@ -1154,8 +1495,10 @@ fn build_inner(pf: &Proof, opts: &Opts, reserve: Option<usize>) -> Parts {
+         }
+         g.name("D");
+         *n_draws = 0;
++        g.hash_end();
+     };
+     let draw_u32s = |g: &mut G, n_draws: &mut u32| {
++        g.hash_begin();
+         g.pick("D");
+         let mut d = n_draws.to_le_bytes().to_vec();
+         d.push(0);
+@@ -1166,9 +1509,11 @@ fn build_inner(pf: &Proof, opts: &Opts, reserve: Option<usize>) -> Parts {
+             reduce_words(g, 8);
+         }
+         *n_draws += 1;
++        g.hash_end();
+     };
+     let draw_felts = |g: &mut G, n_draws: &mut u32, names: &[&str]| {
+         assert!(sc);
++        g.hash_begin();
+         let n = names.len();
+         let per_hash = 8 / deg();
+         let hashes = n.div_ceil(per_hash);
+@@ -1182,6 +1527,7 @@ fn build_inner(pf: &Proof, opts: &Opts, reserve: Option<usize>) -> Parts {
+         if n == 1 {
+             g.substr(0, fw);
+             g.name(names[0]);
++            g.hash_end();
+             return;
+         }
+         g.name("ZA");
+@@ -1194,11 +1540,14 @@ fn build_inner(pf: &Proof, opts: &Opts, reserve: Option<usize>) -> Parts {
+             g.substr(at(f), at(f) + fw);
+             g.name(name);
+         }
++        g.hash_end();
+     };
+     let draw_qm31 = |g: &mut G, n_draws: &mut u32| {
++        g.hash_begin();
+         if sc {
+             draw_u32s(g, n_draws);
+             g.substr(0, fw);
++            g.hash_end();
+             return;
+         }
+         draw_u32s(g, n_draws);
+@@ -1224,12 +1573,15 @@ fn build_inner(pf: &Proof, opts: &Opts, reserve: Option<usize>) -> Parts {
+             }
+         }
+         g.drop_slot("H");
++        g.hash_end();
+     };
+     let pow = |g: &mut G, n_draws: &mut u32, bits: u32, nonce_off: usize| {
++        g.hash_begin();
+         if sc {
+             emit_pow_sc(g, bits, nonce_off);
+             g.read(nonce_off, 8);
+             mix(g, n_draws);
++            g.hash_end();
+             return;
+         }
+         assert!(bits < 32, "fixture transcript: proof of work above 31 bits");
+@@ -1251,8 +1603,10 @@ fn build_inner(pf: &Proof, opts: &Opts, reserve: Option<usize>) -> Parts {
+         g.check_num("proof of work");
+         g.read(nonce_off, 8);
+         mix(g, n_draws);
++        g.hash_end();
+     };
+ 
++    g.hash_begin();
+     g.read(salt, salt_bytes.len());
+     mix(&mut g, &mut n_draws);
+     let fri_words: Vec<u8> = if sc {
+@@ -1303,6 +1657,7 @@ fn build_inner(pf: &Proof, opts: &Opts, reserve: Option<usize>) -> Parts {
+         draw_qm31(&mut g, &mut n_draws);
+         g.name("alpha");
+     }
++    g.hash_end();
+     g.expect("z", &eq_(z));
+     g.expect("alpha", &eq_(alpha));
+ 
+@@ -1379,6 +1734,7 @@ fn build_inner(pf: &Proof, opts: &Opts, reserve: Option<usize>) -> Parts {
+     g.drop_slot("a2");
+     g.drop_slot("a3");
+ 
++    g.hash_begin();
+     g.read(claimed_off, fw * claimed.len());
+     mix(&mut g, &mut n_draws);
+     g.read(interaction_root, 32);
+@@ -1398,6 +1754,7 @@ fn build_inner(pf: &Proof, opts: &Opts, reserve: Option<usize>) -> Parts {
+     }
+ 
+     draw_qm31(&mut g, &mut n_draws);
++    g.hash_end();
+     g.name("t");
+     g.pick("t");
+     g.pick("t");
+@@ -1422,8 +1779,10 @@ fn build_inner(pf: &Proof, opts: &Opts, reserve: Option<usize>) -> Parts {
+     g.name("py");
+     g.expect("px", &eq_(oods_x));
+     g.expect("py", &eq_(oods_y));
++    g.hash_begin();
+     g.read(oods_block, oods_len);
+     mix(&mut g, &mut n_draws);
++    g.hash_end();
+ 
+     g.section("transcript, proof-of-work, LogUp, OODS point");
+     if v3 {
+@@ -1441,12 +1800,14 @@ fn build_inner(pf: &Proof, opts: &Opts, reserve: Option<usize>) -> Parts {
+     g.name("oqc");
+     g.expect("oqc", &eq_(oqc));
+     for (l, &root) in fri_roots.iter().enumerate() {
++        g.hash_begin();
+         g.read(root, 32);
+         mix(&mut g, &mut n_draws);
+         if let Some((bits, off)) = round_pow(2 + l) {
+             pow(&mut g, &mut n_draws, bits, off);
+         }
+         draw_qm31(&mut g, &mut n_draws);
++        g.hash_end();
+         g.name(&format!("fa{l}_0"));
+         g.expect(&format!("fa{l}_0"), &eq_(fri_alphas[l]));
+         for f in 1..steps[l] {
+@@ -1456,6 +1817,7 @@ fn build_inner(pf: &Proof, opts: &Opts, reserve: Option<usize>) -> Parts {
+             g.name(&format!("fa{l}_{f}"));
+         }
+     }
++    g.hash_begin();
+     g.read(last_layer_off, fw);
+     mix(&mut g, &mut n_draws);
+     pow(&mut g, &mut n_draws, pf.c("pow_bits"), fri_nonce);
+@@ -1482,6 +1844,7 @@ fn build_inner(pf: &Proof, opts: &Opts, reserve: Option<usize>) -> Parts {
+     }
+     g.name("pos");
+     g.drop_slot("QW");
++    g.hash_end();
+ 
+     g.section("FRI commitments, query draws");
+     for (gi, grp) in groups.iter().enumerate() {
+@@ -1640,6 +2003,7 @@ fn build_inner(pf: &Proof, opts: &Opts, reserve: Option<usize>) -> Parts {
+     }
+ 
+     g.section("DEEP coefficients per sample point");
++    g.hash_begin();
+     g.pick("root");
+     g.read(trace_root, 96);
+     g.cat();
+@@ -1664,6 +2028,7 @@ fn build_inner(pf: &Proof, opts: &Opts, reserve: Option<usize>) -> Parts {
+     g.blake();
+     g.take("T");
+     g.check("context digest");
++    g.hash_end();
+     if v2 {
+         let names: Vec<String> = g.st.iter().filter_map(|s| s.name.clone()).filter(|n| n != "PW").collect();
+         for n in names {
+@@ -1732,6 +2097,7 @@ fn build_inner(pf: &Proof, opts: &Opts, reserve: Option<usize>) -> Parts {
+         }
+         g.mark("query point");
+ 
++        g.hash_begin();
+         for t in 0..4 {
+             g.num(0);
+             g.read(qb + ql.leaf[t], 4 * n_cols[t]);
+@@ -1744,6 +2110,7 @@ fn build_inner(pf: &Proof, opts: &Opts, reserve: Option<usize>) -> Parts {
+             }
+             g.check(&format!("trace tree {t} root"));
+         }
++        g.hash_end();
+         g.mark("trace leaves + Merkle (4 trees)");
+ 
+         g.tower(TowerKind::Secure);
+@@ -1864,6 +2231,7 @@ fn build_inner(pf: &Proof, opts: &Opts, reserve: Option<usize>) -> Parts {
+             g.check("FRI coset value");
+             g.mark("FRI coset check");
+ 
++            g.hash_begin();
+             let n = 1usize << step;
+             let packed = step > 1 && log_n - shift >= 2;
+             let leaves = if packed { n / 4 } else { n };
+@@ -1888,6 +2256,7 @@ fn build_inner(pf: &Proof, opts: &Opts, reserve: Option<usize>) -> Parts {
+             merkle_path(g, qb + ql.fri_path[l], log_n - shift - step);
+             g.read(c_fri + 32 * l, 32);
+             g.check(&format!("FRI layer {l} root"));
++            g.hash_end();
+             g.mark("FRI leaf hash + Merkle");
+ 
+             g.tower(TowerKind::Secure);
+@@ -1934,12 +2303,14 @@ fn build_inner(pf: &Proof, opts: &Opts, reserve: Option<usize>) -> Parts {
+ 
+     let prologue = |g: &mut G| {
+         define_secure_tower(g);
++        g.hash_begin();
+         g.data(&digest);
+         g.name("T");
+         g.read(0, ctx.len());
+         g.blake();
+         g.take("T");
+         g.check("context digest");
++        g.hash_end();
+         g.read(0, 32);
+         g.name("root");
+         g.push_tower_descriptors();
+@@ -2049,6 +2420,7 @@ fn build_inner(pf: &Proof, opts: &Opts, reserve: Option<usize>) -> Parts {
+         g.num(1);
+         g.mark("end");
+         onetx_marks.push(g.marks.clone());
++        HASH_RANGES.with(|h| h.borrow_mut().push(g.hash_ranges.clone()));
+         let mut built = Built { redeem: g.s, payload, checks: g.checks };
+         measure::fill_witness(&built.redeem, &mut built.payload, &g.wit);
+         onetx.push((k, built));
+@@ -2343,12 +2715,14 @@ fn vector_onetx(v: &VecCtx) -> (Built, Vec<(String, usize)>) {
+     }
+     g.mark("setup");
+     define_secure_tower(&mut g);
++    g.hash_begin();
+     g.data(v.digest);
+     g.name("T");
+     g.read(0, v.ctx.len());
+     g.blake();
+     g.take("T");
+     g.check("context digest");
++    g.hash_end();
+     g.read(0, 32);
+     g.name("root");
+     if k > 0 {
+@@ -2690,6 +3064,7 @@ fn vector_onetx(v: &VecCtx) -> (Built, Vec<(String, usize)>) {
+             g.check("FRI coset values and last layer");
+             g.drop_slot("TWI");
+             g.mark("FRI folds");
++            g.hash_begin();
+             for t in 0..4 {
+                 g.num(0);
+                 g.read(leaf_sec[t] + j * 4 * v.n_cols[t], 4 * v.n_cols[t]);
+@@ -2731,6 +3106,7 @@ fn vector_onetx(v: &VecCtx) -> (Built, Vec<(String, usize)>) {
+                 g.check(&format!("FRI layer {l} root"));
+                 shift += step;
+             }
++            g.hash_end();
+             g.drop_slot("q");
+             g.mark("Merkle paths (per query)");
+             continue;
+@@ -2807,6 +3183,7 @@ fn vector_onetx(v: &VecCtx) -> (Built, Vec<(String, usize)>) {
+     g.mark("end");
+     let _ = pf;
+     let marks = g.marks.clone();
++    HASH_RANGES.with(|h| h.borrow_mut().push(g.hash_ranges.clone()));
+     if !ops3 {
+         assert_eq!(g.wregion.unwrap().0, wsec + k * (fw + 4), "per-query inverse witnesses");
+     }
+@@ -3626,6 +4003,21 @@ fn ops3() -> bool {
+     OPS3.with(|c| c.get())
+ }
+ 
++// Measurement copy: STWO_WITHOUT=dot|gather|bitproduct does that opcode's work with #1195's opcodes
++// in place (1, 2, 3; 0: none).
++fn without() -> u8 {
++    match std::env::var("STWO_WITHOUT").as_deref() {
++        Ok("dot") => 1,
++        Ok("gather") => 2,
++        Ok("bitproduct") => 3,
++        _ => 0,
++    }
++}
++
++thread_local! {
++    static HASH_RANGES: std::cell::RefCell<Vec<Vec<(usize, usize)>>> = const { std::cell::RefCell::new(vec![]) };
++}
++
+ fn reduce_words(g: &mut G, n: usize) {
+     if USE_REDUCE_OP.with(|c| c.get()) {
+         g.num(n as i64);
+@@ -4348,6 +4740,63 @@ mod measure {
+         }
+         (segs, by_op, overhead)
+     }
++
++    /// Units by segment, split into BLAKE2s work (the script's hash ranges) and the rest (the
++    /// field parts), and the field parts' units by opcode.
++    pub fn field_profile(
++        tx: &Transaction,
++        entry: &UtxoEntry,
++        redeem: &[u8],
++        marks: &[(String, usize)],
++        ranges: &[(usize, usize)],
++    ) -> (Vec<(String, u64, u64)>, Vec<(String, usize, u64)>) {
++        let populated = MutableTransaction::with_entries(tx.clone(), vec![entry.clone()]);
++        let verifiable = populated.as_verifiable();
++        let covenants = CovenantsContext::from_tx(&verifiable).unwrap();
++        let cache = Cache::new(10);
++        let reused = SigHashReusedValuesUnsync::new();
++        let ctx = EngineCtx::new(&cache).with_reused(&reused).with_covenants_ctx(&covenants);
++        let mut vm = TxScriptEngine::from_transaction_input_with_script_units_limit(
++            &verifiable,
++            &tx.inputs[0],
++            0,
++            entry,
++            ctx,
++            Default::default(),
++            ScriptUnits(u64::MAX),
++        );
++        let mut segs: Vec<(String, u64, u64)> = marks.iter().map(|(l, _)| (l.clone(), 0, 0)).collect();
++        let mut by_op: HashMap<String, (usize, u64)> = HashMap::new();
++        let (mut at, mut m) = (0usize, 0usize);
++        for op in parse_script::<_, SigHashReusedValuesUnsync>(redeem) {
++            let op = op.unwrap();
++            let len = op.serialize().len();
++            while m < marks.len() && marks[m].1 <= at {
++                m += 1;
++            }
++            let name = if op.is_push_opcode() { "(push)".to_string() } else { format!("{op}").split(' ').next().unwrap().to_string() };
++            let before = vm.used_script_units().0;
++            vm.execute_opcode(op).unwrap();
++            let units = vm.used_script_units().0 - before;
++            let hash = ranges.iter().any(|&(s, e)| at >= s && at < e);
++            let seg = &mut segs[m.min(marks.len() - 1)];
++            seg.1 += units;
++            if hash {
++                seg.2 += units;
++                let e = by_op.entry(format!("hash:{name}")).or_default();
++                e.0 += 1;
++                e.1 += units;
++            } else {
++                let e = by_op.entry(name).or_default();
++                e.0 += 1;
++                e.1 += units;
++            }
++            at += len;
++        }
++        let mut by_op: Vec<(String, usize, u64)> = by_op.into_iter().map(|(k, (c, u))| (k, c, u)).collect();
++        by_op.sort_by(|a, b| b.2.cmp(&a.2).then(a.0.cmp(&b.0)));
++        (segs, by_op)
++    }
+ }
+ 
+ fn env_list(var: &str, default: &str) -> Vec<usize> {
+@@ -4444,6 +4893,29 @@ fn onetx_measure() {
+             }
+         }
+     }
++    if std::env::var("FIELD_PROFILE").is_ok() {
++        let ranges = HASH_RANGES.with(|h| h.borrow().clone());
++        for (i, (k, built)) in b.onetx.iter().enumerate() {
++            let (tx, entry) = standalone(&built.redeem, &built.payload);
++            let (run, _) = time_input(&tx, &entry, 0);
++            let (segs, by_op) = field_profile(&tx, &entry, &built.redeem, &b.onetx_marks[i], &ranges[i]);
++            let total: u64 = segs.iter().map(|s| s.1).sum();
++            let hash: u64 = segs.iter().map(|s| s.2).sum();
++            println!(
++                "FIELD k={k} without={} run_units={} profiled={total} hash={hash} field={} field_mass={:.0}",
++                without(),
++                run.units,
++                total - hash,
++                (total - hash) as f64 / 100.0
++            );
++            for (label, t, h) in &segs {
++                println!("FSEG k={k} {label:45} total={t:>10} hash={h:>10} field={:>10}", t - h);
++            }
++            for (name, c, u) in &by_op {
++                println!("FOP k={k} {name:24} count={c:>7} units={u:>10}");
++            }
++        }
++    }
+ }
+ 
+ #[test]

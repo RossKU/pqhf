@@ -1,0 +1,1558 @@
+== generic three
+ONETX layout: setup payload 6336 B, context 1740 B, record 8412 B, vector=true
+ONETX k= 10 redeem=  52303 payload=  92196 tx_bytes= 144703 units= 26060572 compute= 405673 transient=  578812 result=Ok(()) FITS
+ONETX tamper end of payload (last FRI siblings or record): Err(VerifyError)
+ONETX tamper first record / first trace leaf: Err(VerifyError)
+ONETX tamper middle of the query data: Err(VerifyError)
+ONETX tamper query data at 3/4: Err(VerifyError)
+ONETX tamper context: Err(VerifyError)
+ONETX tamper setup payload: Err(VerifyError)
+ONETX tamper interaction pow nonce byte 0: Err(VerifyError)
+ONETX tamper interaction pow nonce byte 7: Err(VerifyError)
+ONETX tamper query pow nonce byte 0: Err(VerifyError)
+ONETX tamper query pow nonce byte 7: Err(VerifyError)
+FIELD k=10 without=0 run_units=26060572 profiled=25955933 hash=3204940 field=22750993 field_mass=227510
+FSEG k=10 setup: transcript, proof-of-work, LogUp, OODS point total=    745944 hash=    149120 field=    596824
+FSEG k=10 setup: composition scalar tail                total=   2717770 hash=         0 field=   2717770
+FSEG k=10 setup: composition check (translated circuit gates) total=    896797 hash=         0 field=    896797
+FSEG k=10 setup: FRI commitments, query draws           total=    153520 hash=     53050 field=    100470
+FSEG k=10 setup: DEEP coefficients per sample point     total=   3851227 hash=         0 field=   3851227
+FSEG k=10 setup                                         total=    116872 hash=    116872 field=         0
+FSEG k=10 query prologue                                total=   1351038 hash=     28472 field=   1322566
+FSEG k=10 query point                                   total=     18679 hash=         0 field=     18679
+FSEG k=10 DEEP quotient                                 total=    555198 hash=         0 field=    555198
+FSEG k=10 FRI points + batch-inverted twiddles          total=    338902 hash=         0 field=    338902
+FSEG k=10 FRI folds                                     total=    415665 hash=         0 field=    415665
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     18679 hash=         0 field=     18679
+FSEG k=10 DEEP quotient                                 total=    555198 hash=         0 field=    555198
+FSEG k=10 FRI points + batch-inverted twiddles          total=    338902 hash=         0 field=    338902
+FSEG k=10 FRI folds                                     total=    415661 hash=         0 field=    415661
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     18679 hash=         0 field=     18679
+FSEG k=10 DEEP quotient                                 total=    555198 hash=         0 field=    555198
+FSEG k=10 FRI points + batch-inverted twiddles          total=    338902 hash=         0 field=    338902
+FSEG k=10 FRI folds                                     total=    415661 hash=         0 field=    415661
+FSEG k=10 Merkle paths (per query)                      total=    285741 hash=    285741 field=         0
+FSEG k=10 query point                                   total=     18679 hash=         0 field=     18679
+FSEG k=10 DEEP quotient                                 total=    555198 hash=         0 field=    555198
+FSEG k=10 FRI points + batch-inverted twiddles          total=    338902 hash=         0 field=    338902
+FSEG k=10 FRI folds                                     total=    415663 hash=         0 field=    415663
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     15500 hash=         0 field=     15500
+FSEG k=10 DEEP quotient                                 total=    555198 hash=         0 field=    555198
+FSEG k=10 FRI points + batch-inverted twiddles          total=    338902 hash=         0 field=    338902
+FSEG k=10 FRI folds                                     total=    415658 hash=         0 field=    415658
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     15500 hash=         0 field=     15500
+FSEG k=10 DEEP quotient                                 total=    555198 hash=         0 field=    555198
+FSEG k=10 FRI points + batch-inverted twiddles          total=    338902 hash=         0 field=    338902
+FSEG k=10 FRI folds                                     total=    415660 hash=         0 field=    415660
+FSEG k=10 Merkle paths (per query)                      total=    285741 hash=    285741 field=         0
+FSEG k=10 query point                                   total=     15500 hash=         0 field=     15500
+FSEG k=10 DEEP quotient                                 total=    555198 hash=         0 field=    555198
+FSEG k=10 FRI points + batch-inverted twiddles          total=    338902 hash=         0 field=    338902
+FSEG k=10 FRI folds                                     total=    415664 hash=         0 field=    415664
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     15500 hash=         0 field=     15500
+FSEG k=10 DEEP quotient                                 total=    555198 hash=         0 field=    555198
+FSEG k=10 FRI points + batch-inverted twiddles          total=    338902 hash=         0 field=    338902
+FSEG k=10 FRI folds                                     total=    415664 hash=         0 field=    415664
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     15500 hash=         0 field=     15500
+FSEG k=10 DEEP quotient                                 total=    555198 hash=         0 field=    555198
+FSEG k=10 FRI points + batch-inverted twiddles          total=    338902 hash=         0 field=    338902
+FSEG k=10 FRI folds                                     total=    415662 hash=         0 field=    415662
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     15500 hash=         0 field=     15500
+FSEG k=10 DEEP quotient                                 total=    555198 hash=         0 field=    555198
+FSEG k=10 FRI points + batch-inverted twiddles          total=    338902 hash=         0 field=    338902
+FSEG k=10 FRI folds                                     total=    415665 hash=         0 field=    415665
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 Merkle multi-proofs (all queries)             total=         0 hash=         0 field=         0
+FSEG k=10 end                                           total=         0 hash=         0 field=         0
+FOP k=10 OpFieldDot               count=    417 units=  10287628
+FOP k=10 OpFieldBitProduct        count=    494 units=   7619004
+FOP k=10 hash:OpHashChain         count=     90 units=   1649880
+FOP k=10 OpFieldMul               count=    206 units=   1373196
+FOP k=10 hash:OpBlake2s           count=    426 units=   1333032
+FOP k=10 OpFieldInv               count=     21 units=    577716
+FOP k=10 OpPick                   count=    876 units=    531208
+FOP k=10 OpCat                    count=    741 units=    509648
+FOP k=10 OpGather                 count=    139 units=    494818
+FOP k=10 OpFieldAdd               count=    114 units=    446424
+FOP k=10 OpFieldSub               count=    100 units=    357436
+FOP k=10 OpDup                    count=    484 units=    331446
+FOP k=10 hash:OpCat               count=    775 units=    112094
+FOP k=10 hash:OpTxPayloadSubstr   count=    430 units=     94996
+FOP k=10 OpOver                   count=    338 units=     85976
+FOP k=10 OpSubstr                 count=    528 units=     66664
+FOP k=10 OpTxPayloadSubstr        count=    372 units=     48064
+FOP k=10 OpFieldDefine            count=      2 units=     21200
+FOP k=10 hash:OpOver              count=    235 units=      7952
+FOP k=10 hash:OpPick              count=    188 units=      2136
+FOP k=10 hash:OpDup               count=     43 units=      1408
+FOP k=10 hash:OpSubstr            count=    275 units=      1220
+FOP k=10 hash:OpNum2Bin           count=    265 units=      1060
+FOP k=10 hash:OpMod               count=    267 units=      1056
+FOP k=10 OpAdd                    count=    100 units=       300
+FOP k=10 hash:OpDiv               count=     50 units=       106
+FOP k=10 OpDiv                    count=     40 units=        96
+FOP k=10 OpMul                    count=     50 units=        71
+FOP k=10 OpMod                    count=     60 units=        50
+FOP k=10 OpTuck                   count=      3 units=        48
+FOP k=10 (push)                   count=   6391 units=         0
+FOP k=10 Op2Drop                  count=     19 units=         0
+FOP k=10 OpDrop                   count=    156 units=         0
+FOP k=10 OpEndIf                  count=     10 units=         0
+FOP k=10 OpEqualVerify            count=     16 units=         0
+FOP k=10 OpIf                     count=     10 units=         0
+FOP k=10 OpRoll                   count=    145 units=         0
+FOP k=10 OpRot                    count=    254 units=         0
+FOP k=10 OpSwap                   count=    634 units=         0
+FOP k=10 hash:(push)              count=   3047 units=         0
+FOP k=10 hash:OpDrop              count=     33 units=         0
+FOP k=10 hash:OpEqualVerify       count=     92 units=         0
+FOP k=10 hash:OpNumEqualVerify    count=      2 units=         0
+FOP k=10 hash:OpRoll              count=    309 units=         0
+FOP k=10 hash:OpRot               count=      2 units=         0
+FOP k=10 hash:OpSwap              count=    152 units=         0
+== generic without-dot
+ONETX layout: setup payload 6336 B, context 1740 B, record 8412 B, vector=true
+ONETX k= 10 redeem= 374861 payload=  92196 tx_bytes= 467263 units=193282628 compute=2400433 transient= 1869052 result=Ok(()) OVER compute transient sigscript
+ONETX tamper end of payload (last FRI siblings or record): Err(VerifyError)
+ONETX tamper first record / first trace leaf: Err(VerifyError)
+ONETX tamper middle of the query data: Err(VerifyError)
+ONETX tamper query data at 3/4: Err(VerifyError)
+ONETX tamper context: Err(VerifyError)
+ONETX tamper setup payload: Err(VerifyError)
+ONETX tamper interaction pow nonce byte 0: Err(VerifyError)
+ONETX tamper interaction pow nonce byte 7: Err(VerifyError)
+ONETX tamper query pow nonce byte 0: Err(VerifyError)
+ONETX tamper query pow nonce byte 7: Err(VerifyError)
+FIELD k=10 without=1 run_units=193282628 profiled=192532873 hash=3204940 field=189327933 field_mass=1893279
+FSEG k=10 setup: transcript, proof-of-work, LogUp, OODS point total=    832030 hash=    149120 field=    682910
+FSEG k=10 setup: composition scalar tail                total=  16111618 hash=         0 field=  16111618
+FSEG k=10 setup: composition check (translated circuit gates) total=   1673231 hash=         0 field=   1673231
+FSEG k=10 setup: FRI commitments, query draws           total=    153520 hash=     53050 field=    100470
+FSEG k=10 setup: DEEP coefficients per sample point     total=  25835929 hash=         0 field=  25835929
+FSEG k=10 setup                                         total=    116872 hash=    116872 field=         0
+FSEG k=10 query prologue                                total=   3980068 hash=     28472 field=   3951596
+FSEG k=10 query point                                   total=     18679 hash=         0 field=     18679
+FSEG k=10 DEEP quotient                                 total=   6692698 hash=         0 field=   6692698
+FSEG k=10 FRI points + batch-inverted twiddles          total=   3591152 hash=         0 field=   3591152
+FSEG k=10 FRI folds                                     total=   3796599 hash=         0 field=   3796599
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     18679 hash=         0 field=     18679
+FSEG k=10 DEEP quotient                                 total=   6692698 hash=         0 field=   6692698
+FSEG k=10 FRI points + batch-inverted twiddles          total=   3591152 hash=         0 field=   3591152
+FSEG k=10 FRI folds                                     total=   3796595 hash=         0 field=   3796595
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     18679 hash=         0 field=     18679
+FSEG k=10 DEEP quotient                                 total=   6692698 hash=         0 field=   6692698
+FSEG k=10 FRI points + batch-inverted twiddles          total=   3591152 hash=         0 field=   3591152
+FSEG k=10 FRI folds                                     total=   3796595 hash=         0 field=   3796595
+FSEG k=10 Merkle paths (per query)                      total=    285741 hash=    285741 field=         0
+FSEG k=10 query point                                   total=     18679 hash=         0 field=     18679
+FSEG k=10 DEEP quotient                                 total=   6692698 hash=         0 field=   6692698
+FSEG k=10 FRI points + batch-inverted twiddles          total=   3591152 hash=         0 field=   3591152
+FSEG k=10 FRI folds                                     total=   3796597 hash=         0 field=   3796597
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     15500 hash=         0 field=     15500
+FSEG k=10 DEEP quotient                                 total=   6692698 hash=         0 field=   6692698
+FSEG k=10 FRI points + batch-inverted twiddles          total=   3591152 hash=         0 field=   3591152
+FSEG k=10 FRI folds                                     total=   3796592 hash=         0 field=   3796592
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     15500 hash=         0 field=     15500
+FSEG k=10 DEEP quotient                                 total=   6692698 hash=         0 field=   6692698
+FSEG k=10 FRI points + batch-inverted twiddles          total=   3591152 hash=         0 field=   3591152
+FSEG k=10 FRI folds                                     total=   3796594 hash=         0 field=   3796594
+FSEG k=10 Merkle paths (per query)                      total=    285741 hash=    285741 field=         0
+FSEG k=10 query point                                   total=     15500 hash=         0 field=     15500
+FSEG k=10 DEEP quotient                                 total=   6692698 hash=         0 field=   6692698
+FSEG k=10 FRI points + batch-inverted twiddles          total=   3591152 hash=         0 field=   3591152
+FSEG k=10 FRI folds                                     total=   3796598 hash=         0 field=   3796598
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     15500 hash=         0 field=     15500
+FSEG k=10 DEEP quotient                                 total=   6692698 hash=         0 field=   6692698
+FSEG k=10 FRI points + batch-inverted twiddles          total=   3591152 hash=         0 field=   3591152
+FSEG k=10 FRI folds                                     total=   3796598 hash=         0 field=   3796598
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     15500 hash=         0 field=     15500
+FSEG k=10 DEEP quotient                                 total=   6692698 hash=         0 field=   6692698
+FSEG k=10 FRI points + batch-inverted twiddles          total=   3591152 hash=         0 field=   3591152
+FSEG k=10 FRI folds                                     total=   3796596 hash=         0 field=   3796596
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     15500 hash=         0 field=     15500
+FSEG k=10 DEEP quotient                                 total=   6692698 hash=         0 field=   6692698
+FSEG k=10 FRI points + batch-inverted twiddles          total=   3591152 hash=         0 field=   3591152
+FSEG k=10 FRI folds                                     total=   3796599 hash=         0 field=   3796599
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 Merkle multi-proofs (all queries)             total=         0 hash=         0 field=         0
+FSEG k=10 end                                           total=         0 hash=         0 field=         0
+FOP k=10 OpFieldMul               count=  20292 units= 114678072
+FOP k=10 OpFieldAdd               count=  15396 units=  56518836
+FOP k=10 OpFieldBitProduct        count=    494 units=   7619004
+FOP k=10 OpPick                   count=  19971 units=   6431160
+FOP k=10 hash:OpHashChain         count=     90 units=   1649880
+FOP k=10 hash:OpBlake2s           count=    426 units=   1333032
+FOP k=10 OpCat                    count=   5128 units=    867672
+FOP k=10 OpSubstr                 count=  21271 units=    651128
+FOP k=10 OpOver                   count=   1692 units=    643512
+FOP k=10 OpFieldInv               count=     21 units=    577716
+FOP k=10 OpGather                 count=    139 units=    494818
+FOP k=10 OpDup                    count=    517 units=    364358
+FOP k=10 OpFieldSub               count=    100 units=    357436
+FOP k=10 hash:OpCat               count=    775 units=    112094
+FOP k=10 OpTxPayloadSubstr        count=   8855 units=    102456
+FOP k=10 hash:OpTxPayloadSubstr   count=    430 units=     94996
+FOP k=10 OpFieldDefine            count=      2 units=     21200
+FOP k=10 hash:OpOver              count=    235 units=      7952
+FOP k=10 hash:OpPick              count=    188 units=      2136
+FOP k=10 hash:OpDup               count=     43 units=      1408
+FOP k=10 hash:OpSubstr            count=    275 units=      1220
+FOP k=10 hash:OpNum2Bin           count=    265 units=      1060
+FOP k=10 hash:OpMod               count=    267 units=      1056
+FOP k=10 OpAdd                    count=    100 units=       300
+FOP k=10 hash:OpDiv               count=     50 units=       106
+FOP k=10 OpDiv                    count=     40 units=        96
+FOP k=10 OpMul                    count=     50 units=        71
+FOP k=10 OpMod                    count=     60 units=        50
+FOP k=10 OpTuck                   count=      3 units=        48
+FOP k=10 (push)                   count=  94785 units=         0
+FOP k=10 Op2Drop                  count=     19 units=         0
+FOP k=10 OpDrop                   count=   1251 units=         0
+FOP k=10 OpEndIf                  count=     10 units=         0
+FOP k=10 OpEqualVerify            count=     16 units=         0
+FOP k=10 OpIf                     count=     10 units=         0
+FOP k=10 OpRoll                   count=    358 units=         0
+FOP k=10 OpRot                    count=    841 units=         0
+FOP k=10 OpSwap                   count=   1190 units=         0
+FOP k=10 hash:(push)              count=   3047 units=         0
+FOP k=10 hash:OpDrop              count=     33 units=         0
+FOP k=10 hash:OpEqualVerify       count=     92 units=         0
+FOP k=10 hash:OpNumEqualVerify    count=      2 units=         0
+FOP k=10 hash:OpRoll              count=    309 units=         0
+FOP k=10 hash:OpRot               count=      2 units=         0
+FOP k=10 hash:OpSwap              count=    152 units=         0
+== generic without-gather
+ONETX layout: setup payload 6336 B, context 1740 B, record 8412 B, vector=true
+ONETX k= 10 redeem= 129760 payload=  92196 tx_bytes= 222162 units= 34062460 compute= 563132 transient=  888648 result=Ok(()) OVER compute
+ONETX tamper end of payload (last FRI siblings or record): Err(VerifyError)
+ONETX tamper first record / first trace leaf: Err(VerifyError)
+ONETX tamper middle of the query data: Err(VerifyError)
+ONETX tamper query data at 3/4: Err(VerifyError)
+ONETX tamper context: Err(VerifyError)
+ONETX tamper setup payload: Err(VerifyError)
+ONETX tamper interaction pow nonce byte 0: Err(VerifyError)
+ONETX tamper interaction pow nonce byte 7: Err(VerifyError)
+ONETX tamper query pow nonce byte 0: Err(VerifyError)
+ONETX tamper query pow nonce byte 7: Err(VerifyError)
+FIELD k=10 without=2 run_units=34062460 profiled=33802907 hash=3204940 field=30597967 field_mass=305980
+FSEG k=10 setup: transcript, proof-of-work, LogUp, OODS point total=    745944 hash=    149120 field=    596824
+FSEG k=10 setup: composition scalar tail                total=   7036248 hash=         0 field=   7036248
+FSEG k=10 setup: composition check (translated circuit gates) total=   1258746 hash=         0 field=   1258746
+FSEG k=10 setup: FRI commitments, query draws           total=    153520 hash=     53050 field=    100470
+FSEG k=10 setup: DEEP coefficients per sample point     total=   4727780 hash=         0 field=   4727780
+FSEG k=10 setup                                         total=    116872 hash=    116872 field=         0
+FSEG k=10 query prologue                                total=   2345352 hash=     28472 field=   2316880
+FSEG k=10 query point                                   total=     18679 hash=         0 field=     18679
+FSEG k=10 DEEP quotient                                 total=    555198 hash=         0 field=    555198
+FSEG k=10 FRI points + batch-inverted twiddles          total=    338902 hash=         0 field=    338902
+FSEG k=10 FRI folds                                     total=    545233 hash=         0 field=    545233
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     18679 hash=         0 field=     18679
+FSEG k=10 DEEP quotient                                 total=    555198 hash=         0 field=    555198
+FSEG k=10 FRI points + batch-inverted twiddles          total=    338902 hash=         0 field=    338902
+FSEG k=10 FRI folds                                     total=    545229 hash=         0 field=    545229
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     18679 hash=         0 field=     18679
+FSEG k=10 DEEP quotient                                 total=    555198 hash=         0 field=    555198
+FSEG k=10 FRI points + batch-inverted twiddles          total=    338902 hash=         0 field=    338902
+FSEG k=10 FRI folds                                     total=    545229 hash=         0 field=    545229
+FSEG k=10 Merkle paths (per query)                      total=    285741 hash=    285741 field=         0
+FSEG k=10 query point                                   total=     18679 hash=         0 field=     18679
+FSEG k=10 DEEP quotient                                 total=    555198 hash=         0 field=    555198
+FSEG k=10 FRI points + batch-inverted twiddles          total=    338902 hash=         0 field=    338902
+FSEG k=10 FRI folds                                     total=    545231 hash=         0 field=    545231
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     15500 hash=         0 field=     15500
+FSEG k=10 DEEP quotient                                 total=    555198 hash=         0 field=    555198
+FSEG k=10 FRI points + batch-inverted twiddles          total=    338902 hash=         0 field=    338902
+FSEG k=10 FRI folds                                     total=    545226 hash=         0 field=    545226
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     15500 hash=         0 field=     15500
+FSEG k=10 DEEP quotient                                 total=    555198 hash=         0 field=    555198
+FSEG k=10 FRI points + batch-inverted twiddles          total=    338902 hash=         0 field=    338902
+FSEG k=10 FRI folds                                     total=    545228 hash=         0 field=    545228
+FSEG k=10 Merkle paths (per query)                      total=    285741 hash=    285741 field=         0
+FSEG k=10 query point                                   total=     15500 hash=         0 field=     15500
+FSEG k=10 DEEP quotient                                 total=    555198 hash=         0 field=    555198
+FSEG k=10 FRI points + batch-inverted twiddles          total=    338902 hash=         0 field=    338902
+FSEG k=10 FRI folds                                     total=    545232 hash=         0 field=    545232
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     15500 hash=         0 field=     15500
+FSEG k=10 DEEP quotient                                 total=    555198 hash=         0 field=    555198
+FSEG k=10 FRI points + batch-inverted twiddles          total=    338902 hash=         0 field=    338902
+FSEG k=10 FRI folds                                     total=    545232 hash=         0 field=    545232
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     15500 hash=         0 field=     15500
+FSEG k=10 DEEP quotient                                 total=    555198 hash=         0 field=    555198
+FSEG k=10 FRI points + batch-inverted twiddles          total=    338902 hash=         0 field=    338902
+FSEG k=10 FRI folds                                     total=    545230 hash=         0 field=    545230
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     15500 hash=         0 field=     15500
+FSEG k=10 DEEP quotient                                 total=    555198 hash=         0 field=    555198
+FSEG k=10 FRI points + batch-inverted twiddles          total=    338902 hash=         0 field=    338902
+FSEG k=10 FRI folds                                     total=    545233 hash=         0 field=    545233
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 Merkle multi-proofs (all queries)             total=         0 hash=         0 field=         0
+FSEG k=10 end                                           total=         0 hash=         0 field=         0
+FOP k=10 OpFieldDot               count=    417 units=  10287628
+FOP k=10 OpFieldBitProduct        count=    494 units=   7619004
+FOP k=10 OpPick                   count=   7637 units=   4174320
+FOP k=10 OpSubstr                 count=   9077 units=   2439136
+FOP k=10 hash:OpHashChain         count=     90 units=   1649880
+FOP k=10 OpFieldMul               count=    206 units=   1373196
+FOP k=10 hash:OpBlake2s           count=    426 units=   1333032
+FOP k=10 OpCat                    count=   8976 units=   1275152
+FOP k=10 OpOver                   count=    960 units=   1116600
+FOP k=10 OpDup                    count=    657 units=    853814
+FOP k=10 OpFieldInv               count=     21 units=    577716
+FOP k=10 OpFieldAdd               count=    114 units=    446424
+FOP k=10 OpFieldSub               count=    100 units=    357436
+FOP k=10 hash:OpCat               count=    775 units=    112094
+FOP k=10 hash:OpTxPayloadSubstr   count=    430 units=     94996
+FOP k=10 OpTxPayloadSubstr        count=   2075 units=     55776
+FOP k=10 OpFieldDefine            count=      2 units=     21200
+FOP k=10 hash:OpOver              count=    235 units=      7952
+FOP k=10 hash:OpPick              count=    188 units=      2136
+FOP k=10 hash:OpDup               count=     43 units=      1408
+FOP k=10 hash:OpSubstr            count=    275 units=      1220
+FOP k=10 hash:OpNum2Bin           count=    265 units=      1060
+FOP k=10 hash:OpMod               count=    267 units=      1056
+FOP k=10 OpAdd                    count=    100 units=       300
+FOP k=10 hash:OpDiv               count=     50 units=       106
+FOP k=10 OpDiv                    count=     40 units=        96
+FOP k=10 OpMul                    count=     50 units=        71
+FOP k=10 OpMod                    count=     60 units=        50
+FOP k=10 OpTuck                   count=      3 units=        48
+FOP k=10 (push)                   count=  34703 units=         0
+FOP k=10 Op2Drop                  count=     19 units=         0
+FOP k=10 OpDrop                   count=   1288 units=         0
+FOP k=10 OpEndIf                  count=     10 units=         0
+FOP k=10 OpEqualVerify            count=     16 units=         0
+FOP k=10 OpIf                     count=     10 units=         0
+FOP k=10 OpRoll                   count=   1362 units=         0
+FOP k=10 OpRot                    count=    875 units=         0
+FOP k=10 OpSwap                   count=    921 units=         0
+FOP k=10 hash:(push)              count=   3047 units=         0
+FOP k=10 hash:OpDrop              count=     33 units=         0
+FOP k=10 hash:OpEqualVerify       count=     92 units=         0
+FOP k=10 hash:OpNumEqualVerify    count=      2 units=         0
+FOP k=10 hash:OpRoll              count=    309 units=         0
+FOP k=10 hash:OpRot               count=      2 units=         0
+FOP k=10 hash:OpSwap              count=    152 units=         0
+== generic without-bitproduct
+ONETX layout: setup payload 6336 B, context 1740 B, record 8412 B, vector=true
+ONETX k= 10 redeem= 193341 payload=  92196 tx_bytes= 285743 units= 49923667 compute= 785313 transient= 1142972 result=Ok(()) OVER compute transient
+ONETX tamper end of payload (last FRI siblings or record): Err(VerifyError)
+ONETX tamper first record / first trace leaf: Err(VerifyError)
+ONETX tamper middle of the query data: Err(VerifyError)
+ONETX tamper query data at 3/4: Err(VerifyError)
+ONETX tamper context: Err(VerifyError)
+ONETX tamper setup payload: Err(VerifyError)
+ONETX tamper interaction pow nonce byte 0: Err(VerifyError)
+ONETX tamper interaction pow nonce byte 7: Err(VerifyError)
+ONETX tamper query pow nonce byte 0: Err(VerifyError)
+ONETX tamper query pow nonce byte 7: Err(VerifyError)
+FIELD k=10 without=3 run_units=49923667 profiled=49536952 hash=3204940 field=46332012 field_mass=463320
+FSEG k=10 setup: transcript, proof-of-work, LogUp, OODS point total=    851130 hash=    149120 field=    702010
+FSEG k=10 setup: composition scalar tail                total=   5987154 hash=         0 field=   5987154
+FSEG k=10 setup: composition check (translated circuit gates) total=    896797 hash=         0 field=    896797
+FSEG k=10 setup: FRI commitments, query draws           total=    153520 hash=     53050 field=    100470
+FSEG k=10 setup: DEEP coefficients per sample point     total=   3851227 hash=         0 field=   3851227
+FSEG k=10 setup                                         total=    116872 hash=    116872 field=         0
+FSEG k=10 query prologue                                total=   1351038 hash=     28472 field=   1322566
+FSEG k=10 query point                                   total=     43803 hash=         0 field=     43803
+FSEG k=10 DEEP quotient                                 total=    705378 hash=         0 field=    705378
+FSEG k=10 FRI points + batch-inverted twiddles          total=   1193137 hash=         0 field=   1193137
+FSEG k=10 FRI folds                                     total=   1273913 hash=         0 field=   1273913
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     40152 hash=         0 field=     40152
+FSEG k=10 DEEP quotient                                 total=    705378 hash=         0 field=    705378
+FSEG k=10 FRI points + batch-inverted twiddles          total=   1196878 hash=         0 field=   1196878
+FSEG k=10 FRI folds                                     total=   1273909 hash=         0 field=   1273909
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     40137 hash=         0 field=     40137
+FSEG k=10 DEEP quotient                                 total=    705378 hash=         0 field=    705378
+FSEG k=10 FRI points + batch-inverted twiddles          total=   1229645 hash=         0 field=   1229645
+FSEG k=10 FRI folds                                     total=   1273909 hash=         0 field=   1273909
+FSEG k=10 Merkle paths (per query)                      total=    285741 hash=    285741 field=         0
+FSEG k=10 query point                                   total=     43811 hash=         0 field=     43811
+FSEG k=10 DEEP quotient                                 total=    705378 hash=         0 field=    705378
+FSEG k=10 FRI points + batch-inverted twiddles          total=   1310307 hash=         0 field=   1310307
+FSEG k=10 FRI folds                                     total=   1273911 hash=         0 field=   1273911
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     33314 hash=         0 field=     33314
+FSEG k=10 DEEP quotient                                 total=    705378 hash=         0 field=    705378
+FSEG k=10 FRI points + batch-inverted twiddles          total=   1302989 hash=         0 field=   1302989
+FSEG k=10 FRI folds                                     total=   1273906 hash=         0 field=   1273906
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     40617 hash=         0 field=     40617
+FSEG k=10 DEEP quotient                                 total=    705378 hash=         0 field=    705378
+FSEG k=10 FRI points + batch-inverted twiddles          total=   1200373 hash=         0 field=   1200373
+FSEG k=10 FRI folds                                     total=   1273908 hash=         0 field=   1273908
+FSEG k=10 Merkle paths (per query)                      total=    285741 hash=    285741 field=         0
+FSEG k=10 query point                                   total=     69904 hash=         0 field=     69904
+FSEG k=10 DEEP quotient                                 total=    705378 hash=         0 field=    705378
+FSEG k=10 FRI points + batch-inverted twiddles          total=   1698161 hash=         0 field=   1698161
+FSEG k=10 FRI folds                                     total=   1273912 hash=         0 field=   1273912
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     47950 hash=         0 field=     47950
+FSEG k=10 DEEP quotient                                 total=    705378 hash=         0 field=    705378
+FSEG k=10 FRI points + batch-inverted twiddles          total=   1306648 hash=         0 field=   1306648
+FSEG k=10 FRI folds                                     total=   1273912 hash=         0 field=   1273912
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     36965 hash=         0 field=     36965
+FSEG k=10 DEEP quotient                                 total=    705378 hash=         0 field=    705378
+FSEG k=10 FRI points + batch-inverted twiddles          total=   1215091 hash=         0 field=   1215091
+FSEG k=10 FRI folds                                     total=   1273910 hash=         0 field=   1273910
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     62586 hash=         0 field=     62586
+FSEG k=10 DEEP quotient                                 total=    705378 hash=         0 field=    705378
+FSEG k=10 FRI points + batch-inverted twiddles          total=   1566437 hash=         0 field=   1566437
+FSEG k=10 FRI folds                                     total=   1273913 hash=         0 field=   1273913
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 Merkle multi-proofs (all queries)             total=         0 hash=         0 field=         0
+FSEG k=10 end                                           total=         0 hash=         0 field=         0
+FOP k=10 OpFieldMul               count=   8109 units=  30573288
+FOP k=10 OpFieldDot               count=    417 units=  10287628
+FOP k=10 OpPick                   count=  11169 units=   2061432
+FOP k=10 hash:OpHashChain         count=     90 units=   1649880
+FOP k=10 hash:OpBlake2s           count=    426 units=   1333032
+FOP k=10 OpCat                    count=   5320 units=    740920
+FOP k=10 OpFieldInv               count=     21 units=    577716
+FOP k=10 OpGather                 count=    139 units=    494818
+FOP k=10 OpFieldAdd               count=    114 units=    446424
+FOP k=10 OpFieldSub               count=    100 units=    357436
+FOP k=10 OpDup                    count=    540 units=    352294
+FOP k=10 OpSubstr                 count=   9748 units=    201504
+FOP k=10 OpOver                   count=   2127 units=    150648
+FOP k=10 hash:OpCat               count=    775 units=    112094
+FOP k=10 hash:OpTxPayloadSubstr   count=    430 units=     94996
+FOP k=10 OpTxPayloadSubstr        count=   1122 units=     60064
+FOP k=10 OpFieldDefine            count=      2 units=     21200
+FOP k=10 hash:OpOver              count=    235 units=      7952
+FOP k=10 OpDiv                    count=   3070 units=      4758
+FOP k=10 hash:OpPick              count=    188 units=      2136
+FOP k=10 OpMod                    count=   3090 units=      1463
+FOP k=10 hash:OpDup               count=     43 units=      1408
+FOP k=10 hash:OpSubstr            count=    275 units=      1220
+FOP k=10 hash:OpNum2Bin           count=    265 units=      1060
+FOP k=10 hash:OpMod               count=    267 units=      1056
+FOP k=10 OpAdd                    count=    100 units=       300
+FOP k=10 hash:OpDiv               count=     50 units=       106
+FOP k=10 OpMul                    count=     50 units=        71
+FOP k=10 OpTuck                   count=      3 units=        48
+FOP k=10 (push)                   count=  44132 units=         0
+FOP k=10 Op2Drop                  count=     19 units=         0
+FOP k=10 OpDrop                   count=   1316 units=         0
+FOP k=10 OpEndIf                  count=   3040 units=         0
+FOP k=10 OpEqualVerify            count=     16 units=         0
+FOP k=10 OpIf                     count=   3040 units=         0
+FOP k=10 OpRoll                   count=    279 units=         0
+FOP k=10 OpRot                    count=    798 units=         0
+FOP k=10 OpSwap                   count=   1228 units=         0
+FOP k=10 hash:(push)              count=   3047 units=         0
+FOP k=10 hash:OpDrop              count=     33 units=         0
+FOP k=10 hash:OpEqualVerify       count=     92 units=         0
+FOP k=10 hash:OpNumEqualVerify    count=      2 units=         0
+FOP k=10 hash:OpRoll              count=    309 units=         0
+FOP k=10 hash:OpRot               count=      2 units=         0
+FOP k=10 hash:OpSwap              count=    152 units=         0
+== generic base
+ONETX layout: setup payload 6524 B, context 1740 B, record 8412 B, vector=false
+ONETX k= 10 redeem= 151093 payload=  92384 tx_bytes= 243683 units=111230345 compute=1356353 transient=  974732 result=Ok(()) OVER compute
+ONETX tamper end of payload (last FRI siblings or record): Err(VerifyError)
+ONETX tamper first record / first trace leaf: Err(VerifyError)
+ONETX tamper middle of the query data: Err(VerifyError)
+ONETX tamper query data at 3/4: Err(VerifyError)
+ONETX tamper context: Err(VerifyError)
+ONETX tamper setup payload: Err(VerifyError)
+ONETX tamper interaction pow nonce byte 0: Err(VerifyError)
+ONETX tamper interaction pow nonce byte 7: Err(VerifyError)
+ONETX tamper query pow nonce byte 0: Err(VerifyError)
+ONETX tamper query pow nonce byte 7: Err(VerifyError)
+FIELD k=10 without=0 run_units=111230345 profiled=110928126 hash=3204940 field=107723186 field_mass=1077232
+FSEG k=10 setup: transcript, proof-of-work, LogUp, OODS point total=    661978 hash=    149120 field=    512858
+FSEG k=10 setup: composition check (translated circuit gates) total=   8223756 hash=         0 field=   8223756
+FSEG k=10 setup: FRI commitments, query draws           total=    153520 hash=     53050 field=    100470
+FSEG k=10 setup: DEEP coefficients per sample point     total=  12286980 hash=         0 field=  12286980
+FSEG k=10 setup                                         total=    116872 hash=    116872 field=         0
+FSEG k=10 query prologue                                total=    522000 hash=     28472 field=    493528
+FSEG k=10 query point                                   total=     43591 hash=         0 field=     43591
+FSEG k=10 trace leaves + Merkle (4 trees)               total=    128132 hash=    128132 field=         0
+FSEG k=10 DEEP quotient                                 total=   5625256 hash=         0 field=   5625256
+FSEG k=10 FRI point + twiddles                          total=    143492 hash=         0 field=    143492
+FSEG k=10 FRI coset check                               total=        29 hash=         0 field=        29
+FSEG k=10 FRI leaf hash + Merkle                        total=     38979 hash=     38979 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    232666 hash=         0 field=    232666
+FSEG k=10 FRI coset check                               total=        32 hash=         0 field=        32
+FSEG k=10 FRI leaf hash + Merkle                        total=     35251 hash=     35251 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    225353 hash=         0 field=    225353
+FSEG k=10 FRI coset check                               total=        32 hash=         0 field=        32
+FSEG k=10 FRI leaf hash + Merkle                        total=     31522 hash=     31522 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    229010 hash=         0 field=    229010
+FSEG k=10 FRI coset check                               total=        31 hash=         0 field=        31
+FSEG k=10 FRI leaf hash + Merkle                        total=     27794 hash=     27794 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    225349 hash=         0 field=    225349
+FSEG k=10 FRI coset check                               total=        30 hash=         0 field=        30
+FSEG k=10 FRI leaf hash + Merkle                        total=     24065 hash=     24065 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI last layer                                total=        16 hash=         0 field=        16
+FSEG k=10 query point                                   total=     39940 hash=         0 field=     39940
+FSEG k=10 trace leaves + Merkle (4 trees)               total=    128132 hash=    128132 field=         0
+FSEG k=10 DEEP quotient                                 total=   5625256 hash=         0 field=   5625256
+FSEG k=10 FRI point + twiddles                          total=    143494 hash=         0 field=    143494
+FSEG k=10 FRI coset check                               total=        28 hash=         0 field=        28
+FSEG k=10 FRI leaf hash + Merkle                        total=     38979 hash=     38979 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    225348 hash=         0 field=    225348
+FSEG k=10 FRI coset check                               total=        31 hash=         0 field=        31
+FSEG k=10 FRI leaf hash + Merkle                        total=     35251 hash=     35251 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    232673 hash=         0 field=    232673
+FSEG k=10 FRI coset check                               total=        32 hash=         0 field=        32
+FSEG k=10 FRI leaf hash + Merkle                        total=     31522 hash=     31522 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    221692 hash=         0 field=    221692
+FSEG k=10 FRI coset check                               total=        28 hash=         0 field=        28
+FSEG k=10 FRI leaf hash + Merkle                        total=     27794 hash=     27794 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    229010 hash=         0 field=    229010
+FSEG k=10 FRI coset check                               total=        31 hash=         0 field=        31
+FSEG k=10 FRI leaf hash + Merkle                        total=     24065 hash=     24065 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI last layer                                total=        16 hash=         0 field=        16
+FSEG k=10 query point                                   total=     39925 hash=         0 field=     39925
+FSEG k=10 trace leaves + Merkle (4 trees)               total=    128132 hash=    128132 field=         0
+FSEG k=10 DEEP quotient                                 total=   5625256 hash=         0 field=   5625256
+FSEG k=10 FRI point + twiddles                          total=    147150 hash=         0 field=    147150
+FSEG k=10 FRI coset check                               total=        29 hash=         0 field=        29
+FSEG k=10 FRI leaf hash + Merkle                        total=     38979 hash=     38979 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    221689 hash=         0 field=    221689
+FSEG k=10 FRI coset check                               total=        31 hash=         0 field=        31
+FSEG k=10 FRI leaf hash + Merkle                        total=     35250 hash=     35250 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    225351 hash=         0 field=    225351
+FSEG k=10 FRI coset check                               total=        30 hash=         0 field=        30
+FSEG k=10 FRI leaf hash + Merkle                        total=     31522 hash=     31522 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    229010 hash=         0 field=    229010
+FSEG k=10 FRI coset check                               total=        31 hash=         0 field=        31
+FSEG k=10 FRI leaf hash + Merkle                        total=     27793 hash=     27793 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    225347 hash=         0 field=    225347
+FSEG k=10 FRI coset check                               total=        32 hash=         0 field=        32
+FSEG k=10 FRI leaf hash + Merkle                        total=     24065 hash=     24065 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI last layer                                total=        16 hash=         0 field=        16
+FSEG k=10 query point                                   total=     43599 hash=         0 field=     43599
+FSEG k=10 trace leaves + Merkle (4 trees)               total=    128132 hash=    128132 field=         0
+FSEG k=10 DEEP quotient                                 total=   5625256 hash=         0 field=   5625256
+FSEG k=10 FRI point + twiddles                          total=    143494 hash=         0 field=    143494
+FSEG k=10 FRI coset check                               total=        31 hash=         0 field=        31
+FSEG k=10 FRI leaf hash + Merkle                        total=     38979 hash=     38979 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    221689 hash=         0 field=    221689
+FSEG k=10 FRI coset check                               total=        35 hash=         0 field=        35
+FSEG k=10 FRI leaf hash + Merkle                        total=     35251 hash=     35251 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    229014 hash=         0 field=    229014
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     31522 hash=     31522 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    229010 hash=         0 field=    229010
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     27794 hash=     27794 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    229010 hash=         0 field=    229010
+FSEG k=10 FRI coset check                               total=        33 hash=         0 field=        33
+FSEG k=10 FRI leaf hash + Merkle                        total=     24065 hash=     24065 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI last layer                                total=        16 hash=         0 field=        16
+FSEG k=10 query point                                   total=     33102 hash=         0 field=     33102
+FSEG k=10 trace leaves + Merkle (4 trees)               total=    128132 hash=    128132 field=         0
+FSEG k=10 DEEP quotient                                 total=   5625256 hash=         0 field=   5625256
+FSEG k=10 FRI point + twiddles                          total=    140315 hash=         0 field=    140315
+FSEG k=10 FRI coset check                               total=        31 hash=         0 field=        31
+FSEG k=10 FRI leaf hash + Merkle                        total=     38979 hash=     38979 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    218030 hash=         0 field=    218030
+FSEG k=10 FRI coset check                               total=        32 hash=         0 field=        32
+FSEG k=10 FRI leaf hash + Merkle                        total=     35251 hash=     35251 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    221696 hash=         0 field=    221696
+FSEG k=10 FRI coset check                               total=        32 hash=         0 field=        32
+FSEG k=10 FRI leaf hash + Merkle                        total=     31522 hash=     31522 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    232669 hash=         0 field=    232669
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     27794 hash=     27794 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    225351 hash=         0 field=    225351
+FSEG k=10 FRI coset check                               total=        33 hash=         0 field=        33
+FSEG k=10 FRI leaf hash + Merkle                        total=     24065 hash=     24065 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI last layer                                total=        16 hash=         0 field=        16
+FSEG k=10 query point                                   total=     40405 hash=         0 field=     40405
+FSEG k=10 trace leaves + Merkle (4 trees)               total=    128132 hash=    128132 field=         0
+FSEG k=10 DEEP quotient                                 total=   5625256 hash=         0 field=   5625256
+FSEG k=10 FRI point + twiddles                          total=    147630 hash=         0 field=    147630
+FSEG k=10 FRI coset check                               total=        32 hash=         0 field=        32
+FSEG k=10 FRI leaf hash + Merkle                        total=     38979 hash=     38979 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    218030 hash=         0 field=    218030
+FSEG k=10 FRI coset check                               total=        32 hash=         0 field=        32
+FSEG k=10 FRI leaf hash + Merkle                        total=     35250 hash=     35250 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    232669 hash=         0 field=    232669
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     31522 hash=     31522 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    229010 hash=         0 field=    229010
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     27793 hash=     27793 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    225347 hash=         0 field=    225347
+FSEG k=10 FRI coset check                               total=        32 hash=         0 field=        32
+FSEG k=10 FRI leaf hash + Merkle                        total=     24065 hash=     24065 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI last layer                                total=        16 hash=         0 field=        16
+FSEG k=10 query point                                   total=     69692 hash=         0 field=     69692
+FSEG k=10 trace leaves + Merkle (4 trees)               total=    128132 hash=    128132 field=         0
+FSEG k=10 DEEP quotient                                 total=   5625256 hash=         0 field=   5625256
+FSEG k=10 FRI point + twiddles                          total=    147633 hash=         0 field=    147633
+FSEG k=10 FRI coset check                               total=        32 hash=         0 field=        32
+FSEG k=10 FRI leaf hash + Merkle                        total=     38979 hash=     38979 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    221689 hash=         0 field=    221689
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     35251 hash=     35251 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    229014 hash=         0 field=    229014
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     31522 hash=     31522 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    229010 hash=         0 field=    229010
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     27794 hash=     27794 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    236328 hash=         0 field=    236328
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     24065 hash=     24065 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI last layer                                total=        16 hash=         0 field=        16
+FSEG k=10 query point                                   total=     47738 hash=         0 field=     47738
+FSEG k=10 trace leaves + Merkle (4 trees)               total=    128132 hash=    128132 field=         0
+FSEG k=10 DEEP quotient                                 total=   5625256 hash=         0 field=   5625256
+FSEG k=10 FRI point + twiddles                          total=    143974 hash=         0 field=    143974
+FSEG k=10 FRI coset check                               total=        32 hash=         0 field=        32
+FSEG k=10 FRI leaf hash + Merkle                        total=     38979 hash=     38979 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    225348 hash=         0 field=    225348
+FSEG k=10 FRI coset check                               total=        35 hash=         0 field=        35
+FSEG k=10 FRI leaf hash + Merkle                        total=     35251 hash=     35251 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    225355 hash=         0 field=    225355
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     31522 hash=     31522 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    236328 hash=         0 field=    236328
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     27794 hash=     27794 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    229010 hash=         0 field=    229010
+FSEG k=10 FRI coset check                               total=        33 hash=         0 field=        33
+FSEG k=10 FRI leaf hash + Merkle                        total=     24065 hash=     24065 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI last layer                                total=        16 hash=         0 field=        16
+FSEG k=10 query point                                   total=     36753 hash=         0 field=     36753
+FSEG k=10 trace leaves + Merkle (4 trees)               total=    128132 hash=    128132 field=         0
+FSEG k=10 DEEP quotient                                 total=   5625256 hash=         0 field=   5625256
+FSEG k=10 FRI point + twiddles                          total=    143972 hash=         0 field=    143972
+FSEG k=10 FRI coset check                               total=        32 hash=         0 field=        32
+FSEG k=10 FRI leaf hash + Merkle                        total=     38979 hash=     38979 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    221689 hash=         0 field=    221689
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     35251 hash=     35251 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    229012 hash=         0 field=    229012
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     31522 hash=     31522 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    225351 hash=         0 field=    225351
+FSEG k=10 FRI coset check                               total=        33 hash=         0 field=        33
+FSEG k=10 FRI leaf hash + Merkle                        total=     27794 hash=     27794 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    225349 hash=         0 field=    225349
+FSEG k=10 FRI coset check                               total=        33 hash=         0 field=        33
+FSEG k=10 FRI leaf hash + Merkle                        total=     24065 hash=     24065 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI last layer                                total=        16 hash=         0 field=        16
+FSEG k=10 query point                                   total=     62374 hash=         0 field=     62374
+FSEG k=10 trace leaves + Merkle (4 trees)               total=    128132 hash=    128132 field=         0
+FSEG k=10 DEEP quotient                                 total=   5625256 hash=         0 field=   5625256
+FSEG k=10 FRI point + twiddles                          total=    140315 hash=         0 field=    140315
+FSEG k=10 FRI coset check                               total=        31 hash=         0 field=        31
+FSEG k=10 FRI leaf hash + Merkle                        total=     38979 hash=     38979 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    225348 hash=         0 field=    225348
+FSEG k=10 FRI coset check                               total=        35 hash=         0 field=        35
+FSEG k=10 FRI leaf hash + Merkle                        total=     35251 hash=     35251 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    236332 hash=         0 field=    236332
+FSEG k=10 FRI coset check                               total=        35 hash=         0 field=        35
+FSEG k=10 FRI leaf hash + Merkle                        total=     31522 hash=     31522 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    229010 hash=         0 field=    229010
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     27794 hash=     27794 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI point + twiddles                          total=    232669 hash=         0 field=    232669
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     24065 hash=     24065 field=         0
+FSEG k=10 FRI fold                                      total=    377236 hash=         0 field=    377236
+FSEG k=10 FRI last layer                                total=        16 hash=         0 field=        16
+FSEG k=10 end                                           total=         0 hash=         0 field=         0
+FOP k=10 OpFieldMul               count=   9734 units=  59996562
+FOP k=10 OpFieldAdd               count=   7634 units=  29658524
+FOP k=10 OpFieldInv               count=    840 units=  11386920
+FOP k=10 OpFieldSub               count=   1721 units=   6419648
+FOP k=10 hash:OpHashChain         count=     90 units=   1649880
+FOP k=10 hash:OpBlake2s           count=    426 units=   1333032
+FOP k=10 OpPick                   count=  10662 units=    141008
+FOP k=10 hash:OpCat               count=    775 units=    112094
+FOP k=10 hash:OpTxPayloadSubstr   count=    430 units=     94996
+FOP k=10 OpTxPayloadSubstr        count=   6081 units=     48220
+FOP k=10 OpOver                   count=   2002 units=     26900
+FOP k=10 OpFieldDefine            count=      2 units=     21200
+FOP k=10 OpDup                    count=   1420 units=      9600
+FOP k=10 hash:OpOver              count=    235 units=      7952
+FOP k=10 OpCat                    count=    484 units=      7236
+FOP k=10 OpSubstr                 count=    949 units=      5400
+FOP k=10 hash:OpPick              count=    188 units=      2136
+FOP k=10 hash:OpDup               count=     43 units=      1408
+FOP k=10 hash:OpSubstr            count=    275 units=      1220
+FOP k=10 OpDiv                    count=    490 units=      1126
+FOP k=10 hash:OpNum2Bin           count=    265 units=      1060
+FOP k=10 hash:OpMod               count=    267 units=      1056
+FOP k=10 OpAdd                    count=    100 units=       272
+FOP k=10 OpMod                    count=    520 units=       263
+FOP k=10 OpTuck                   count=     23 units=       236
+FOP k=10 hash:OpDiv               count=     50 units=       106
+FOP k=10 OpMul                    count=     50 units=        71
+FOP k=10 (push)                   count=  30812 units=         0
+FOP k=10 Op2Drop                  count=     97 units=         0
+FOP k=10 OpDrop                   count=   1860 units=         0
+FOP k=10 OpEndIf                  count=    470 units=         0
+FOP k=10 OpEqualVerify            count=    102 units=         0
+FOP k=10 OpFromAltStack           count=    750 units=         0
+FOP k=10 OpIf                     count=    470 units=         0
+FOP k=10 OpRoll                   count=   2820 units=         0
+FOP k=10 OpRot                    count=   2499 units=         0
+FOP k=10 OpSwap                   count=   1031 units=         0
+FOP k=10 OpToAltStack             count=    750 units=         0
+FOP k=10 hash:(push)              count=   3047 units=         0
+FOP k=10 hash:OpDrop              count=     33 units=         0
+FOP k=10 hash:OpEqualVerify       count=     92 units=         0
+FOP k=10 hash:OpNumEqualVerify    count=      2 units=         0
+FOP k=10 hash:OpRoll              count=    309 units=         0
+FOP k=10 hash:OpRot               count=      2 units=         0
+FOP k=10 hash:OpSwap              count=    152 units=         0
+== speedup three
+ONETX layout: setup payload 6336 B, context 1740 B, record 8412 B, vector=true
+ONETX k= 10 redeem=  52303 payload=  92196 tx_bytes= 144703 units= 14714532 compute= 292173 transient=  578812 result=Ok(()) FITS
+ONETX tamper end of payload (last FRI siblings or record): Err(VerifyError)
+ONETX tamper first record / first trace leaf: Err(VerifyError)
+ONETX tamper middle of the query data: Err(VerifyError)
+ONETX tamper query data at 3/4: Err(VerifyError)
+ONETX tamper context: Err(VerifyError)
+ONETX tamper setup payload: Err(VerifyError)
+ONETX tamper interaction pow nonce byte 0: Err(VerifyError)
+ONETX tamper interaction pow nonce byte 7: Err(VerifyError)
+ONETX tamper query pow nonce byte 0: Err(VerifyError)
+ONETX tamper query pow nonce byte 7: Err(VerifyError)
+FIELD k=10 without=0 run_units=14714532 profiled=14609893 hash=3204940 field=11404953 field_mass=114050
+FSEG k=10 setup: transcript, proof-of-work, LogUp, OODS point total=    568398 hash=    149120 field=    419278
+FSEG k=10 setup: composition scalar tail                total=   1291946 hash=         0 field=   1291946
+FSEG k=10 setup: composition check (translated circuit gates) total=    587525 hash=         0 field=    587525
+FSEG k=10 setup: FRI commitments, query draws           total=    127270 hash=     53050 field=     74220
+FSEG k=10 setup: DEEP coefficients per sample point     total=   1585709 hash=         0 field=   1585709
+FSEG k=10 setup                                         total=    116872 hash=    116872 field=         0
+FSEG k=10 query prologue                                total=    371508 hash=     28472 field=    343036
+FSEG k=10 query point                                   total=     10987 hash=         0 field=     10987
+FSEG k=10 DEEP quotient                                 total=    244880 hash=         0 field=    244880
+FSEG k=10 FRI points + batch-inverted twiddles          total=    278692 hash=         0 field=    278692
+FSEG k=10 FRI folds                                     total=    177615 hash=         0 field=    177615
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     10987 hash=         0 field=     10987
+FSEG k=10 DEEP quotient                                 total=    244880 hash=         0 field=    244880
+FSEG k=10 FRI points + batch-inverted twiddles          total=    278692 hash=         0 field=    278692
+FSEG k=10 FRI folds                                     total=    177611 hash=         0 field=    177611
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     10987 hash=         0 field=     10987
+FSEG k=10 DEEP quotient                                 total=    244880 hash=         0 field=    244880
+FSEG k=10 FRI points + batch-inverted twiddles          total=    278692 hash=         0 field=    278692
+FSEG k=10 FRI folds                                     total=    177611 hash=         0 field=    177611
+FSEG k=10 Merkle paths (per query)                      total=    285741 hash=    285741 field=         0
+FSEG k=10 query point                                   total=     10987 hash=         0 field=     10987
+FSEG k=10 DEEP quotient                                 total=    244880 hash=         0 field=    244880
+FSEG k=10 FRI points + batch-inverted twiddles          total=    278692 hash=         0 field=    278692
+FSEG k=10 FRI folds                                     total=    177613 hash=         0 field=    177613
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=      7908 hash=         0 field=      7908
+FSEG k=10 DEEP quotient                                 total=    244880 hash=         0 field=    244880
+FSEG k=10 FRI points + batch-inverted twiddles          total=    278692 hash=         0 field=    278692
+FSEG k=10 FRI folds                                     total=    177608 hash=         0 field=    177608
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=      7908 hash=         0 field=      7908
+FSEG k=10 DEEP quotient                                 total=    244880 hash=         0 field=    244880
+FSEG k=10 FRI points + batch-inverted twiddles          total=    278692 hash=         0 field=    278692
+FSEG k=10 FRI folds                                     total=    177610 hash=         0 field=    177610
+FSEG k=10 Merkle paths (per query)                      total=    285741 hash=    285741 field=         0
+FSEG k=10 query point                                   total=      7908 hash=         0 field=      7908
+FSEG k=10 DEEP quotient                                 total=    244880 hash=         0 field=    244880
+FSEG k=10 FRI points + batch-inverted twiddles          total=    278692 hash=         0 field=    278692
+FSEG k=10 FRI folds                                     total=    177614 hash=         0 field=    177614
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=      7908 hash=         0 field=      7908
+FSEG k=10 DEEP quotient                                 total=    244880 hash=         0 field=    244880
+FSEG k=10 FRI points + batch-inverted twiddles          total=    278692 hash=         0 field=    278692
+FSEG k=10 FRI folds                                     total=    177614 hash=         0 field=    177614
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=      7908 hash=         0 field=      7908
+FSEG k=10 DEEP quotient                                 total=    244880 hash=         0 field=    244880
+FSEG k=10 FRI points + batch-inverted twiddles          total=    278692 hash=         0 field=    278692
+FSEG k=10 FRI folds                                     total=    177612 hash=         0 field=    177612
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=      7908 hash=         0 field=      7908
+FSEG k=10 DEEP quotient                                 total=    244880 hash=         0 field=    244880
+FSEG k=10 FRI points + batch-inverted twiddles          total=    278692 hash=         0 field=    278692
+FSEG k=10 FRI folds                                     total=    177615 hash=         0 field=    177615
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 Merkle multi-proofs (all queries)             total=         0 hash=         0 field=         0
+FSEG k=10 end                                           total=         0 hash=         0 field=         0
+FOP k=10 OpFieldDot               count=    417 units=   4185966
+FOP k=10 OpFieldBitProduct        count=    494 units=   3254178
+FOP k=10 hash:OpHashChain         count=     90 units=   1649880
+FOP k=10 hash:OpBlake2s           count=    426 units=   1333032
+FOP k=10 OpFieldMul               count=    206 units=   1012696
+FOP k=10 OpPick                   count=    876 units=    531208
+FOP k=10 OpCat                    count=    741 units=    509648
+FOP k=10 OpGather                 count=    139 units=    494818
+FOP k=10 OpFieldAdd               count=    114 units=    400824
+FOP k=10 OpDup                    count=    484 units=    331446
+FOP k=10 OpFieldSub               count=    100 units=    324036
+FOP k=10 OpFieldInv               count=     21 units=    137664
+FOP k=10 hash:OpCat               count=    775 units=    112094
+FOP k=10 hash:OpTxPayloadSubstr   count=    430 units=     94996
+FOP k=10 OpOver                   count=    338 units=     85976
+FOP k=10 OpSubstr                 count=    528 units=     66664
+FOP k=10 OpTxPayloadSubstr        count=    372 units=     48064
+FOP k=10 OpFieldDefine            count=      2 units=     21200
+FOP k=10 hash:OpOver              count=    235 units=      7952
+FOP k=10 hash:OpPick              count=    188 units=      2136
+FOP k=10 hash:OpDup               count=     43 units=      1408
+FOP k=10 hash:OpSubstr            count=    275 units=      1220
+FOP k=10 hash:OpNum2Bin           count=    265 units=      1060
+FOP k=10 hash:OpMod               count=    267 units=      1056
+FOP k=10 OpAdd                    count=    100 units=       300
+FOP k=10 hash:OpDiv               count=     50 units=       106
+FOP k=10 OpDiv                    count=     40 units=        96
+FOP k=10 OpMul                    count=     50 units=        71
+FOP k=10 OpMod                    count=     60 units=        50
+FOP k=10 OpTuck                   count=      3 units=        48
+FOP k=10 (push)                   count=   6391 units=         0
+FOP k=10 Op2Drop                  count=     19 units=         0
+FOP k=10 OpDrop                   count=    156 units=         0
+FOP k=10 OpEndIf                  count=     10 units=         0
+FOP k=10 OpEqualVerify            count=     16 units=         0
+FOP k=10 OpIf                     count=     10 units=         0
+FOP k=10 OpRoll                   count=    145 units=         0
+FOP k=10 OpRot                    count=    254 units=         0
+FOP k=10 OpSwap                   count=    634 units=         0
+FOP k=10 hash:(push)              count=   3047 units=         0
+FOP k=10 hash:OpDrop              count=     33 units=         0
+FOP k=10 hash:OpEqualVerify       count=     92 units=         0
+FOP k=10 hash:OpNumEqualVerify    count=      2 units=         0
+FOP k=10 hash:OpRoll              count=    309 units=         0
+FOP k=10 hash:OpRot               count=      2 units=         0
+FOP k=10 hash:OpSwap              count=    152 units=         0
+== speedup without-dot
+ONETX layout: setup payload 6336 B, context 1740 B, record 8412 B, vector=true
+ONETX k= 10 redeem= 374861 payload=  92196 tx_bytes= 467263 units=157835950 compute=2045933 transient= 1869052 result=Ok(()) OVER compute transient sigscript
+ONETX tamper end of payload (last FRI siblings or record): Err(VerifyError)
+ONETX tamper first record / first trace leaf: Err(VerifyError)
+ONETX tamper middle of the query data: Err(VerifyError)
+ONETX tamper query data at 3/4: Err(VerifyError)
+ONETX tamper context: Err(VerifyError)
+ONETX tamper setup payload: Err(VerifyError)
+ONETX tamper interaction pow nonce byte 0: Err(VerifyError)
+ONETX tamper interaction pow nonce byte 7: Err(VerifyError)
+ONETX tamper query pow nonce byte 0: Err(VerifyError)
+ONETX tamper query pow nonce byte 7: Err(VerifyError)
+FIELD k=10 without=1 run_units=157835950 profiled=157086195 hash=3204940 field=153881255 field_mass=1538813
+FSEG k=10 setup: transcript, proof-of-work, LogUp, OODS point total=    637442 hash=    149120 field=    488322
+FSEG k=10 setup: composition scalar tail                total=  12040558 hash=         0 field=  12040558
+FSEG k=10 setup: composition check (translated circuit gates) total=   1358831 hash=         0 field=   1358831
+FSEG k=10 setup: FRI commitments, query draws           total=    127270 hash=     53050 field=     74220
+FSEG k=10 setup: DEEP coefficients per sample point     total=  20550779 hash=         0 field=  20550779
+FSEG k=10 setup                                         total=    116872 hash=    116872 field=         0
+FSEG k=10 query prologue                                total=   3078818 hash=     28472 field=   3050346
+FSEG k=10 query point                                   total=     10987 hash=         0 field=     10987
+FSEG k=10 DEEP quotient                                 total=   5306442 hash=         0 field=   5306442
+FSEG k=10 FRI points + batch-inverted twiddles          total=   3424442 hash=         0 field=   3424442
+FSEG k=10 FRI folds                                     total=   2891799 hash=         0 field=   2891799
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     10987 hash=         0 field=     10987
+FSEG k=10 DEEP quotient                                 total=   5306442 hash=         0 field=   5306442
+FSEG k=10 FRI points + batch-inverted twiddles          total=   3424442 hash=         0 field=   3424442
+FSEG k=10 FRI folds                                     total=   2891795 hash=         0 field=   2891795
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     10987 hash=         0 field=     10987
+FSEG k=10 DEEP quotient                                 total=   5306442 hash=         0 field=   5306442
+FSEG k=10 FRI points + batch-inverted twiddles          total=   3424442 hash=         0 field=   3424442
+FSEG k=10 FRI folds                                     total=   2891795 hash=         0 field=   2891795
+FSEG k=10 Merkle paths (per query)                      total=    285741 hash=    285741 field=         0
+FSEG k=10 query point                                   total=     10987 hash=         0 field=     10987
+FSEG k=10 DEEP quotient                                 total=   5306442 hash=         0 field=   5306442
+FSEG k=10 FRI points + batch-inverted twiddles          total=   3424442 hash=         0 field=   3424442
+FSEG k=10 FRI folds                                     total=   2891797 hash=         0 field=   2891797
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=      7908 hash=         0 field=      7908
+FSEG k=10 DEEP quotient                                 total=   5306442 hash=         0 field=   5306442
+FSEG k=10 FRI points + batch-inverted twiddles          total=   3424442 hash=         0 field=   3424442
+FSEG k=10 FRI folds                                     total=   2891792 hash=         0 field=   2891792
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=      7908 hash=         0 field=      7908
+FSEG k=10 DEEP quotient                                 total=   5306442 hash=         0 field=   5306442
+FSEG k=10 FRI points + batch-inverted twiddles          total=   3424442 hash=         0 field=   3424442
+FSEG k=10 FRI folds                                     total=   2891794 hash=         0 field=   2891794
+FSEG k=10 Merkle paths (per query)                      total=    285741 hash=    285741 field=         0
+FSEG k=10 query point                                   total=      7908 hash=         0 field=      7908
+FSEG k=10 DEEP quotient                                 total=   5306442 hash=         0 field=   5306442
+FSEG k=10 FRI points + batch-inverted twiddles          total=   3424442 hash=         0 field=   3424442
+FSEG k=10 FRI folds                                     total=   2891798 hash=         0 field=   2891798
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=      7908 hash=         0 field=      7908
+FSEG k=10 DEEP quotient                                 total=   5306442 hash=         0 field=   5306442
+FSEG k=10 FRI points + batch-inverted twiddles          total=   3424442 hash=         0 field=   3424442
+FSEG k=10 FRI folds                                     total=   2891798 hash=         0 field=   2891798
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=      7908 hash=         0 field=      7908
+FSEG k=10 DEEP quotient                                 total=   5306442 hash=         0 field=   5306442
+FSEG k=10 FRI points + batch-inverted twiddles          total=   3424442 hash=         0 field=   3424442
+FSEG k=10 FRI folds                                     total=   2891796 hash=         0 field=   2891796
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=      7908 hash=         0 field=      7908
+FSEG k=10 DEEP quotient                                 total=   5306442 hash=         0 field=   5306442
+FSEG k=10 FRI points + batch-inverted twiddles          total=   3424442 hash=         0 field=   3424442
+FSEG k=10 FRI folds                                     total=   2891799 hash=         0 field=   2891799
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 Merkle multi-proofs (all queries)             total=         0 hash=         0 field=         0
+FSEG k=10 end                                           total=         0 hash=         0 field=         0
+FOP k=10 OpFieldMul               count=  20292 units=  88743072
+FOP k=10 OpFieldAdd               count=  15396 units=  51845436
+FOP k=10 OpPick                   count=  19971 units=   6431160
+FOP k=10 OpFieldBitProduct        count=    494 units=   3254178
+FOP k=10 hash:OpHashChain         count=     90 units=   1649880
+FOP k=10 hash:OpBlake2s           count=    426 units=   1333032
+FOP k=10 OpCat                    count=   5128 units=    867672
+FOP k=10 OpSubstr                 count=  21271 units=    651128
+FOP k=10 OpOver                   count=   1692 units=    643512
+FOP k=10 OpGather                 count=    139 units=    494818
+FOP k=10 OpDup                    count=    517 units=    364358
+FOP k=10 OpFieldSub               count=    100 units=    324036
+FOP k=10 OpFieldInv               count=     21 units=    137664
+FOP k=10 hash:OpCat               count=    775 units=    112094
+FOP k=10 OpTxPayloadSubstr        count=   8855 units=    102456
+FOP k=10 hash:OpTxPayloadSubstr   count=    430 units=     94996
+FOP k=10 OpFieldDefine            count=      2 units=     21200
+FOP k=10 hash:OpOver              count=    235 units=      7952
+FOP k=10 hash:OpPick              count=    188 units=      2136
+FOP k=10 hash:OpDup               count=     43 units=      1408
+FOP k=10 hash:OpSubstr            count=    275 units=      1220
+FOP k=10 hash:OpNum2Bin           count=    265 units=      1060
+FOP k=10 hash:OpMod               count=    267 units=      1056
+FOP k=10 OpAdd                    count=    100 units=       300
+FOP k=10 hash:OpDiv               count=     50 units=       106
+FOP k=10 OpDiv                    count=     40 units=        96
+FOP k=10 OpMul                    count=     50 units=        71
+FOP k=10 OpMod                    count=     60 units=        50
+FOP k=10 OpTuck                   count=      3 units=        48
+FOP k=10 (push)                   count=  94785 units=         0
+FOP k=10 Op2Drop                  count=     19 units=         0
+FOP k=10 OpDrop                   count=   1251 units=         0
+FOP k=10 OpEndIf                  count=     10 units=         0
+FOP k=10 OpEqualVerify            count=     16 units=         0
+FOP k=10 OpIf                     count=     10 units=         0
+FOP k=10 OpRoll                   count=    358 units=         0
+FOP k=10 OpRot                    count=    841 units=         0
+FOP k=10 OpSwap                   count=   1190 units=         0
+FOP k=10 hash:(push)              count=   3047 units=         0
+FOP k=10 hash:OpDrop              count=     33 units=         0
+FOP k=10 hash:OpEqualVerify       count=     92 units=         0
+FOP k=10 hash:OpNumEqualVerify    count=      2 units=         0
+FOP k=10 hash:OpRoll              count=    309 units=         0
+FOP k=10 hash:OpRot               count=      2 units=         0
+FOP k=10 hash:OpSwap              count=    152 units=         0
+== speedup without-gather
+ONETX layout: setup payload 6336 B, context 1740 B, record 8412 B, vector=true
+ONETX k= 10 redeem= 129760 payload=  92196 tx_bytes= 222162 units= 22716420 compute= 449632 transient=  888648 result=Ok(()) FITS
+ONETX tamper end of payload (last FRI siblings or record): Err(VerifyError)
+ONETX tamper first record / first trace leaf: Err(VerifyError)
+ONETX tamper middle of the query data: Err(VerifyError)
+ONETX tamper query data at 3/4: Err(VerifyError)
+ONETX tamper context: Err(VerifyError)
+ONETX tamper setup payload: Err(VerifyError)
+ONETX tamper interaction pow nonce byte 0: Err(VerifyError)
+ONETX tamper interaction pow nonce byte 7: Err(VerifyError)
+ONETX tamper query pow nonce byte 0: Err(VerifyError)
+ONETX tamper query pow nonce byte 7: Err(VerifyError)
+FIELD k=10 without=2 run_units=22716420 profiled=22456867 hash=3204940 field=19251927 field_mass=192519
+FSEG k=10 setup: transcript, proof-of-work, LogUp, OODS point total=    568398 hash=    149120 field=    419278
+FSEG k=10 setup: composition scalar tail                total=   5610424 hash=         0 field=   5610424
+FSEG k=10 setup: composition check (translated circuit gates) total=    949474 hash=         0 field=    949474
+FSEG k=10 setup: FRI commitments, query draws           total=    127270 hash=     53050 field=     74220
+FSEG k=10 setup: DEEP coefficients per sample point     total=   2462262 hash=         0 field=   2462262
+FSEG k=10 setup                                         total=    116872 hash=    116872 field=         0
+FSEG k=10 query prologue                                total=   1365822 hash=     28472 field=   1337350
+FSEG k=10 query point                                   total=     10987 hash=         0 field=     10987
+FSEG k=10 DEEP quotient                                 total=    244880 hash=         0 field=    244880
+FSEG k=10 FRI points + batch-inverted twiddles          total=    278692 hash=         0 field=    278692
+FSEG k=10 FRI folds                                     total=    307183 hash=         0 field=    307183
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     10987 hash=         0 field=     10987
+FSEG k=10 DEEP quotient                                 total=    244880 hash=         0 field=    244880
+FSEG k=10 FRI points + batch-inverted twiddles          total=    278692 hash=         0 field=    278692
+FSEG k=10 FRI folds                                     total=    307179 hash=         0 field=    307179
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     10987 hash=         0 field=     10987
+FSEG k=10 DEEP quotient                                 total=    244880 hash=         0 field=    244880
+FSEG k=10 FRI points + batch-inverted twiddles          total=    278692 hash=         0 field=    278692
+FSEG k=10 FRI folds                                     total=    307179 hash=         0 field=    307179
+FSEG k=10 Merkle paths (per query)                      total=    285741 hash=    285741 field=         0
+FSEG k=10 query point                                   total=     10987 hash=         0 field=     10987
+FSEG k=10 DEEP quotient                                 total=    244880 hash=         0 field=    244880
+FSEG k=10 FRI points + batch-inverted twiddles          total=    278692 hash=         0 field=    278692
+FSEG k=10 FRI folds                                     total=    307181 hash=         0 field=    307181
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=      7908 hash=         0 field=      7908
+FSEG k=10 DEEP quotient                                 total=    244880 hash=         0 field=    244880
+FSEG k=10 FRI points + batch-inverted twiddles          total=    278692 hash=         0 field=    278692
+FSEG k=10 FRI folds                                     total=    307176 hash=         0 field=    307176
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=      7908 hash=         0 field=      7908
+FSEG k=10 DEEP quotient                                 total=    244880 hash=         0 field=    244880
+FSEG k=10 FRI points + batch-inverted twiddles          total=    278692 hash=         0 field=    278692
+FSEG k=10 FRI folds                                     total=    307178 hash=         0 field=    307178
+FSEG k=10 Merkle paths (per query)                      total=    285741 hash=    285741 field=         0
+FSEG k=10 query point                                   total=      7908 hash=         0 field=      7908
+FSEG k=10 DEEP quotient                                 total=    244880 hash=         0 field=    244880
+FSEG k=10 FRI points + batch-inverted twiddles          total=    278692 hash=         0 field=    278692
+FSEG k=10 FRI folds                                     total=    307182 hash=         0 field=    307182
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=      7908 hash=         0 field=      7908
+FSEG k=10 DEEP quotient                                 total=    244880 hash=         0 field=    244880
+FSEG k=10 FRI points + batch-inverted twiddles          total=    278692 hash=         0 field=    278692
+FSEG k=10 FRI folds                                     total=    307182 hash=         0 field=    307182
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=      7908 hash=         0 field=      7908
+FSEG k=10 DEEP quotient                                 total=    244880 hash=         0 field=    244880
+FSEG k=10 FRI points + batch-inverted twiddles          total=    278692 hash=         0 field=    278692
+FSEG k=10 FRI folds                                     total=    307180 hash=         0 field=    307180
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=      7908 hash=         0 field=      7908
+FSEG k=10 DEEP quotient                                 total=    244880 hash=         0 field=    244880
+FSEG k=10 FRI points + batch-inverted twiddles          total=    278692 hash=         0 field=    278692
+FSEG k=10 FRI folds                                     total=    307183 hash=         0 field=    307183
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 Merkle multi-proofs (all queries)             total=         0 hash=         0 field=         0
+FSEG k=10 end                                           total=         0 hash=         0 field=         0
+FOP k=10 OpFieldDot               count=    417 units=   4185966
+FOP k=10 OpPick                   count=   7637 units=   4174320
+FOP k=10 OpFieldBitProduct        count=    494 units=   3254178
+FOP k=10 OpSubstr                 count=   9077 units=   2439136
+FOP k=10 hash:OpHashChain         count=     90 units=   1649880
+FOP k=10 hash:OpBlake2s           count=    426 units=   1333032
+FOP k=10 OpCat                    count=   8976 units=   1275152
+FOP k=10 OpOver                   count=    960 units=   1116600
+FOP k=10 OpFieldMul               count=    206 units=   1012696
+FOP k=10 OpDup                    count=    657 units=    853814
+FOP k=10 OpFieldAdd               count=    114 units=    400824
+FOP k=10 OpFieldSub               count=    100 units=    324036
+FOP k=10 OpFieldInv               count=     21 units=    137664
+FOP k=10 hash:OpCat               count=    775 units=    112094
+FOP k=10 hash:OpTxPayloadSubstr   count=    430 units=     94996
+FOP k=10 OpTxPayloadSubstr        count=   2075 units=     55776
+FOP k=10 OpFieldDefine            count=      2 units=     21200
+FOP k=10 hash:OpOver              count=    235 units=      7952
+FOP k=10 hash:OpPick              count=    188 units=      2136
+FOP k=10 hash:OpDup               count=     43 units=      1408
+FOP k=10 hash:OpSubstr            count=    275 units=      1220
+FOP k=10 hash:OpNum2Bin           count=    265 units=      1060
+FOP k=10 hash:OpMod               count=    267 units=      1056
+FOP k=10 OpAdd                    count=    100 units=       300
+FOP k=10 hash:OpDiv               count=     50 units=       106
+FOP k=10 OpDiv                    count=     40 units=        96
+FOP k=10 OpMul                    count=     50 units=        71
+FOP k=10 OpMod                    count=     60 units=        50
+FOP k=10 OpTuck                   count=      3 units=        48
+FOP k=10 (push)                   count=  34703 units=         0
+FOP k=10 Op2Drop                  count=     19 units=         0
+FOP k=10 OpDrop                   count=   1288 units=         0
+FOP k=10 OpEndIf                  count=     10 units=         0
+FOP k=10 OpEqualVerify            count=     16 units=         0
+FOP k=10 OpIf                     count=     10 units=         0
+FOP k=10 OpRoll                   count=   1362 units=         0
+FOP k=10 OpRot                    count=    875 units=         0
+FOP k=10 OpSwap                   count=    921 units=         0
+FOP k=10 hash:(push)              count=   3047 units=         0
+FOP k=10 hash:OpDrop              count=     33 units=         0
+FOP k=10 hash:OpEqualVerify       count=     92 units=         0
+FOP k=10 hash:OpNumEqualVerify    count=      2 units=         0
+FOP k=10 hash:OpRoll              count=    309 units=         0
+FOP k=10 hash:OpRot               count=      2 units=         0
+FOP k=10 hash:OpSwap              count=    152 units=         0
+== speedup without-bitproduct
+ONETX layout: setup payload 6336 B, context 1740 B, record 8412 B, vector=true
+ONETX k= 10 redeem= 193341 payload=  92196 tx_bytes= 285743 units= 37851353 compute= 664613 transient= 1142972 result=Ok(()) OVER compute transient
+ONETX tamper end of payload (last FRI siblings or record): Err(VerifyError)
+ONETX tamper first record / first trace leaf: Err(VerifyError)
+ONETX tamper middle of the query data: Err(VerifyError)
+ONETX tamper query data at 3/4: Err(VerifyError)
+ONETX tamper context: Err(VerifyError)
+ONETX tamper setup payload: Err(VerifyError)
+ONETX tamper interaction pow nonce byte 0: Err(VerifyError)
+ONETX tamper interaction pow nonce byte 7: Err(VerifyError)
+ONETX tamper query pow nonce byte 0: Err(VerifyError)
+ONETX tamper query pow nonce byte 7: Err(VerifyError)
+FIELD k=10 without=3 run_units=37851353 profiled=37464638 hash=3204940 field=34259698 field_mass=342597
+FSEG k=10 setup: transcript, proof-of-work, LogUp, OODS point total=    678600 hash=    149120 field=    529480
+FSEG k=10 setup: composition scalar tail                total=   4649490 hash=         0 field=   4649490
+FSEG k=10 setup: composition check (translated circuit gates) total=    587525 hash=         0 field=    587525
+FSEG k=10 setup: FRI commitments, query draws           total=    127270 hash=     53050 field=     74220
+FSEG k=10 setup: DEEP coefficients per sample point     total=   1585709 hash=         0 field=   1585709
+FSEG k=10 setup                                         total=    116872 hash=    116872 field=         0
+FSEG k=10 query prologue                                total=    371508 hash=     28472 field=    343036
+FSEG k=10 query point                                   total=     39853 hash=         0 field=     39853
+FSEG k=10 DEEP quotient                                 total=    401444 hash=         0 field=    401444
+FSEG k=10 FRI points + batch-inverted twiddles          total=   1157511 hash=         0 field=   1157511
+FSEG k=10 FRI folds                                     total=    931913 hash=         0 field=    931913
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     36552 hash=         0 field=     36552
+FSEG k=10 DEEP quotient                                 total=    401444 hash=         0 field=    401444
+FSEG k=10 FRI points + batch-inverted twiddles          total=   1160902 hash=         0 field=   1160902
+FSEG k=10 FRI folds                                     total=    931909 hash=         0 field=    931909
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     36537 hash=         0 field=     36537
+FSEG k=10 DEEP quotient                                 total=    401444 hash=         0 field=    401444
+FSEG k=10 FRI points + batch-inverted twiddles          total=   1190519 hash=         0 field=   1190519
+FSEG k=10 FRI folds                                     total=    931909 hash=         0 field=    931909
+FSEG k=10 Merkle paths (per query)                      total=    285741 hash=    285741 field=         0
+FSEG k=10 query point                                   total=     39861 hash=         0 field=     39861
+FSEG k=10 DEEP quotient                                 total=    401444 hash=         0 field=    401444
+FSEG k=10 FRI points + batch-inverted twiddles          total=   1263481 hash=         0 field=   1263481
+FSEG k=10 FRI folds                                     total=    931911 hash=         0 field=    931911
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     30164 hash=         0 field=     30164
+FSEG k=10 DEEP quotient                                 total=    401444 hash=         0 field=    401444
+FSEG k=10 FRI points + batch-inverted twiddles          total=   1256863 hash=         0 field=   1256863
+FSEG k=10 FRI folds                                     total=    931906 hash=         0 field=    931906
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     36767 hash=         0 field=     36767
+FSEG k=10 DEEP quotient                                 total=    401444 hash=         0 field=    401444
+FSEG k=10 FRI points + batch-inverted twiddles          total=   1164047 hash=         0 field=   1164047
+FSEG k=10 FRI folds                                     total=    931908 hash=         0 field=    931908
+FSEG k=10 Merkle paths (per query)                      total=    285741 hash=    285741 field=         0
+FSEG k=10 query point                                   total=     63254 hash=         0 field=     63254
+FSEG k=10 DEEP quotient                                 total=    401444 hash=         0 field=    401444
+FSEG k=10 FRI points + batch-inverted twiddles          total=   1614235 hash=         0 field=   1614235
+FSEG k=10 FRI folds                                     total=    931912 hash=         0 field=    931912
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     43400 hash=         0 field=     43400
+FSEG k=10 DEEP quotient                                 total=    401444 hash=         0 field=    401444
+FSEG k=10 FRI points + batch-inverted twiddles          total=   1260172 hash=         0 field=   1260172
+FSEG k=10 FRI folds                                     total=    931912 hash=         0 field=    931912
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     33465 hash=         0 field=     33465
+FSEG k=10 DEEP quotient                                 total=    401444 hash=         0 field=    401444
+FSEG k=10 FRI points + batch-inverted twiddles          total=   1177365 hash=         0 field=   1177365
+FSEG k=10 FRI folds                                     total=    931910 hash=         0 field=    931910
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 query point                                   total=     56636 hash=         0 field=     56636
+FSEG k=10 DEEP quotient                                 total=    401444 hash=         0 field=    401444
+FSEG k=10 FRI points + batch-inverted twiddles          total=   1495111 hash=         0 field=   1495111
+FSEG k=10 FRI folds                                     total=    931913 hash=         0 field=    931913
+FSEG k=10 Merkle paths (per query)                      total=    285743 hash=    285743 field=         0
+FSEG k=10 Merkle multi-proofs (all queries)             total=         0 hash=         0 field=         0
+FSEG k=10 end                                           total=         0 hash=         0 field=         0
+FOP k=10 OpFieldMul               count=   8109 units=  25121688
+FOP k=10 OpFieldDot               count=    417 units=   4185966
+FOP k=10 OpPick                   count=  11169 units=   2061432
+FOP k=10 hash:OpHashChain         count=     90 units=   1649880
+FOP k=10 hash:OpBlake2s           count=    426 units=   1333032
+FOP k=10 OpCat                    count=   5320 units=    740920
+FOP k=10 OpGather                 count=    139 units=    494818
+FOP k=10 OpFieldAdd               count=    114 units=    400824
+FOP k=10 OpDup                    count=    540 units=    352294
+FOP k=10 OpFieldSub               count=    100 units=    324036
+FOP k=10 OpSubstr                 count=   9748 units=    201504
+FOP k=10 OpOver                   count=   2127 units=    150648
+FOP k=10 OpFieldInv               count=     21 units=    137664
+FOP k=10 hash:OpCat               count=    775 units=    112094
+FOP k=10 hash:OpTxPayloadSubstr   count=    430 units=     94996
+FOP k=10 OpTxPayloadSubstr        count=   1122 units=     60064
+FOP k=10 OpFieldDefine            count=      2 units=     21200
+FOP k=10 hash:OpOver              count=    235 units=      7952
+FOP k=10 OpDiv                    count=   3070 units=      4758
+FOP k=10 hash:OpPick              count=    188 units=      2136
+FOP k=10 OpMod                    count=   3090 units=      1463
+FOP k=10 hash:OpDup               count=     43 units=      1408
+FOP k=10 hash:OpSubstr            count=    275 units=      1220
+FOP k=10 hash:OpNum2Bin           count=    265 units=      1060
+FOP k=10 hash:OpMod               count=    267 units=      1056
+FOP k=10 OpAdd                    count=    100 units=       300
+FOP k=10 hash:OpDiv               count=     50 units=       106
+FOP k=10 OpMul                    count=     50 units=        71
+FOP k=10 OpTuck                   count=      3 units=        48
+FOP k=10 (push)                   count=  44132 units=         0
+FOP k=10 Op2Drop                  count=     19 units=         0
+FOP k=10 OpDrop                   count=   1316 units=         0
+FOP k=10 OpEndIf                  count=   3040 units=         0
+FOP k=10 OpEqualVerify            count=     16 units=         0
+FOP k=10 OpIf                     count=   3040 units=         0
+FOP k=10 OpRoll                   count=    279 units=         0
+FOP k=10 OpRot                    count=    798 units=         0
+FOP k=10 OpSwap                   count=   1228 units=         0
+FOP k=10 hash:(push)              count=   3047 units=         0
+FOP k=10 hash:OpDrop              count=     33 units=         0
+FOP k=10 hash:OpEqualVerify       count=     92 units=         0
+FOP k=10 hash:OpNumEqualVerify    count=      2 units=         0
+FOP k=10 hash:OpRoll              count=    309 units=         0
+FOP k=10 hash:OpRot               count=      2 units=         0
+FOP k=10 hash:OpSwap              count=    152 units=         0
+== speedup base
+ONETX layout: setup payload 6524 B, context 1740 B, record 8412 B, vector=false
+ONETX k= 10 redeem= 151093 payload=  92384 tx_bytes= 243683 units= 85368735 compute=1097653 transient=  974732 result=Ok(()) OVER compute
+ONETX tamper end of payload (last FRI siblings or record): Err(VerifyError)
+ONETX tamper first record / first trace leaf: Err(VerifyError)
+ONETX tamper middle of the query data: Err(VerifyError)
+ONETX tamper query data at 3/4: Err(VerifyError)
+ONETX tamper context: Err(VerifyError)
+ONETX tamper setup payload: Err(VerifyError)
+ONETX tamper interaction pow nonce byte 0: Err(VerifyError)
+ONETX tamper interaction pow nonce byte 7: Err(VerifyError)
+ONETX tamper query pow nonce byte 0: Err(VerifyError)
+ONETX tamper query pow nonce byte 7: Err(VerifyError)
+FIELD k=10 without=0 run_units=85368735 profiled=85066516 hash=3204940 field=81861576 field_mass=818616
+FSEG k=10 setup: transcript, proof-of-work, LogUp, OODS point total=    567028 hash=    149120 field=    417908
+FSEG k=10 setup: composition check (translated circuit gates) total=   6675316 hash=         0 field=   6675316
+FSEG k=10 setup: FRI commitments, query draws           total=    127270 hash=     53050 field=     74220
+FSEG k=10 setup: DEEP coefficients per sample point     total=   9614680 hash=         0 field=   9614680
+FSEG k=10 setup                                         total=    116872 hash=    116872 field=         0
+FSEG k=10 query prologue                                total=    396000 hash=     28472 field=    367528
+FSEG k=10 query point                                   total=     39641 hash=         0 field=     39641
+FSEG k=10 trace leaves + Merkle (4 trees)               total=    128132 hash=    128132 field=         0
+FSEG k=10 DEEP quotient                                 total=   4115320 hash=         0 field=   4115320
+FSEG k=10 FRI point + twiddles                          total=    102876 hash=         0 field=    102876
+FSEG k=10 FRI coset check                               total=        29 hash=         0 field=        29
+FSEG k=10 FRI leaf hash + Merkle                        total=     38979 hash=     38979 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    174186 hash=         0 field=    174186
+FSEG k=10 FRI coset check                               total=        32 hash=         0 field=        32
+FSEG k=10 FRI leaf hash + Merkle                        total=     35251 hash=     35251 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    167573 hash=         0 field=    167573
+FSEG k=10 FRI coset check                               total=        32 hash=         0 field=        32
+FSEG k=10 FRI leaf hash + Merkle                        total=     31522 hash=     31522 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    170880 hash=         0 field=    170880
+FSEG k=10 FRI coset check                               total=        31 hash=         0 field=        31
+FSEG k=10 FRI leaf hash + Merkle                        total=     27794 hash=     27794 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    167569 hash=         0 field=    167569
+FSEG k=10 FRI coset check                               total=        30 hash=         0 field=        30
+FSEG k=10 FRI leaf hash + Merkle                        total=     24065 hash=     24065 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI last layer                                total=        16 hash=         0 field=        16
+FSEG k=10 query point                                   total=     36340 hash=         0 field=     36340
+FSEG k=10 trace leaves + Merkle (4 trees)               total=    128132 hash=    128132 field=         0
+FSEG k=10 DEEP quotient                                 total=   4115320 hash=         0 field=   4115320
+FSEG k=10 FRI point + twiddles                          total=    102878 hash=         0 field=    102878
+FSEG k=10 FRI coset check                               total=        28 hash=         0 field=        28
+FSEG k=10 FRI leaf hash + Merkle                        total=     38979 hash=     38979 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    167568 hash=         0 field=    167568
+FSEG k=10 FRI coset check                               total=        31 hash=         0 field=        31
+FSEG k=10 FRI leaf hash + Merkle                        total=     35251 hash=     35251 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    174193 hash=         0 field=    174193
+FSEG k=10 FRI coset check                               total=        32 hash=         0 field=        32
+FSEG k=10 FRI leaf hash + Merkle                        total=     31522 hash=     31522 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    164262 hash=         0 field=    164262
+FSEG k=10 FRI coset check                               total=        28 hash=         0 field=        28
+FSEG k=10 FRI leaf hash + Merkle                        total=     27794 hash=     27794 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    170880 hash=         0 field=    170880
+FSEG k=10 FRI coset check                               total=        31 hash=         0 field=        31
+FSEG k=10 FRI leaf hash + Merkle                        total=     24065 hash=     24065 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI last layer                                total=        16 hash=         0 field=        16
+FSEG k=10 query point                                   total=     36325 hash=         0 field=     36325
+FSEG k=10 trace leaves + Merkle (4 trees)               total=    128132 hash=    128132 field=         0
+FSEG k=10 DEEP quotient                                 total=   4115320 hash=         0 field=   4115320
+FSEG k=10 FRI point + twiddles                          total=    106184 hash=         0 field=    106184
+FSEG k=10 FRI coset check                               total=        29 hash=         0 field=        29
+FSEG k=10 FRI leaf hash + Merkle                        total=     38979 hash=     38979 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    164259 hash=         0 field=    164259
+FSEG k=10 FRI coset check                               total=        31 hash=         0 field=        31
+FSEG k=10 FRI leaf hash + Merkle                        total=     35250 hash=     35250 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    167571 hash=         0 field=    167571
+FSEG k=10 FRI coset check                               total=        30 hash=         0 field=        30
+FSEG k=10 FRI leaf hash + Merkle                        total=     31522 hash=     31522 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    170880 hash=         0 field=    170880
+FSEG k=10 FRI coset check                               total=        31 hash=         0 field=        31
+FSEG k=10 FRI leaf hash + Merkle                        total=     27793 hash=     27793 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    167567 hash=         0 field=    167567
+FSEG k=10 FRI coset check                               total=        32 hash=         0 field=        32
+FSEG k=10 FRI leaf hash + Merkle                        total=     24065 hash=     24065 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI last layer                                total=        16 hash=         0 field=        16
+FSEG k=10 query point                                   total=     39649 hash=         0 field=     39649
+FSEG k=10 trace leaves + Merkle (4 trees)               total=    128132 hash=    128132 field=         0
+FSEG k=10 DEEP quotient                                 total=   4115320 hash=         0 field=   4115320
+FSEG k=10 FRI point + twiddles                          total=    102878 hash=         0 field=    102878
+FSEG k=10 FRI coset check                               total=        31 hash=         0 field=        31
+FSEG k=10 FRI leaf hash + Merkle                        total=     38979 hash=     38979 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    164259 hash=         0 field=    164259
+FSEG k=10 FRI coset check                               total=        35 hash=         0 field=        35
+FSEG k=10 FRI leaf hash + Merkle                        total=     35251 hash=     35251 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    170884 hash=         0 field=    170884
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     31522 hash=     31522 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    170880 hash=         0 field=    170880
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     27794 hash=     27794 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    170880 hash=         0 field=    170880
+FSEG k=10 FRI coset check                               total=        33 hash=         0 field=        33
+FSEG k=10 FRI leaf hash + Merkle                        total=     24065 hash=     24065 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI last layer                                total=        16 hash=         0 field=        16
+FSEG k=10 query point                                   total=     29952 hash=         0 field=     29952
+FSEG k=10 trace leaves + Merkle (4 trees)               total=    128132 hash=    128132 field=         0
+FSEG k=10 DEEP quotient                                 total=   4115320 hash=         0 field=   4115320
+FSEG k=10 FRI point + twiddles                          total=     99799 hash=         0 field=     99799
+FSEG k=10 FRI coset check                               total=        31 hash=         0 field=        31
+FSEG k=10 FRI leaf hash + Merkle                        total=     38979 hash=     38979 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    160950 hash=         0 field=    160950
+FSEG k=10 FRI coset check                               total=        32 hash=         0 field=        32
+FSEG k=10 FRI leaf hash + Merkle                        total=     35251 hash=     35251 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    164266 hash=         0 field=    164266
+FSEG k=10 FRI coset check                               total=        32 hash=         0 field=        32
+FSEG k=10 FRI leaf hash + Merkle                        total=     31522 hash=     31522 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    174189 hash=         0 field=    174189
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     27794 hash=     27794 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    167571 hash=         0 field=    167571
+FSEG k=10 FRI coset check                               total=        33 hash=         0 field=        33
+FSEG k=10 FRI leaf hash + Merkle                        total=     24065 hash=     24065 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI last layer                                total=        16 hash=         0 field=        16
+FSEG k=10 query point                                   total=     36555 hash=         0 field=     36555
+FSEG k=10 trace leaves + Merkle (4 trees)               total=    128132 hash=    128132 field=         0
+FSEG k=10 DEEP quotient                                 total=   4115320 hash=         0 field=   4115320
+FSEG k=10 FRI point + twiddles                          total=    106414 hash=         0 field=    106414
+FSEG k=10 FRI coset check                               total=        32 hash=         0 field=        32
+FSEG k=10 FRI leaf hash + Merkle                        total=     38979 hash=     38979 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    160950 hash=         0 field=    160950
+FSEG k=10 FRI coset check                               total=        32 hash=         0 field=        32
+FSEG k=10 FRI leaf hash + Merkle                        total=     35250 hash=     35250 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    174189 hash=         0 field=    174189
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     31522 hash=     31522 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    170880 hash=         0 field=    170880
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     27793 hash=     27793 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    167567 hash=         0 field=    167567
+FSEG k=10 FRI coset check                               total=        32 hash=         0 field=        32
+FSEG k=10 FRI leaf hash + Merkle                        total=     24065 hash=     24065 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI last layer                                total=        16 hash=         0 field=        16
+FSEG k=10 query point                                   total=     63042 hash=         0 field=     63042
+FSEG k=10 trace leaves + Merkle (4 trees)               total=    128132 hash=    128132 field=         0
+FSEG k=10 DEEP quotient                                 total=   4115320 hash=         0 field=   4115320
+FSEG k=10 FRI point + twiddles                          total=    106417 hash=         0 field=    106417
+FSEG k=10 FRI coset check                               total=        32 hash=         0 field=        32
+FSEG k=10 FRI leaf hash + Merkle                        total=     38979 hash=     38979 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    164259 hash=         0 field=    164259
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     35251 hash=     35251 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    170884 hash=         0 field=    170884
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     31522 hash=     31522 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    170880 hash=         0 field=    170880
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     27794 hash=     27794 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    177498 hash=         0 field=    177498
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     24065 hash=     24065 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI last layer                                total=        16 hash=         0 field=        16
+FSEG k=10 query point                                   total=     43188 hash=         0 field=     43188
+FSEG k=10 trace leaves + Merkle (4 trees)               total=    128132 hash=    128132 field=         0
+FSEG k=10 DEEP quotient                                 total=   4115320 hash=         0 field=   4115320
+FSEG k=10 FRI point + twiddles                          total=    103108 hash=         0 field=    103108
+FSEG k=10 FRI coset check                               total=        32 hash=         0 field=        32
+FSEG k=10 FRI leaf hash + Merkle                        total=     38979 hash=     38979 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    167568 hash=         0 field=    167568
+FSEG k=10 FRI coset check                               total=        35 hash=         0 field=        35
+FSEG k=10 FRI leaf hash + Merkle                        total=     35251 hash=     35251 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    167575 hash=         0 field=    167575
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     31522 hash=     31522 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    177498 hash=         0 field=    177498
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     27794 hash=     27794 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    170880 hash=         0 field=    170880
+FSEG k=10 FRI coset check                               total=        33 hash=         0 field=        33
+FSEG k=10 FRI leaf hash + Merkle                        total=     24065 hash=     24065 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI last layer                                total=        16 hash=         0 field=        16
+FSEG k=10 query point                                   total=     33253 hash=         0 field=     33253
+FSEG k=10 trace leaves + Merkle (4 trees)               total=    128132 hash=    128132 field=         0
+FSEG k=10 DEEP quotient                                 total=   4115320 hash=         0 field=   4115320
+FSEG k=10 FRI point + twiddles                          total=    103106 hash=         0 field=    103106
+FSEG k=10 FRI coset check                               total=        32 hash=         0 field=        32
+FSEG k=10 FRI leaf hash + Merkle                        total=     38979 hash=     38979 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    164259 hash=         0 field=    164259
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     35251 hash=     35251 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    170882 hash=         0 field=    170882
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     31522 hash=     31522 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    167571 hash=         0 field=    167571
+FSEG k=10 FRI coset check                               total=        33 hash=         0 field=        33
+FSEG k=10 FRI leaf hash + Merkle                        total=     27794 hash=     27794 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    167569 hash=         0 field=    167569
+FSEG k=10 FRI coset check                               total=        33 hash=         0 field=        33
+FSEG k=10 FRI leaf hash + Merkle                        total=     24065 hash=     24065 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI last layer                                total=        16 hash=         0 field=        16
+FSEG k=10 query point                                   total=     56424 hash=         0 field=     56424
+FSEG k=10 trace leaves + Merkle (4 trees)               total=    128132 hash=    128132 field=         0
+FSEG k=10 DEEP quotient                                 total=   4115320 hash=         0 field=   4115320
+FSEG k=10 FRI point + twiddles                          total=     99799 hash=         0 field=     99799
+FSEG k=10 FRI coset check                               total=        31 hash=         0 field=        31
+FSEG k=10 FRI leaf hash + Merkle                        total=     38979 hash=     38979 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    167568 hash=         0 field=    167568
+FSEG k=10 FRI coset check                               total=        35 hash=         0 field=        35
+FSEG k=10 FRI leaf hash + Merkle                        total=     35251 hash=     35251 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    177502 hash=         0 field=    177502
+FSEG k=10 FRI coset check                               total=        35 hash=         0 field=        35
+FSEG k=10 FRI leaf hash + Merkle                        total=     31522 hash=     31522 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    170880 hash=         0 field=    170880
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     27794 hash=     27794 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI point + twiddles                          total=    174189 hash=         0 field=    174189
+FSEG k=10 FRI coset check                               total=        34 hash=         0 field=        34
+FSEG k=10 FRI leaf hash + Merkle                        total=     24065 hash=     24065 field=         0
+FSEG k=10 FRI fold                                      total=    306736 hash=         0 field=    306736
+FSEG k=10 FRI last layer                                total=        16 hash=         0 field=        16
+FSEG k=10 end                                           total=         0 hash=         0 field=         0
+FOP k=10 OpFieldMul               count=   9734 units=  44911772
+FOP k=10 OpFieldAdd               count=   7634 units=  26697924
+FOP k=10 OpFieldSub               count=   1721 units=   5843448
+FOP k=10 OpFieldInv               count=    840 units=   4146900
+FOP k=10 hash:OpHashChain         count=     90 units=   1649880
+FOP k=10 hash:OpBlake2s           count=    426 units=   1333032
+FOP k=10 OpPick                   count=  10662 units=    141008
+FOP k=10 hash:OpCat               count=    775 units=    112094
+FOP k=10 hash:OpTxPayloadSubstr   count=    430 units=     94996
+FOP k=10 OpTxPayloadSubstr        count=   6081 units=     48220
+FOP k=10 OpOver                   count=   2002 units=     26900
+FOP k=10 OpFieldDefine            count=      2 units=     21200
+FOP k=10 OpDup                    count=   1420 units=      9600
+FOP k=10 hash:OpOver              count=    235 units=      7952
+FOP k=10 OpCat                    count=    484 units=      7236
+FOP k=10 OpSubstr                 count=    949 units=      5400
+FOP k=10 hash:OpPick              count=    188 units=      2136
+FOP k=10 hash:OpDup               count=     43 units=      1408
+FOP k=10 hash:OpSubstr            count=    275 units=      1220
+FOP k=10 OpDiv                    count=    490 units=      1126
+FOP k=10 hash:OpNum2Bin           count=    265 units=      1060
+FOP k=10 hash:OpMod               count=    267 units=      1056
+FOP k=10 OpAdd                    count=    100 units=       272
+FOP k=10 OpMod                    count=    520 units=       263
+FOP k=10 OpTuck                   count=     23 units=       236
+FOP k=10 hash:OpDiv               count=     50 units=       106
+FOP k=10 OpMul                    count=     50 units=        71
+FOP k=10 (push)                   count=  30812 units=         0
+FOP k=10 Op2Drop                  count=     97 units=         0
+FOP k=10 OpDrop                   count=   1860 units=         0
+FOP k=10 OpEndIf                  count=    470 units=         0
+FOP k=10 OpEqualVerify            count=    102 units=         0
+FOP k=10 OpFromAltStack           count=    750 units=         0
+FOP k=10 OpIf                     count=    470 units=         0
+FOP k=10 OpRoll                   count=   2820 units=         0
+FOP k=10 OpRot                    count=   2499 units=         0
+FOP k=10 OpSwap                   count=   1031 units=         0
+FOP k=10 OpToAltStack             count=    750 units=         0
+FOP k=10 hash:(push)              count=   3047 units=         0
+FOP k=10 hash:OpDrop              count=     33 units=         0
+FOP k=10 hash:OpEqualVerify       count=     92 units=         0
+FOP k=10 hash:OpNumEqualVerify    count=      2 units=         0
+FOP k=10 hash:OpRoll              count=    309 units=         0
+FOP k=10 hash:OpRot               count=      2 units=         0
+FOP k=10 hash:OpSwap              count=    152 units=         0

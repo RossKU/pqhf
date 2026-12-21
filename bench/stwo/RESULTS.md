@@ -1,6 +1,6 @@
-# Stwo: the column of the opcode benchmark
+# Stwo: the 128.1-bit proof and the seven opcodes
 
-Taken from pqhf's earlier measurements, not rerun here: [stwo-one-transaction.md](../../stwo-one-transaction.md) (the 128.1-bit row) and [stwo-opcode-tradeoffs.md](../../stwo-opcode-tradeoffs.md) ("Without it"). Bits are counted by [soundness.py](../../soundness.py), the rule the other columns now follow. The Kaspa scripts: [saefstroem/rusty-kaspa#5](https://github.com/saefstroem/rusty-kaspa/pull/5) (the opcodes as in RossKU/rusty-kaspa `stwo-vector-opcodes`).
+The Stwo column of the opcode benchmark is measured in [RESULTS-field.md](RESULTS-field.md). This page is taken from pqhf's earlier measurements, not rerun here: [stwo-one-transaction.md](../../stwo-one-transaction.md) (the 128.1-bit row) and [stwo-opcode-tradeoffs.md](../../stwo-opcode-tradeoffs.md) ("Without it"). Bits are counted by [soundness.py](../../soundness.py), the rule the other columns now follow. The Kaspa scripts: [saefstroem/rusty-kaspa#5](https://github.com/saefstroem/rusty-kaspa/pull/5) (the opcodes as in RossKU/rusty-kaspa `stwo-vector-opcodes`).
 
 ## The proof
 

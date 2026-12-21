@@ -1,0 +1,23 @@
+## without the 31-bit speedup (generic prices): script units (compute mass = units / 100)
+
+| Part | Base | +3 | Without Dot | Without Gather | Without BitProduct |
+| --- | --- | --- | --- | --- | --- |
+| Setup and query prologue (once) | 21,617,592 | 9,485,654 | 21,617,592 (base) | 16,036,948 | 12,860,224 |
+| Query points | 457,119 | 167,716 | 167,716 | 167,716 | 457,119 (base) |
+| DEEP quotients | 56,252,560 | 5,551,980 | 56,252,560 (base) | 5,551,980 | 7,053,780 |
+| FRI (points, twiddles, folds, last layer) | 29,395,915 | 7,545,643 | 29,395,915 (base) | 8,841,323 | 25,958,769 |
+| **Total** | 107,723,186, **1.08M** | 22,750,993, **0.23M** | 107,433,783, **1.07M** | 30,597,967, **0.31M** | 46,329,892, **0.46M** |
+| Extra over +3 | | | **+0.85M** | **+0.08M** | **+0.24M** |
+
+## with the 31-bit speedup: script units (compute mass = units / 100)
+
+| Part | Base | +3 | Without Dot | Without Gather | Without BitProduct |
+| --- | --- | --- | --- | --- | --- |
+| Setup and query prologue (once) | 17,149,652 | 4,301,714 | 17,149,652 (base) | 10,853,008 | 7,769,460 |
+| Query points | 414,369 | 91,396 | 91,396 | 91,396 | 414,369 (base) |
+| DEEP quotients | 41,153,200 | 2,448,800 | 41,153,200 (base) | 2,448,800 | 4,014,440 |
+| FRI (points, twiddles, folds, last layer) | 23,144,355 | 4,563,043 | 23,144,355 (base) | 5,858,723 | 22,059,309 |
+| **Total** | 81,861,576, **0.82M** | 11,404,953, **0.11M** | 81,538,603, **0.82M** | 19,251,927, **0.19M** | 34,257,578, **0.34M** |
+| Extra over +3 | | | **+0.70M** | **+0.08M** | **+0.23M** |
+
+Every run: the proof accepted, 10 tampered payloads rejected.

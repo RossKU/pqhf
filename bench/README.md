@@ -10,6 +10,7 @@ Needs Git Bash or a Unix shell, Python 3, and a checkout of the opcodes next to 
 
 | System | Command | Notes |
 | --- | --- | --- |
+| Stwo | `bench/stwo/field.sh` | ten runs of the whole verifier, a few minutes after the first build; Rust 1.95; applies its two patches to the opcodes checkout and takes them out afterwards |
 | RISC Zero | `bench/risc0/run.sh` | a few minutes after the first build; Rust 1.95, curl, `patch` |
 | SP1 | `bench/sp1/run.sh` (`STEP=1`, `2`, `3`) | clones SP1, `prepare.sh` adds the counters; step 1 proves (about 5 minutes, 16 GB, needs `protoc`); step 3 runs where rusty-kaspa builds |
 | leanVM | `bench/leanvm/run.sh` (`STEP=1`, `2`) | clones leanMultisig and applies the counter patch; step 1 proves 1,300 signatures (5 GB) |
@@ -21,6 +22,7 @@ The first rusty-kaspa test build takes longer and about 1.5 GB of disk; `cargo c
 
 | File | What |
 | --- | --- |
+| `stwo/results/stwo-field.txt` | Stwo's whole verifier in each form: the run, the tamper checks, units by mark and by opcode with the BLAKE2s work apart |
 | `risc0/results/risc0-counts.txt` | operations of RISC Zero's verifier on the seal, by phase |
 | `risc0/results/risc0-parts.txt` | each RISC Zero part as a Kaspa script, both forms, both field encodings |
 | `risc0/results/risc0-profile.txt` | units per opcode inside the vector forms |
@@ -33,11 +35,13 @@ The first rusty-kaspa test build takes longer and about 1.5 GB of disk; `cargo c
 | `leanvm/results/leanvm-parts.txt` | Keccak-256 openings and Keccak-f as Kaspa scripts |
 | `flock/results/flock-counts.txt` | Flock's verifier products, inversions and hashes by phase |
 | `*/results/summary.txt` | the whole-verifier estimate (`summarize.py`) |
+| `*/results/summary-field.txt` | the field parts with and without each of the three (`summarize_field.py`) |
 
 ## Layout
 
 | Path | What |
 | --- | --- |
+| `stwo/patches/` | the measurement copies of rusty-kaspa's Stwo verifier test: only the three opcodes (`ops3-measurement.patch`), and the field-part profile and in-place forms on top of it (`field-parts.patch`); the stripped engine (`three-opcodes-engine.patch`) |
 | `common/bench_common.rs` | the script builder `Sb`, `run` (one-input transaction; units, compute and transient mass as consensus computes them), `accept_reject`, `units_of`; shared by the SP1 and leanVM scripts |
 | `risc0/count/`, `risc0/patches/`, `risc0/prepare.sh` | runs RISC Zero's verifier (risc0-zkp 3.0.6, recursion circuit as pinned by rusty-kaspa) with counters; the only changes to the three published crates |
 | `risc0/kaspa/risc0_parts.rs` | the RISC Zero parts as Kaspa scripts (with its own copy of the builder) |
