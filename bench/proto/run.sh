@@ -9,8 +9,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 RK=${RK:-$(cd "$here/../../.." && pwd)/rk-opcodes-proto}
 TOOLCHAIN=${TOOLCHAIN:-+1.95.0}
 SETS=${SETS:-poseidon2,keccak,fields,binary}
-out="$here/results"
-mkdir -p "$out"
+out="$here"
+
 
 # 1. Correctness: unit tests (Plonky3 and RISC Zero vectors, property tests against the
 #    generic tower paths) and the script tests.
