@@ -8,7 +8,7 @@ Slim (rate 1/4, the largest blowup Flock's configs offer): 256 BLAKE3 compressio
     without OpGather, as the vector form uses it (3 phi8 lookups by OpSubstr)    232.645G units =   2326.45M compute mass =    4652.9 blocks
   products by OpGather tables (measured price, model total)           6.134G units =     61.34M compute mass =     122.7 blocks
     without OpGather: back to OpFieldDot (model)                    226.511G units =   2265.11M compute mass =    4530.2 blocks
-  binary fast path, + the three (model, placeholder 235)              1.844G units =     18.44M compute mass =      36.9 blocks
+  binary fast path, + the three (model, prototype prices)             1.861G units =     18.61M compute mass =      37.2 blocks
     of which the R1CS matrix evaluation (its O(nnz) additions)        1.780G units =     17.80M compute mass =      35.6 blocks
   hashing 19.68M units (0.0085% of the vector total); Dot+BitProduct save 44.8%; a table product 98x cheaper than OpFieldMul, 54x than a Dot element
 
@@ -22,7 +22,7 @@ Fast (rate 1/2, the default): 256 BLAKE3 compressions, m = 22; proof 287,868 B +
     without OpGather, as the vector form uses it (3 phi8 lookups by OpSubstr)    294.566G units =   2945.66M compute mass =    5891.3 blocks
   products by OpGather tables (measured price, model total)           7.295G units =     72.95M compute mass =     145.9 blocks
     without OpGather: back to OpFieldDot (model)                    287.271G units =   2872.71M compute mass =    5745.4 blocks
-  binary fast path, + the three (model, placeholder 235)              1.866G units =     18.66M compute mass =      37.3 blocks
+  binary fast path, + the three (model, prototype prices)             1.887G units =     18.87M compute mass =      37.7 blocks
     of which the R1CS matrix evaluation (its O(nnz) additions)        1.780G units =     17.80M compute mass =      35.6 blocks
   hashing 31.35M units (0.0106% of the vector total); Dot+BitProduct save 44.8%; a table product 98x cheaper than OpFieldMul, 54x than a Dot element
 

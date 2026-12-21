@@ -37,4 +37,5 @@ if [ "$STEP" = 3 ] || [ "$STEP" = all ]; then
   rm "$RK/crypto/txscript/tests/sp1_parts.rs" "$RK/crypto/txscript/tests/bench_common.rs"
   python3 "$here/summarize.py" | tee "$out/summary.txt"
   python3 "$here/summarize128.py" | tee "$out/summary128.txt"
+  python3 "$here/onetx.py" | tee "$out/onetx.txt"
 fi

@@ -186,10 +186,9 @@ for p in PER_QUERY + ONCE:
 
 # ---------------------------------------------------------------- (b) with a native Poseidon2 opcode
 
-# PLACEHOLDER price of one native Poseidon2 permutation (BabyBear, width 24), until a measured
-# price exists: OpBlake2s's fixed 1,500 plus its 900 units per 64-byte block scaled to the
-# 96-byte state (1,350). Pass another price as the first argument.
-P2_NATIVE = int(sys.argv[1]) if len(sys.argv) > 1 else 1500 + 900 * 96 // 64
+# Price of one native Poseidon2 permutation (BabyBear, width 24): the prototype's measured
+# 14,100 units (bench/proto/RESULTS.md). Pass another price as the first argument.
+P2_NATIVE = int(sys.argv[1]) if len(sys.argv) > 1 else 14_100
 P2_PUSH = 96            # the permutation's output, charged as pushed bytes
 
 # The script around the permutations, measured (P2Form::NativeStub: the vector form's Merkle
@@ -276,16 +275,16 @@ def native(b, q=None, mmv=False, price=P2_NATIVE):
 
 
 print()
-print(f"(b) Native Poseidon2 opcode, PLACEHOLDER price {P2_NATIVE:,} units per permutation (+{P2_PUSH} pushed bytes);")
+print(f"(b) Native Poseidon2 opcode, {P2_NATIVE:,} units per permutation (+{P2_PUSH} pushed bytes);")
 print(f"    script around it measured: {U_STEP:,.0f} units and {S_STEP:.0f} bytes per two-to-one hash, "
       f"{U_BLOCK:,.0f} units and {S_BLOCK:.0f} bytes per sponge block, {U_OPEN:,.0f} units and {S_OPEN:.0f} bytes per opening")
 nat_b = 5693 * (P2_NATIVE + P2_PUSH) + U_OPEN * 350 + U_STEP * (4050 + 217 + 8) + U_BLOCK * (5693 - 4275)
 nat_f = field("Deg4", "seven", 50, 4) + rest_vec("Deg4", 4)
 print(f"    native parameters: Poseidon2 {M(nat_b):.2f}M + field parts and rest {M(nat_f):.2f}M = {M(nat_b + nat_f):.2f}M compute mass "
-      f"(execution; was 73.7M)")
+      f"(execution; 73.7M with Poseidon2 in script)")
 r4 = native(2, Q128)
 print(f"    128 proven bits, blowup 4, {Q128} queries: Poseidon2 and Merkle paths {M(r4['merkle']):.3f}M + field parts and rest "
-      f"{M(r4['field']):.3f}M = {M(r4['units']):.3f}M compute mass (execution; was 184.2M). Fit in one transaction, by blowup "
+      f"{M(r4['field']):.3f}M = {M(r4['units']):.3f}M compute mass (execution; 184.2M with Poseidon2 in script). Fit in one transaction, by blowup "
       "and with prover changes: onetx.py")
 best = native(7)
 bb, qq = best["b"], best["q"]

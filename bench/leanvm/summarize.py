@@ -6,18 +6,19 @@ signatures at rate 1/2^R (every rate is 128.0 proven bits: soundness_leanvm.py).
 results/leanvm-field.txt (E and K products in four script forms, on the verifier's values) and
 results/leanvm-parts.txt (Keccak-f in script). Everything else is a model, priced from the opcodes' formulas:
 
-* the hash: Merkle hashing is Keccak-256 of bytes and goes to a native Keccak-256 (OpMerkleMultiVerify with
-  a Keccak tag); PLACEHOLDER price 600 units per 136-byte block and 100 per hash, from the proto benchmark's
-  uncommitted opcodes, until bench/proto/RESULTS.md gives it. The Fiat-Shamir transcript is a duplex sponge
-  on the raw Keccak-f[1600] state (overwrite mode, capacity carried), which a Keccak-256 hash opcode cannot
-  compute: it stays in script (measured price) unless a Keccak-f permutation opcode exists (model, one block).
-* the binary fast path: PLACEHOLDER prices of the proto benchmark's uncommitted GF(2^64) kernels (150 units
-  per GF(2^64) product, 40 per addition, in the opcodes' generic formulas: OpFieldMul 2,900 + 150 per base
-  product, a vector element 10 + 44 * 150 / 80 per base product; E x E is 13 base products, E x K 3).
+* the hash: Merkle hashing is Keccak-256 of bytes and goes to the prototype's native Keccak-256
+  (OpKeccak256 for a leaf, OpHashChain or OpMerkleMultiVerify with the Keccak tag: 1,000 per OpKeccak256 call,
+  3,000 units per 136-byte block, 100 per hash in OpMerkleMultiVerify; bench/proto/RESULTS.md). The
+  Fiat-Shamir transcript is a duplex sponge on the raw Keccak-f[1600] state (overwrite mode, capacity
+  carried), which a Keccak-256 hash opcode cannot compute: it stays in script (measured price) unless the
+  prototype's OpKeccakF1600 is used (2,000 units).
+* the binary fast path: the prototype's prices (bench/proto/RESULTS.md): 250 units per GF(2^64) product in
+  the opcodes' generic formulas, OpFieldMul 2,900 + 250 per base product, a vector element 10 + 44 * 250 / 80
+  per base product (E x E is 13 base products, E x K 3, K x K 1): 6,150 (+24 for the output), 1,797, 422
+  and 147 units, as measured there.
 * additions: OpXor with both operands picked (74 units on E); inside an inner product they are part of it.
-* the bytecode pass: 2,419,497 weights looked up by position and summed: OpGather (5 + 24 + 2 units) and a
-  sum by halving (5 units per byte), or without OpGather a copy of a 128-entry piece of the table and an
-  OpSubstr (3,096 units) and an OpXor.
+* the bytecode pass: 2,419,497 weights looked up by position and summed, at the cheapest of the three ways
+  measured in results/leanvm-field.txt (on a synthetic table of the real size) that the opcodes allow.
 * inversions are of constants only (the subspace normalizers): none in script.
 Units are script units; execution compute mass = units / 100; a block holds 500,000 (one transaction may
 use a whole block: compute 500,000, transient 1,000,000).
@@ -38,9 +39,9 @@ BLOCK = 500_000
 TABLE_PICK = 131_072 + 16_384  # one copy of each lookup table per batch of products (table form)
 # sites whose products are chained or elementwise (OpFieldBitProduct); the rest are inner products (OpFieldDot)
 CHAIN = {"eq_eval", "padding_weight", "index_mle", "whir induced_weight", "powers", "whir terminal weights", "whir subspace", "eq_kernel"}
-# PLACEHOLDERS (proto benchmark, uncommitted)
-KECCAK_BLOCK, MERKLE_PER_HASH = 600, 100
-BIN_ADD, BIN_MUL = 40, 150
+# the prototype's measured prices (bench/proto/RESULTS.md)
+KECCAK_F_OP, KECCAK_BLOCK, KECCAK256_FIXED, MERKLE_PER_HASH, OUT32 = 2_000, 3_000, 1_000, 100, 32
+BIN_MUL = 250
 
 
 def counts(rate, bytecode_pass=True):
@@ -91,6 +92,7 @@ single = {k: int(v) for k, v in re.findall(r"(OpFieldMul E|OpFieldMul K|OpFieldA
 kparts = (res / "leanvm-parts.txt").read_text()
 keccak = {f: int(re.search(rf"level 0 .*? {f} units=.*?units_per_keccak_f=(\d+)", kparts).group(1)) for f in ["Base", "Gather"]}
 
+lookup = {m.group(1): float(m.group(2)) for m in re.finditer(r"^LOOKUP (\w+) \|.*? per_lookup=([\d.]+)", field, re.M)}
 tensor, row = "fold weights", "row fold"
 ADD_E, ADD_K = single["OpXor E"] + 2 * 24, 2 + 3 * 8
 
@@ -101,7 +103,7 @@ def marginal(p, n):
     return (p["units"] - p["batches"] * TABLE_PICK + p["patterns"]) / n
 
 
-def elem(muls):  # a vector element on the fast path (placeholder prices in the opcodes' generic formula)
+def elem(muls):  # a vector element on the fast path (the prototype's prices in the opcodes' generic formula)
     return 10 + 44 * muls * BIN_MUL // 80
 
 
@@ -142,16 +144,17 @@ def verifier(c, fast, have, perm_opcode=False, native_hash=True):
             rows["products"] = rows.get("products", 0) + n * p
     free_sums = vec or table
     rows["additions"] = c["E+E chain"] * ADD_E + (0 if free_sums else c["E+E inner"] * ADD_E) + c["K+K"] * ADD_K
-    rows["bytecode lookups"] = c["lookups"] * ((5 + 24 + 2 + 5 * 24) if "Gather" in have else (3072 + 24 + ADD_E))
+    ways = ["Piece", "Payload"] + (["Gather"] if "Gather" in have else [])
+    rows["bytecode lookups"] = c["lookups"] * min(lookup[w] for w in ways)
     if table:
         rows["table copies"] = 3 * c["keccak transcript"] * TABLE_PICK  # three batches per transcript permutation (model)
-    rows["transcript Keccak-f"] = c["keccak transcript"] * (KECCAK_BLOCK if perm_opcode else keccak["Gather" if "Gather" in have else "Base"])
+    rows["transcript Keccak-f"] = c["keccak transcript"] * (KECCAK_F_OP if perm_opcode else keccak["Gather" if "Gather" in have else "Base"])
     if not native_hash:
         rows["Merkle Keccak-f in script"] = (c["keccak leaf"] + c["keccak pair"]) * keccak["Gather" if "Gather" in have else "Base"]
     elif "MerkleMultiVerify" in have:  # shared nodes hashed once, 100 units per hash
         rows["Merkle Keccak-256"] = (c["keccak leaf"] + c["keccak pair"]) * KECCAK_BLOCK + (c["queries"] + c["keccak pair"]) * MERKLE_PER_HASH
     else:  # one OpHashChain per path
-        rows["Merkle Keccak-256"] = (c["keccak leaf"] + c["path hashes"]) * KECCAK_BLOCK
+        rows["Merkle Keccak-256"] = (c["keccak leaf"] + c["path hashes"]) * KECCAK_BLOCK + c["queries"] * (KECCAK256_FIXED + OUT32)
     return rows
 
 
@@ -174,13 +177,13 @@ def main():
     for name, p in GENERIC.items():
         print(f"  generic {name:7} E x E {p['ee']:>12,.0f}  E x K {p['ek']:>12,.0f}  K x K {p['kk']:>10,.0f}")
     for name, p in FAST.items():
-        print(f"  fast    {name:7} E x E {p['ee']:>12,.0f}  E x K {p['ek']:>12,.0f}  K x K {p['kk']:>10,.0f}   (placeholder)")
-    print(f"  Keccak-f in script: {keccak['Base']:,} (base), {keccak['Gather']:,} (OpGather unpacking); native: {KECCAK_BLOCK} per block (placeholder)")
+        print(f"  fast    {name:7} E x E {p['ee']:>12,.0f}  E x K {p['ek']:>12,.0f}  K x K {p['kk']:>10,.0f}   (prototype)")
+    print(f"  Keccak-f in script: {keccak['Base']:,} (base), {keccak['Gather']:,} (OpGather unpacking); native: {KECCAK_BLOCK:,} per block, OpKeccakF1600 {KECCAK_F_OP:,} (prototype)")
     for rate in [4, 2]:
         c = counts(rate)
         print(f"\nrate 1/{2 ** rate}: proof {c['proof bytes']:,} bytes; " + ", ".join(f"{k} {c[k]:,}" for k in sorted(c)))
         for fast in (False, True):
-            print(f" {'binary fast path (placeholder prices)' if fast else 'generic binary prices (today)'}, native Keccak-256 for the Merkle trees:")
+            print(f" {'binary fast path (prototype prices)' if fast else 'generic binary prices'}, native Keccak-256 for the Merkle trees:")
             base = show("#1195 base opcodes", verifier(c, fast, set()))
             show("all 7, every Keccak-f in script (no hash opcode)", verifier(c, fast, ALL7, native_hash=False))
             all7 = show("all 7", verifier(c, fast, ALL7))
@@ -199,9 +202,9 @@ def main():
 
 def one_transaction():
     """Steps toward one transaction (compute 500,000, transient 1,000,000), all 7 opcodes, a native hash and
-    the binary fast path (placeholder prices); every step past the first is a model. Transient counts the
+    the binary fast path (prototype prices); every step past the first is a model. Transient counts the
     proof (and the bytecode the pass reads), 4 per byte; the verifier script's own bytes are not counted."""
-    print("\none transaction: all 7, native hash, binary fast path (placeholder prices); compute / transient (proof bytes only)")
+    print("\none transaction: all 7, native hash, binary fast path (prototype prices); compute / transient (proof bytes only)")
     print(f"  {'rate':6} {'queries':22} {'proof B':>8} {'prover peak':>11} | {'as is':>17} | {'+ Keccak-f opcode':>17} | "
           f"{'+ bytecode commitment':>28} | {'+ Karatsuba kernel':>18}")
     for rate in [1, 2, 3, 4]:
@@ -228,17 +231,13 @@ def one_transaction():
               f"{cell(s3, c['proof bytes'] + open_bytes)}")
 
 
-lookup = {m.group(1): float(m.group(2)) for m in re.finditer(r"^LOOKUP (\w+) \|.*? per_lookup=([\d.]+)", field, re.M)}
 NOGATHER = dict(ee=part[(tensor, "VectorNoGather")]["per"], ek=part[(row, "VectorNoGather")]["per"],
                 kk=part[(row, "VectorNoGather")]["per"] / 3)
 THREE = {"Dot", "Gather", "BitProduct"}
-# the hash, native, for the note only (bench/proto/RESULTS.md): OpKeccakF1600 for the transcript, OpKeccak256
-# for the leaves and OpHashChain with the Keccak tag per path (OpMerkleMultiVerify is not one of the three)
-KECCAK_F_OP, KECCAK_BLOCK_OP, KECCAK256_FIXED, OUT32 = 2_000, 3_000, 1_000, 32
 
 
 def field_parts(c, have):
-    """Units of leanVM's field arithmetic with #1195's opcodes and those of the three in `have`, at today's
+    """Units of leanVM's field arithmetic with #1195's opcodes and those of the three in `have`, at the
     generic binary prices; the hash is left out. Products at the per-product price of the scripted parts
     (the cheapest form `have` allows); additions, the bytecode pass's lookups and the table copies counted."""
     vec = "Dot" in have or "BitProduct" in have
@@ -269,14 +268,15 @@ def field_parts(c, have):
 
 
 def native_hash(c):
-    """Units of the hash with native Keccak opcodes (prototype prices), for the note."""
-    leaves = c["queries"] * (KECCAK256_FIXED + OUT32) + c["keccak leaf"] * KECCAK_BLOCK_OP
-    paths = c["path hashes"] * KECCAK_BLOCK_OP + c["queries"] * OUT32
+    """Units of the hash with the prototype's Keccak opcodes (OpKeccakF1600 for the transcript, OpKeccak256 for
+    the leaves, OpHashChain with the Keccak tag per path; OpMerkleMultiVerify is not one of the three)."""
+    leaves = c["queries"] * (KECCAK256_FIXED + OUT32) + c["keccak leaf"] * KECCAK_BLOCK
+    paths = c["path hashes"] * KECCAK_BLOCK + c["queries"] * OUT32
     return c["keccak transcript"] * KECCAK_F_OP + leaves + paths
 
 
 def against_three():
-    print("\nagainst the three (field parts only: the hash native and left out; today's generic binary prices)")
+    print("\nagainst the three (field parts only: the hash native and left out; generic binary prices)")
     print("  unit prices: products " + ", ".join(f"{n} E x E {p['ee']:,.0f} E x K {p['ek']:,.0f}" for n, p in
                                                  [("base", GENERIC["base"]), ("vector", GENERIC["vector"]),
                                                   ("vector without OpGather", NOGATHER), ("table", GENERIC["table"])]))
@@ -297,6 +297,11 @@ def against_three():
         print(f"    base opcodes only        {mass(t0 - t3) / 1e6:+12,.3f}M compute mass")
         print(f"  hash, native (OpKeccakF1600, OpKeccak256, OpHashChain with Keccak-256; not in the totals): "
               f"{mass(native_hash(c)) / 1e6:,.3f}M compute mass")
+        w0 = t3 + native_hash(c)
+        w1 = sum(verifier(c, True, THREE, perm_opcode=True).values())
+        print(f"  whole verifier, the three and the Keccak opcodes (model): {mass(w0) / 1e6:,.2f}M compute mass "
+              f"({mass(w0) / BLOCK:,.1f} blocks); with the binary fast path (prototype prices) {mass(w1) / 1e6:,.2f}M "
+              f"({mass(w1) / BLOCK:,.1f} blocks)")
 
 
 if __name__ == "__main__":

@@ -3,8 +3,9 @@
 
 Prover-side changes are allowed (as for Stwo); the on-chain verifier checks SP1's own final
 proof (no wrapping into another system). The verifier side assumes the 7 opcodes, a native
-Poseidon2 opcode (its price a placeholder until bench/proto/RESULTS.md gives one) and a
-2x3 fast-path shape for KoalaBear^6. Every number below is a model built on:
+Poseidon2 opcode (the prototype's measured price, bench/proto/RESULTS.md) and a 2x3 fast-path
+shape for KoalaBear^6 (model prices; the prototype's measured shape is close: 7,324 per product,
+230 per Dot element without operand reads). Every number below is a model built on:
   - soundness_sp1.py's rounds (the rule of pqhf's soundness.py), extended with the FRI fold
     arity and the final polynomial's size, and the union bound over the recursion chain;
   - SP1's measured counts and parts (results/), scaled as stated per step.
@@ -27,12 +28,12 @@ LOG_P = SS.LOG_P
 COMPUTE, TRANSIENT = 500_000, 1_000_000
 
 # ---------------------------------------------------------------- prices (units)
-# Poseidon2: a native permutation opcode, PLACEHOLDER priced as OpBlake2s on 64 bytes (1,500 +
-# 900), plus about 150 units to move its operands; inside a multi-opening opcode (as
-# OpMerkleMultiVerify for byte hashes: 5,000 per call, 100 per hash, 900 per 64-byte block) a
-# node or a sponge block costs 1,000.
-P2_CALL = int(os.environ.get("P2_OPCODE_UNITS", 2400)) + 150
-P2_NODE = int(os.environ.get("P2_NODE_UNITS", 1000))
+# Poseidon2: the prototype's OpPoseidon2 (8,140 units per permutation, measured) plus about 150
+# units to move its operands; inside a multi-opening opcode (as the prototype's OpMerkleMultiVerify
+# with a Poseidon2 tag: 5,000 per call, the permutation + 100 per hash) a node or a sponge block
+# costs 8,240.
+P2_CALL = int(os.environ.get("P2_OPCODE_UNITS", 8140)) + 150
+P2_NODE = int(os.environ.get("P2_NODE_UNITS", 8240))
 MULTI_FIXED = 5000
 # KoalaBear^6 with a 2x3 fast-path shape (summarize128.py's fast6 model): OpFieldDot elements
 DOT, DOTB, FDOT, MUL = 295, 172, 138, 7318
@@ -173,7 +174,7 @@ STEPS = [
 
 
 def main():
-    ph = "PLACEHOLDER" if "P2_OPCODE_UNITS" not in os.environ else "given"
+    ph = "prototype, measured" if "P2_OPCODE_UNITS" not in os.environ else "given"
     print(f"Poseidon2 opcode: {P2_CALL:,} units per call ({ph}), {P2_NODE:,} per node in a multi-opening; "
           f"inner layers {INNER[0]:.1f} / {INNER[1]:.1f} proven bits")
     cfg = dict(BASE)

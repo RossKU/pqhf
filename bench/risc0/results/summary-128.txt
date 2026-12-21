@@ -47,10 +47,10 @@ Field parts, seven form, units per call (native measured on the seal; BabyBear^6
    U values at z (once)             Deg4  5,650,124  2x2    875,886  x^6 11,893,400  3x2  1,169,837
    constraint polynomial (once)     Deg4 16,606,457  2x2  6,234,330  x^6 29,849,655  3x2  8,155,096
 
-(b) Native Poseidon2 opcode, PLACEHOLDER price 2,850 units per permutation (+96 pushed bytes);
+(b) Native Poseidon2 opcode, 14,100 units per permutation (+96 pushed bytes);
     script around it measured: 347 units and 58 bytes per two-to-one hash, 212 units and 12 bytes per sponge block, 315 units and 111 bytes per opening
-    native parameters: Poseidon2 0.19M + field parts and rest 0.54M = 0.73M compute mass (execution; was 73.7M)
-    128 proven bits, blowup 4, 132 queries: Poseidon2 and Merkle paths 0.468M + field parts and rest 0.637M = 1.105M compute mass (execution; was 184.2M). Fit in one transaction, by blowup and with prover changes: onetx.py
+    native parameters: Poseidon2 0.83M + field parts and rest 0.54M = 1.37M compute mass (execution; 73.7M with Poseidon2 in script)
+    128 proven bits, blowup 4, 132 queries: Poseidon2 and Merkle paths 2.077M + field parts and rest 0.637M = 2.714M compute mass (execution; 184.2M with Poseidon2 in script). Fit in one transaction, by blowup and with prover changes: onetx.py
 Without one of the 7, hash native, 128 proven bits (compute mass, 3x2 prices): blowup 4 (132 queries) and blowup 128 (39 queries)
    OpFieldDot           +6.726M   +3.143M
    OpGather             +0.064M   +0.075M

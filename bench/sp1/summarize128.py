@@ -264,19 +264,17 @@ for b in range(2, 8):
           f"{pb:>12,.0f} {4 * pb / TBLOCK:>8.1f} bl. {2**(b - 2):>14}x")
 
 # ---------------------------------------------------------------- with a native Poseidon2 opcode (model)
-# Price per permutation: from bench/proto/RESULTS.md (pqhf-proto, branch bench-proto) once it is
-# committed; until then a PLACEHOLDER: OpBlake2s on a 64-byte input (1,500 fixed + 900 per block).
+# Price per permutation: the prototype's measured 8,140 units (bench/proto/RESULTS.md).
 # Override with P2_OPCODE_UNITS=<units>. Around each call the Merkle script still reads the
 # sibling, picks the side by the index bit and joins the halves: about 150 units and 16 script
 # bytes per permutation (model).
 import os  # noqa: E402
 
-P2_OPCODE = int(os.environ.get("P2_OPCODE_UNITS", 1500 + 900))
-P2_PLACEHOLDER = "P2_OPCODE_UNITS" not in os.environ
+P2_OPCODE = int(os.environ.get("P2_OPCODE_UNITS", 8140))
 P2_MOVE, P2_SCRIPT_BYTES = 150, 16
 print()
 print(f"128 proven bits with a native Poseidon2 opcode at {P2_OPCODE:,} units per permutation"
-      f"{' (PLACEHOLDER: OpBlake2s on 64 bytes)' if P2_PLACEHOLDER else ''} + {P2_MOVE} around it (model)")
+      f" + {P2_MOVE} around it (model)")
 print(f"{'blowup':>7} {'Poseidon2 part':>15} {'field, 2x3 generic':>19} {'total':>16} {'field, 2x3 fast shape':>22} {'total':>16} {'transient (proof + script)':>27} fits?")
 for b in range(2, 8):
     q = SS.queries_for(128.0, b, POW, 6)

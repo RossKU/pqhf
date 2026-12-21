@@ -10,8 +10,9 @@ challenge-dependent values are witnesses checked with one OpFieldMul in both col
 proof-independent ones are constants). Additions are OpXor (40 units with their stack moves),
 free inside OpFieldDot. Hashing as measured (OpSHA256 Merkle openings, transcript squeezes).
 Two separate lines: GF(2^128) products by OpGather byte-table lookups (measured per product in a
-batch of 127, plus two table copies per challenge, since a round's products wait for it) and a
-binary fast path (placeholder price).
+batch of 127, plus two table copies per challenge, since a round's products wait for it) and the
+prototype's binary fast path (bench/proto/RESULTS.md: 3,516 units per OpFieldMul, 340 per OpFieldDot
+element over GF(2^128)).
 """
 import math
 import re
@@ -23,7 +24,7 @@ MUL, DOT = 2_536_718, 1_393_665  # OpFieldMul, one more OpFieldDot element, GF(2
 ADD = 40
 CONST_INV = 32
 TABLE_COPY = (2 << 16) + 16 * 256 * 16  # picking the two lookup tables for a batch: 1 unit per byte
-FAST_MUL, FAST_DOT = 4_918, 235  # placeholder: KoalaBear^4 2x2 on the 31-bit fast path
+FAST_MUL, FAST_DOT = 3_516, 340  # the prototype's binary fast path over GF(2^128), measured
 
 parts = (res / "flock-parts.txt").read_text()
 m_sha = int(re.search(r"Merkle opening, OpSHA256/OpCat.*?base\s+(\d+) units", parts).group(1))
@@ -68,7 +69,7 @@ for fn, name in (("flock-counts-256-slim-x0.txt", "Slim (rate 1/4, the largest b
     table = P * TABLE + 2 * draws * TABLE_COPY + inv * TABLE + T["adds"] * ADD + hashing
     put("products by OpGather tables (measured price, model total)", table)
     put("  without OpGather: back to OpFieldDot (model)", vec - table)
-    put("binary fast path, + the three (model, placeholder 235)", P * FAST_DOT + inv * FAST_MUL + max(T["adds"] - P, 0) * ADD + hashing)
+    put("binary fast path, + the three (model, prototype prices)", P * FAST_DOT + inv * FAST_MUL + max(T["adds"] - P, 0) * ADD + hashing)
     put("  of which the R1CS matrix evaluation (its O(nnz) additions)", mx["adds"] * ADD)
     print(f"  hashing {hashing / 1e6:.2f}M units ({100 * hashing / vec:.4f}% of the vector total); "
           f"Dot+BitProduct save {100 * (1 - vec / base):.1f}%; a table product {MUL / TABLE:.0f}x cheaper than OpFieldMul, {DOT / TABLE:.0f}x than a Dot element")

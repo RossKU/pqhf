@@ -4,8 +4,8 @@ A model built from the parts measured on the real seal (all numbers here are a m
 
 Assumed on the Kaspa side: the 7 opcodes, the 31-bit fast path with the 3x2 shape over
 BabyBear, and a native Poseidon2 (BabyBear, width 24) usable as a hash of OpMerkleMultiVerify
-and OpHashChain. Its price is a PLACEHOLDER (OpBlake2s's 1,500 plus 900 per 64 bytes scaled to
-the 96-byte state = 2,850 units) until a measured price exists (first argument overrides).
+and OpHashChain, at the prototype's measured price (bench/proto/RESULTS.md: 14,100 units per
+permutation, 100 more per hash inside OpMerkleMultiVerify; the first argument overrides it).
 
 Limits: one transaction, compute mass 500,000 (execution units / 100 plus 1 per byte) and
 transient mass 1,000,000 (4 per byte), so at most 250,000 bytes.
@@ -26,7 +26,7 @@ import soundness128 as SND  # noqa: E402
 
 here = Path(__file__).resolve().parent
 res = here / "results"
-P2 = int(sys.argv[1]) if len(sys.argv) > 1 else 1500 + 900 * 96 // 64
+P2 = int(sys.argv[1]) if len(sys.argv) > 1 else 14_100
 D = 6                     # BabyBear^6, 3x2 tower
 
 # ---------------------------------------------------------------- measured inputs
@@ -161,7 +161,7 @@ def table(name, **kw):
 
 
 def main():
-    print(f"Native Poseidon2 price: {P2:,} units per permutation" + (" (PLACEHOLDER)" if len(sys.argv) < 2 else ""))
+    print(f"Native Poseidon2 price: {P2:,} units per permutation" + (" (prototype, measured)" if len(sys.argv) < 2 else ""))
     print(f"Measured parts at BabyBear^6 3x2 (units): DEEP-ALI {DEEP:,.0f}, FRI fold {FOLD:,.0f}, final polynomial {FINAL:,}, "
           f"U values {U_AT_Z:,.0f}, constraint polynomial {POLY:,} (witnessed) / {POLY_LAYERED_U:,.0f} (layered, model)")
     print()
