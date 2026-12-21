@@ -17,7 +17,10 @@ Specification: [stwo-one-transaction.md](stwo-one-transaction.md#the-opcodes). C
 - Prime fields (Stwo, RISC Zero, SP1): Dot saves the most, then BitProduct, then Gather.
 - Binary fields (leanVM, Flock): Gather saves the most, by doing each field product as byte-table lookups (about 1/100 to 1/190 of `OpFieldMul`). Dot and BitProduct go unused at the generic binary prices; they pay off there only with a binary fast path.
 
-What each system needs besides the three (mostly its own hash) is in [opcode-additions.md](opcode-additions.md).
+Beyond the three:
+
+- **What a Stwo-only view misses:** each system's own hash (Poseidon2 for RISC Zero and SP1, Keccak for leanVM), a fast path for binary fields, and the degree-4 field shape of RISC Zero and SP1. Even with these, none of the four other verifiers fits one transaction *(model)* ([opcode-additions.md](opcode-additions.md)).
+- **The other four of the seven** save little outside Stwo; the largest saving is OpFieldFold's 0.18M for RISC Zero. For inverses, witness values checked by multiplication take less compute than OpFieldBatchInv in RISC Zero and Flock ([table](opcode-additions.md#the-other-four-of-the-seven)).
 
 ## Systems and proofs
 
