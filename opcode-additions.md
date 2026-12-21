@@ -4,7 +4,7 @@ A companion to [opcode-generality-benchmark.md](opcode-generality-benchmark.md),
 
 ## What each system needs
 
-On top of #1195 and the three opcodes (about 390 lines, already proposed for Stwo). "Required" is what the system cannot do without; "optional" only makes it cheaper.
+On top of #1195 and the three opcodes (271 lines by themselves, measured; about 390 in the Stwo branch, with the changes they share there). "Required" is what the system cannot do without; "optional" only makes it cheaper.
 
 | System | Required | Optional | Consensus lines beyond the three |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ The three opcodes need no change for any of them: the field is described by the 
 
 | Change | Rust lines added | Serves | Unit cost before → after (units) |
 | --- | --- | --- | --- |
-| Dot, Gather, BitProduct | about 390 | all five systems | see [stwo-opcode-tradeoffs.md](stwo-opcode-tradeoffs.md) |
+| Dot, Gather, BitProduct | 271 (about 390 in the Stwo branch) | all five systems | see [stwo-opcode-tradeoffs.md](stwo-opcode-tradeoffs.md) |
 | Using them over BabyBear, KoalaBear, GF(2^64)^3, GF(2^128) | 0 | RISC Zero, SP1, leanVM, Flock | — |
 | 31-bit speedup of the field arithmetic | about 540 | M31, BabyBear, KoalaBear (shapes 2, 3, 2×2, 3×2) | see [stwo-opcode-tradeoffs.md](stwo-opcode-tradeoffs.md) |
 | Degree-4 fast-path shape (x^4 = w), prototype | 3 | RISC Zero, SP1 | extension product 5,766 → 4,436; Dot element 1,577 → 158 |
