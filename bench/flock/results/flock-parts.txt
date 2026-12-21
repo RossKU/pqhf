@@ -1,0 +1,13 @@
+Flock verifier parts as Kaspa scripts (units; compute mass = units / 100; block 500,000 compute)
+sumcheck round, GF(2^128)                         per round  base      7623431 units (     79 B script)  vector      4201371 units (    83 B script)  saved  44.9%
+sumcheck round, GF(2^256)                         per round  base     27918281 units (    224 B script)  vector     13972749 units (   198 B script)  saved  50.0%
+L0 row combination, 2 queries x 46 lanes          per query  base    238741115 units (   1952 B script)  vector    131012197 units (    44 B script)  saved  45.1%
+eq weight at an index (7 factors)                per weight  base     15234511 units (    169 B script)  vector      8379479 units (   163 B script)  saved  45.0%
+inverse, witness + OpFieldMul vs BatchInv (8)    per inverse  base      2538411 units (     33 B script)  vector      4357147 units (     5 B script)  saved -71.6%
+inverse, #1195 OpFieldInv vs BatchInv (8)       per inverse  base    639490983 units (     31 B script)  vector      4357147 units (     5 B script)  saved  99.3%
+Merkle opening, OpSHA256/OpCat vs MultiVerify (4)    per opening  base         9490 units (    132 B script)  vector        36604 units (    56 B script)  saved -285.7%
+Merkle opening, OpHashChain vs MultiVerify (4)    per opening  base        18589 units (     51 B script)  vector        36604 units (    56 B script)  saved -96.9%
+transcript squeeze 3: 4576 bytes absorbed, 16 bytes out: 31259 units, 51 B script
+transcript largest squeeze: 19216 bytes absorbed, 1904 bytes out: 3557725 units, 820 B script
+OpFieldReduce on GF(2^128): InvalidState("reduce needs a non-binary base field")
+OpFieldFold over GF(2^128) gives (e + o)(1 + alpha t), symmetric in e and o: true (Ligerito needs e + r (e + o))

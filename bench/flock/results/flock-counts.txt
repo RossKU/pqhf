@@ -1,6 +1,0 @@
-Flock BLAKE3 batch: 1024 compressions, proof 319524 bytes (bincode) + commitment 4145 bytes, verified in 31.583456ms; 8 proofs with one byte changed are rejected
-phase                                     F128 muls     invs  leaf hash   leaf compr  pair hash  squeezes   sq. bytes    pow
-start                                             0        0          0            0          0         0           0      0
-PIOPs: zerocheck and lincheck                 51403      278          0            0          0        63        1744     31
-lincheck matrix evaluation                        0        0          0            0          0         0           0      0
-PCS opening: ring switch and Ligerito        299381      155        442         3918       1854       200       13232     88
