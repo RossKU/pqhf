@@ -12,6 +12,7 @@ All five systems use them unchanged, with no consensus code added for any system
 
 - Which one matters depends on the field. Over prime fields (Stwo, RISC Zero, SP1) Dot saves the most, then BitProduct. Over binary fields (leanVM, Flock) Gather saves the most: a GF(2^64)^3 or GF(2^128) product done as byte-table lookups with Gather costs about 1/100 of `OpFieldMul`.
 - What each system needs beyond the three is a native opcode for its own hash: BLAKE2s (Stwo), Poseidon2 (RISC Zero, SP1), the Keccak-f permutation (leanVM). Flock's Merkle trees can use SHA-256, which Kaspa already has. Their sizes and prices: [opcode-additions.md](opcode-additions.md).
+- For Stwo, the three alone, without the 31-bit speedup, verify #1195's 96-conjectured-bit proof in one transaction ([stwo-opcode-tradeoffs.md](stwo-opcode-tradeoffs.md#the-three-alone-without-the-speedup)).
 
 ## Systems and proofs
 
@@ -43,19 +44,6 @@ Compute mass, execution only; a block holds 500,000.
 - SP1: the scripted parts only (Basefold folds, batched openings, jagged sumcheck); the jagged evaluation, LogUp GKR and zerocheck are not included.
 - leanVM: rate 1/16. Scripted: the eq evaluation, the WHIR fold weights and a WHIR row fold, whose prices are applied to all 242,765 products. Counted at measured unit prices: the bytecode pass's 2.4M weight lookups (on a synthetic table of the real size; 2.8M) and the additions. The table copies are a model (4.3M). The native Keccak opcodes would add 0.13M. Details: [bench/leanvm/RESULTS.md](bench/leanvm/RESULTS.md).
 - leanVM and Flock: Dot and BitProduct do a product at the same price, so removing one moves the work to the other; with Gather doing the products as table lookups, Dot and BitProduct add little (for leanVM nothing: its table form uses neither).
-
-## The three alone, for Stwo
-
-#1195 plus only `OpFieldDot`, `OpGather` and `OpFieldBitProduct`, without the 31-bit speedup (measured; every run accepts the proof and rejects 10 tampered variants):
-
-| Proof | Compute | Transient | One transaction |
-| --- | --- | --- | --- |
-| blowup 2^7, 10 queries, query PoW 26 (96 bits by Stwo's own count) | 405,673 | 578,812 | fits (18.9% compute left) |
-| the same, 13 queries | 486,815 | 709,380 | fits (2.6% left) |
-| the same, 14 queries | 513,781 | 752,844 | does not fit |
-| #1195's fixture (blowup 2, 70 queries) | 2,289,016 | 4,460,584 | does not fit (11 of its 70 queries fit) |
-
-With the 31-bit speedup (step 1 of [stwo-opcode-tradeoffs.md](stwo-opcode-tradeoffs.md)) the same script fits up to 19 queries. The three opcodes and the vector code they share are 271 lines; the measured engine also carries 73 lines of changes to #1195's existing field code (Barrett reduction, a fixed charge, recalibrated prices), which the three do not need. Details: [bench/stwo/RESULTS-nospeed.md](bench/stwo/RESULTS-nospeed.md).
 
 ## Details
 

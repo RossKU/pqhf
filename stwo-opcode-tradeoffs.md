@@ -35,6 +35,19 @@ Step 1's query count is measured with the replacement script of [bench/stwo/RESU
 
 The 7 opcodes add about 690 lines in all.
 
+## The three alone, without the speedup
+
+#1195 plus only `OpFieldDot`, `OpGather` and `OpFieldBitProduct`, without the 31-bit speedup (measured; every run accepts the proof and rejects 10 tampered variants):
+
+| Proof | Compute | Transient | One transaction |
+| --- | --- | --- | --- |
+| blowup 2^7, 10 queries, query PoW 26 (96 bits by Stwo's own count) | 405,673 | 578,812 | fits (18.9% compute left) |
+| the same, 13 queries | 486,815 | 709,380 | fits (2.6% left) |
+| the same, 14 queries | 513,781 | 752,844 | does not fit |
+| #1195's fixture (blowup 2, 70 queries) | 2,289,016 | 4,460,584 | does not fit (11 of its 70 queries fit) |
+
+With the 31-bit speedup (step 1 above) the same script fits up to 19 queries. The three opcodes and the vector code they share are 271 lines; the measured engine also carries 73 lines of changes to #1195's existing field code (Barrett reduction, a fixed charge, recalibrated prices), which the three do not need. Details: [bench/stwo/RESULTS-nospeed.md](bench/stwo/RESULTS-nospeed.md).
+
 ## Opcodes
 
 "Without it" is the extra compute mass when only that opcode is removed from all 7, for the 128.1-bit proof (the margin is 17K).
