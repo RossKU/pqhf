@@ -1,0 +1,8 @@
+RISC Zero Merkle openings, Poseidon2 tag 6: 350 openings, per opening units=219017 perms=15.0 units_per_perm=14601 script_bytes=1662 transient_mass=7465
+SP1 basefold: Merkle, input openings, Poseidon2 tag 5: 2 openings, per opening units=237070 perms=28.0 units_per_perm=8466 script_bytes=1665 transient_mass=7476
+SP1 basefold: Merkle, fold openings, Poseidon2 tag 5: 20 openings, per opening units=108893 perms=12.5 units_per_perm=8711 script_bytes=1186 transient_mass=5563
+leanVM Merkle openings, level 0, Keccak-256 tag 4: 112 openings, per opening units=87832 perms=26.0 units_per_perm=3378 script_bytes=1267 transient_mass=5884
+leanVM Merkle openings, level 1, Keccak-256 tag 4: 45 openings, per opening units=81412 perms=24.0 units_per_perm=3392 script_bytes=1107 transient_mass=5244
+leanVM Merkle openings, level 2, Keccak-256 tag 4: 28 openings, per opening units=78248 perms=23.0 units_per_perm=3402 script_bytes=1075 transient_mass=5116
+leanVM Merkle openings, level 3, Keccak-256 tag 4: 21 openings, per opening units=75084 perms=22.0 units_per_perm=3412 script_bytes=1043 transient_mass=4988
+leanVM Merkle openings, level 4, Keccak-256 tag 4: 16 openings, per opening units=71920 perms=21.0 units_per_perm=3424 script_bytes=1011 transient_mass=4860
