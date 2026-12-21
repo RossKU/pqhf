@@ -2,9 +2,10 @@
 """SP1 at its native parameters (measured parts x counts) and at 128 proven bits (model).
 
 Native: the compressed proof as SP1 makes it (recursion FRI config: blowup 4, 124 queries,
-16-bit PoW, KoalaBear^4). 128 proven bits: the same proof shape with SP1's own query rule
-(unique-decoding FRI, `unique_decoding_queries` in sp1-primitives) at a 128-bit target and
-an extension field big enough for the field-dependent rounds (KoalaBear^6 as a 2x3 tower).
+16-bit PoW, KoalaBear^4). 128 proven bits: the parameters soundness_sp1.py finds with the
+rule of pqhf's soundness.py (Johnson regime, ethSTARK grinding, union bound over the chain)
+and KoalaBear^6 as a 2x3 tower: blowup 4 and 117 queries (main), blowup 16 and 59 queries
+(cheaper to verify); SP1's own unique-decoding rule (166 queries) is kept as a note.
 SP1 cannot prove at that strength (its recursion circuits fix the field and the query
 count), so the 128-bit column takes the parts measured on the native proof and scales the
 counts: a model. Units are script units; execution compute mass is units / 100; a block
@@ -12,7 +13,11 @@ holds 500,000 compute mass and 1,000,000 transient mass (4 per transaction byte)
 """
 import math
 import re
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import soundness_sp1 as SS  # noqa: E402
 
 here = Path(__file__).resolve().parent
 res = here / "results"
@@ -85,8 +90,11 @@ LOG_BLOWUP, POW = 2, 16
 rho = 2.0 ** -LOG_BLOWUP
 per_query_bits = -math.log2(0.5 + rho / 2)          # SP1's unique-decoding rule
 q_native = math.ceil((100 - POW) / per_query_bits)   # SP1_TARGET_BITS_OF_SECURITY = 100
-q128 = math.ceil((128 - POW) / per_query_bits)
+q_ud = math.ceil((128 - POW) / per_query_bits)
 assert q_native == 124
+native_bits = SS.chain(2, 124, POW, 4)[0]
+q128 = SS.queries_for(128.0, 2, POW, 6)              # main: SP1's blowup 4
+q128_b16 = SS.queries_for(128.0, 4, POW, 6)          # blowup 16
 LOG_N = 22                                           # codeword length 2^22 (2^20 rows, blowup 4)
 FOLDS = 20
 
@@ -104,20 +112,38 @@ bits6 = 6 * math.log2(P)
 merkle = phase["basefold: Merkle, input openings"]["poseidon2"] + phase["basefold: Merkle, fold openings"]["poseidon2"]
 fixed = total["poseidon2"] - merkle
 per_query4 = merkle / q_native                          # 56 input-opening + 250 fold-opening permutations
-# degree 6: a fold leaf holds 12 base elements, two sponge blocks instead of one
-per_query6 = per_query4 + FOLDS
+# degree 6: a fold leaf holds 12 base elements, two sponge blocks instead of one; each more bit
+# of blowup deepens the two input trees and the 20 fold trees by one level
+def per_query6(b):
+    return per_query4 + FOLDS + (2 + FOLDS) * (b - LOG_BLOWUP)
+
+
 EF_PHASES = ["LogUp GKR", "zerocheck", "jagged: column claims", "jagged: sumcheck", "jagged: jagged evaluation",
              "stacked: batch evaluations", "basefold: sumcheck and challenges"]
 fixed_ef = sum(phase[p]["poseidon2"] for p in EF_PHASES)
-fixed6 = fixed - fixed_ef + 1.5 * fixed_ef + (q128 - q_native) / 8   # extension elements absorbed as 6 words, more query samples
-perms128 = round(fixed6 + per_query6 * q128)
+def fixed6(q):
+    # extension elements absorbed as 6 words instead of 4; query samples, 8 per permutation
+    return fixed - fixed_ef + 1.5 * fixed_ef + (q - q_native) / 8
+
+
+def perms(q, b):
+    return round(fixed6(q) + per_query6(b) * q)
+
+
+perms128 = perms(q128, 2)
 
 # proof bytes: per query, the input openings (86 values and two 22-level paths) and the fold
 # openings (two extension values and a path per round); the rest scales with the extension degree
 per_query_bytes4 = 86 * 4 + 2 * 22 * 32 + sum(8 * 4 + d * 32 for d in range(2, 22))
-per_query_bytes6 = per_query_bytes4 + FOLDS * 4 * 4
 rest_bytes = proof_bytes - q_native * per_query_bytes4
-bytes128 = q128 * per_query_bytes6 + 1.5 * rest_bytes
+
+
+def proof_bytes6(q, b):
+    per = per_query_bytes4 + FOLDS * 4 * 4 + (2 + FOLDS) * 32 * (b - LOG_BLOWUP)
+    return q * per + 1.5 * rest_bytes
+
+
+bytes128 = proof_bytes6(q128, 2)
 
 
 # ---------------------------------------------------------------- totals
@@ -164,13 +190,19 @@ def blocks(u):
     return m(u) / BLOCK
 
 
-print(f"SP1 query rule (unique decoding, blowup 4, {POW}-bit PoW): {per_query_bits:.3f} bits per query; "
-      f"100 bits -> {q_native} queries (as built), 128 bits -> {q128} queries")
-print(f"field-dependent rounds (model): KoalaBear^4 ({bits4:.1f} bits) -> {field_rounds_bits(bits4):.1f} bits; "
+print(f"Shared rule (soundness_sp1.py: Johnson regime, chain of 3): native proof {native_bits:.1f} proven bits; "
+      f"128 bits with KoalaBear^6 and {POW}-bit PoW: {q128} queries at blowup 4, {q128_b16} at blowup 16")
+print(f"SP1's own rule (unique decoding, blowup 4, {POW}-bit PoW): {per_query_bits:.3f} bits per query; "
+      f"100 bits -> {q_native} queries (as built), 128 bits -> {q_ud} queries")
+print(f"field-dependent rounds, unique-decoding bound (model): KoalaBear^4 ({bits4:.1f} bits) -> {field_rounds_bits(bits4):.1f} bits; "
       f"KoalaBear^6 ({bits6:.1f} bits) -> {field_rounds_bits(bits6):.1f} bits")
 print(f"Poseidon2 permutations: native {total['poseidon2']:,} ({merkle:,} in Merkle openings, {per_query4:.1f} per query); "
-      f"128 bits {perms128:,} (model: {per_query6:.1f} per query x {q128} + {fixed6:,.0f})")
-print(f"proof bytes: native {proof_bytes:,}; 128 bits about {bytes128:,.0f} (model) = {4 * bytes128 / TBLOCK:.1f} blocks of transient mass")
+      f"128 bits {perms128:,} at blowup 4 ({per_query6(2):.1f} per query x {q128} + {fixed6(q128):,.0f}), "
+      f"{perms(q128_b16, 4):,} at blowup 16, {perms(q_ud, 2):,} with the unique-decoding rule (model)")
+for label, q, b in [("blowup 4", q128, 2), ("blowup 16", q128_b16, 4), ("unique decoding", q_ud, 2)]:
+    pb = proof_bytes6(q, b)
+    print(f"proof bytes at 128 bits, {label}: about {pb:,.0f} (model) = {4 * pb / TBLOCK:.1f} blocks of transient mass")
+print(f"proof bytes native: {proof_bytes:,}")
 print()
 rows = [
     ("native, base opcodes", total["poseidon2"], perm("Base"), "Deg4", "base", deg4, q_native),
@@ -179,6 +211,10 @@ rows = [
     ("128 bits, base opcodes (KoalaBear^6 2x3)", perms128, perm("Base"), "Deg4", "base", deg6, q128),
     ("128 bits, + Dot, Gather, BitProduct", perms128, perm("Vector"), "Deg4", "vector", deg6, q128),
     ("128 bits, + three, a 2x3 fast-path shape (model)", perms128, perm("Vector"), "Tower", "vector", fast6, q128),
+    ("128 bits, blowup 16, base opcodes", perms(q128_b16, 4), perm("Base"), "Deg4", "base", deg6, q128_b16),
+    ("128 bits, blowup 16, + three", perms(q128_b16, 4), perm("Vector"), "Deg4", "vector", deg6, q128_b16),
+    ("128 bits, unique-decoding rule, base opcodes", perms(q_ud, 2), perm("Base"), "Deg4", "base", deg6, q_ud),
+    ("128 bits, unique-decoding rule, + three", perms(q_ud, 2), perm("Vector"), "Deg4", "vector", deg6, q_ud),
 ]
 res_rows = {}
 for label, perms, pu, mode, form, pr, q in rows:

@@ -6,40 +6,43 @@ SP1 Hypercube's compressed proof, verified by SP1's own `SP1CompressedVerifierRa
 
 | | Native (as SP1 builds it) | 128 proven bits *(model)* |
 | --- | --- | --- |
-| Query rule (SP1's own: unique-decoding FRI) | 124 queries, blowup 4, 16-bit PoW, target 100 bits | 166 queries, blowup 4, 16-bit PoW |
+| Parameters | blowup 4, 124 queries, 16-bit PoW (SP1's own rule: 100 bits) | blowup 4, 117 queries, 16-bit PoW |
+| Proven bits (the rule of [soundness.py](../../soundness.py), chain of 3 proofs) | 82.1 (limited by the batching round: the field is too small) | 128.5 |
 | Secure field | KoalaBear^4 (about 2^124) | KoalaBear^6 as a 2×3 tower (about 2^186) |
-| Poseidon2 permutations | 39,585 (measured) | 56,534 (326 per query) |
-| Proof | 1,272,546 bytes, 5.1 blocks of transient mass | about 1,770,000 bytes, 7.1 blocks |
-| Compute, base opcodes | 2,567M (5,133 blocks) | 3,667M (7,334 blocks) |
-| Compute, + Dot, Gather, BitProduct | 269M (538 blocks); 268M with the 2×2 encoding | 385M (770 blocks); 383M with a 2×3 fast-path shape |
+| Poseidon2 permutations | 39,585 (measured) | 40,536 (326 per query) |
+| Proof | 1,272,546 bytes, 5.1 blocks of transient mass | about 1,273,000 bytes, 5.1 blocks |
+| Compute, base opcodes | 2,567M (5,133 blocks) | 2,633M (5,266 blocks) |
+| Compute, + Dot, Gather, BitProduct | 269M (538 blocks); 268M with the 2×2 encoding | 277M (553 blocks); 275M with a 2×3 fast-path shape |
 | Fits one transaction? | no | no |
 
 Compute mass is execution only (units / 100); a block holds 500,000 compute and 1,000,000 transient mass (4 per byte).
 
 ## 128 proven bits: what it takes
 
-- **Queries.** SP1 counts queries in the unique-decoding regime (`unique_decoding_queries` in `sp1-primitives`): each query gives −log2((1 + ρ)/2) = 0.678 bits at blowup 4, plus 16 bits of PoW. Its target of 100 bits gives the 124 queries of the proof; 128 bits gives 166. A chain of up to 8 proofs (union bound) would need 131 bits each, 170 queries.
-- **Field.** The field-dependent rounds (Basefold's batching and 20 folds at about n/|F| each with n = 2^22, LogUp's sum over about 2^25 terms) are bounded near 98 bits with KoalaBear^4 *(model; SP1's own count covers the query rounds)*, so 128 proven bits need a larger extension. KoalaBear has no cubic binomial (3 does not divide p − 1 = 2^24 · 127), so the 31-bit fast path's degree-3 and 3×2 shapes do not exist for it. Degree 6 is a 2×3 tower (u² = 3, v³ = 1 + u; about 160 bits *(model)*), which the fast path does not take; degree 8 (x^8 = 3, or 2×2×2) is the other choice.
-- **Prover.** SP1 cannot produce this proof: its recursion circuits fix KoalaBear^4 and the 124-query configuration (the recursion verifying keys depend on them). The 128-bit column therefore takes the parts measured on the native proof and scales the counts: 326 Poseidon2 permutations per query instead of 306 (a fold leaf of two degree-6 values is two sponge blocks), the transcript's extension elements absorbed as 6 words instead of 4, the field parts at degree-6 prices.
+- **The rule.** Proven bits are counted as for Stwo (stwo-one-transaction.md, "How the bits are counted"): round-by-round bounds in the Johnson regime (ePrint 2025/2055), grinding credited as in ethSTARK, the best Johnson parameter m ≥ 3, and the union bound over the recursion chain. [soundness_sp1.py](soundness_sp1.py) applies soundness.py's batching, fold (step 1: Basefold folds by 2) and query rounds to SP1's stacked Basefold opening (2^20 rows in the recursion proofs, 2^21 in the core shard, 86 batched columns), adds LogUp GKR and the zerocheck as list-size-weighted field rounds, and takes the chain behind a one-shard compressed proof as 3 proofs (core shard, its recursion proof, the compress proof) with the same parameters. The machine constants are conservative estimates.
+- **Field.** With KoalaBear^4 the batching round caps every layer near 84 bits at any query count (82.1 for the chain), so 128 proven bits need a larger extension. KoalaBear has no cubic binomial (3 does not divide p − 1 = 2^24 · 127), so the 31-bit fast path's degree-3 and 3×2 shapes do not exist for it. Degree 6 is a 2×3 tower (u² = 3, v³ = 1 + u), which the fast path does not take; degree 8 (x^8 = 3, or 2×2×2) is the other choice.
+- **Queries.** With KoalaBear^6 and SP1's 16-bit PoW, 128.0 proven bits for the chain need 117 queries at blowup 4 (SP1's), 78 at blowup 8 and 59 at blowup 16. The main column keeps blowup 4. Blowup 16 halves the verifier: 24,196 permutations, 166M compute mass (332 blocks) with the three opcodes, a 772 KB proof (3.1 blocks of transient mass) *(model)*.
+- **SP1's own rule (note).** SP1 counts queries in the unique-decoding regime (`unique_decoding_queries` in `sp1-primitives`): 0.678 bits per query at blowup 4 plus 16 bits of PoW, 124 queries for its 100-bit target. At a 128-bit target it gives 166 queries: 56,534 permutations, 3,667M compute mass with base opcodes and 385M (770 blocks) with the three, a 1.77 MB proof *(model)*.
+- **Prover.** SP1 cannot produce these proofs: its recursion circuits fix KoalaBear^4 and the 124-query configuration (the recursion verifying keys depend on them). The 128-bit column therefore takes the parts measured on the native proof and scales the counts: 326 Poseidon2 permutations per query instead of 306 (a fold leaf of two degree-6 values is two sponge blocks; 22 more per query for each doubling of the blowup), the transcript's extension elements absorbed as 6 words instead of 4, the field parts at degree-6 prices.
 
 ## Opcodes and hashes (compute saved by each, or the cost of each hash part)
 
-| Row | Native (124 queries, KoalaBear^4) | 128 proven bits (166 queries, KoalaBear^6) |
+| Row | Native (124 queries, KoalaBear^4) | 128 proven bits (117 queries, blowup 4, KoalaBear^6) |
 | --- | --- | --- |
-| OpFieldDot | +2,021M (measured per Poseidon2 permutation × 39,585) | +2,886M *(model: measured per permutation × 56,534)* |
+| OpFieldDot | +2,021M (measured per Poseidon2 permutation × 39,585) | +2,069M *(model: measured per permutation × 40,536)* |
 | OpGather | about +0: no use in Poseidon2 (the x^3 S-box needs no interleaving); elsewhere it only selects and lifts operands in field parts that are 0.5% of the total | about +0, same reason |
-| OpFieldBitProduct | +280M (measured per permutation × count) | +399M *(model)* |
+| OpFieldBitProduct | +280M (measured per permutation × count) | +286M *(model)* |
 | OpFieldBatchInv | no use in the folds: their inverses are 1/x of points known from the query index, made by OpFieldBitProduct over an inverted table (measured in the OpFieldFold form); the 128 extension inversions of LogUp GKR, batched, save at most 0.007M *(model)* | at most 0.014M *(model)* |
-| OpFieldFold | none: −0.09M (measured: 259,078 units per query with it against 185,567 without). It folds 2^s → 1 per call; Basefold folds 2 → 1, and the vector form does all 20 rounds of a query in a few calls | −0.12M *(model)* |
+| OpFieldFold | none: −0.09M (measured: 259,078 units per query with it against 185,567 without). It folds 2^s → 1 per call; Basefold folds 2 → 1, and the vector form does all 20 rounds of a query in a few calls | −0.09M *(model)* |
 | OpMerkleMultiVerify | not applicable: SP1's Merkle trees hash with Poseidon2; the opcode takes BLAKE2b, BLAKE2s, BLAKE3 and SHA-256 | not applicable |
 | OpFieldReduce | not applicable: the transcript is a Poseidon2 duplex over field elements; no bytes are reduced to the field | not applicable |
-| 31-bit speedup | −0.71M with the 2×2 encoding (field parts 1.30M → 0.58M; scripted parts measured, the rest priced) | 0: KoalaBear^6 has no fast-path shape. A 2×3 shape would save 2.4M *(model)* |
-| Hash: Poseidon2 (KoalaBear, width 16) | 2,556M with base opcodes; 267.5M with the three, 99.5% of the verifier (39,585 permutations at 675,647 units, measured) | 3,650M; 382.0M with the three, 99.2% *(model)* |
+| 31-bit speedup | −0.71M with the 2×2 encoding (field parts 1.30M → 0.58M; scripted parts measured, the rest priced) | 0: KoalaBear^6 has no fast-path shape. A 2×3 shape would save 2.2M *(model)* |
+| Hash: Poseidon2 (KoalaBear, width 16) | 2,556M with base opcodes; 267.5M with the three, 99.5% of the verifier (39,585 permutations at 675,647 units, measured) | 2,617M; 273.9M with the three, 99.0% *(model)* |
 | Hash: BLAKE2s | not used | not used |
 | Hash: Keccak-256 | not used | not used |
 | Hash: SHA-256 or BLAKE3 | one hash of the public values (either is accepted): one native opcode, negligible | same |
 | Binary-field arithmetic | not applicable (prime field) | not applicable |
-| **Total** | 2,567M (5,133 blocks) with base opcodes; 269M (538 blocks) with the three; 268M with the 2×2 encoding. Does not fit one transaction: 538 times the compute limit, and the proof alone is 5.1 times the transient limit | 3,667M (7,334 blocks); 385M (770 blocks) with the three; 383M with a 2×3 shape *(model)*. Does not fit: 770 times the compute limit, the proof 7.1 times the transient limit |
+| **Total** | 2,567M (5,133 blocks) with base opcodes; 269M (538 blocks) with the three; 268M with the 2×2 encoding. Does not fit one transaction: 538 times the compute limit, and the proof alone is 5.1 times the transient limit | 2,633M (5,266 blocks); 277M (553 blocks) with the three; 275M with a 2×3 shape *(model)*. Does not fit: 553 times the compute limit, the proof 5.1 times the transient limit |
 
 ## Parts (measured on the native proof)
 
@@ -71,4 +74,4 @@ Only the 2×2 row takes the 31-bit fast path. A 2×3 fast-path shape (not in the
 
 - SP1: succinctlabs/sp1 commit `78c8c10` (workspace 6.10.0, Hypercube); Plonky3 0.4.3-succinct (`p3-field`, `p3-koala-bear`, `p3-poseidon2`) patched only to count operations ([instrument.py](instrument.py)), SP1's verifier crates only to mark phases and record values ([phases.py](phases.py)). The proof: SP1's CPU prover on the prebuilt Fibonacci ELF (`sp1-gpu/crates/prover_components/programs/fibonacci`, n = 1000), WSL Ubuntu 24.04, Rust 1.100.1, about 4 minutes and 16 GB. Rejected with one byte changed (8 positions) and with another verifying-key hash.
 - Kaspa scripts: RossKU/rusty-kaspa branch `stwo-vector-opcodes`, commit `6bdd762`, Rust 1.95.0, Windows 11 ([kaspa/sp1_parts.rs](kaspa/sp1_parts.rs), shared builder [../common/bench_common.rs](../common/bench_common.rs)).
-- Estimates: [summarize.py](summarize.py) (native) and [summarize128.py](summarize128.py) (both columns); outputs in [results/](results/).
+- Proven bits: [soundness_sp1.py](soundness_sp1.py) on top of pqhf's [soundness.py](../../soundness.py). Estimates: [summarize.py](summarize.py) (native) and [summarize128.py](summarize128.py) (both columns and the notes); outputs in [results/](results/).
