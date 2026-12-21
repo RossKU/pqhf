@@ -82,3 +82,23 @@ one transaction: all 7, native hash, binary fast path (placeholder prices); comp
   1/4    [112, 45, 28, 21, 16]   255,784      4.6 GB |   11,275K / 25,517K |    5,239K / 25,517K |    1,090K /  1,439K (+104 KB) |      574K /  1,439K
   1/8    [75, 38, 25, 19, 15]    219,480      6.7 GB |   11,196K / 25,372K |    5,190K / 25,372K |    1,030K /  1,166K (+72 KB) |      534K /  1,166K
   1/16   [56, 32, 23, 18, 14]    197,896      5.2 GB |   11,138K / 25,285K |    5,163K / 25,285K |      997K /  1,021K (+57 KB) |      513K /  1,021K
+
+against the three (field parts only: the hash native and left out; today's generic binary prices)
+  unit prices: products base E x E 3,932,864 E x K 1,965,274, vector E x E 2,154,869 E x K 1,076,473, vector without OpGather E x E 2,166,888 E x K 1,076,473, table E x E 44,258 E x K 22,038
+  bytecode lookups, per lookup and its sum: Gather 157.6, Piece 3,188.9, Payload 114.9
+ rate 1/16:
+  field parts, base opcodes only (lookups: Payload)            6,666.38M compute mass (13,332.8 blocks); products 100%
+  field parts, + Dot, Gather, BitProduct (lookups: Payload)       81.99M compute mass (   164.0 blocks); products 91%, table copies 5%, bytecode lookups 3%
+    without Dot                +0.000M compute mass (lookups: Payload)
+    without Gather         +3,583.526M compute mass (lookups: Payload); products +3,587.821M, table copies -4.295M
+    without BitProduct         +0.000M compute mass (lookups: Payload)
+    base opcodes only          +6,584.386M compute mass
+  hash, native (OpKeccakF1600, OpKeccak256, OpHashChain with Keccak-256; not in the totals): 0.133M compute mass
+ rate 1/4:
+  field parts, base opcodes only (lookups: Payload)            6,938.33M compute mass (13,876.7 blocks); products 100%
+  field parts, + Dot, Gather, BitProduct (lookups: Payload)       85.09M compute mass (   170.2 blocks); products 92%, table copies 5%, bytecode lookups 3%
+    without Dot                +0.000M compute mass (lookups: Payload)
+    without Gather         +3,730.069M compute mass (lookups: Payload); products +3,734.409M, table copies -4.340M
+    without BitProduct         +0.000M compute mass (lookups: Payload)
+    base opcodes only          +6,853.233M compute mass
+  hash, native (OpKeccakF1600, OpKeccak256, OpHashChain with Keccak-256; not in the totals): 0.185M compute mass

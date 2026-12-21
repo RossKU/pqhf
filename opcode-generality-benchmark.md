@@ -2,7 +2,7 @@
 
 Michael Sutton [suggests](https://t.me/kasparnd/5467/17134) benchmarking the proposed opcode sets against other proof systems, to see how general the choices are and which additions help most across systems. This page gives the answer for `OpFieldDot`, `OpGather` and `OpFieldBitProduct`, measured on real proofs of Stwo, RISC Zero, SP1, leanVM and Flock.
 
-**Status: draft, results still being merged.** Rows marked *pending* are being measured.
+**Status: draft.**
 
 ## In short
 
@@ -28,18 +28,18 @@ Extra compute mass when only that opcode is removed. The hash is taken as native
 
 | Removed | Stwo | RISC Zero | SP1 | leanVM | Flock |
 | --- | --- | --- | --- | --- | --- |
-| none: field parts with the three | — | 0.70M | 0.29M | *pending* | 61M |
+| none: field parts with the three | — | 0.70M | 0.29M | 82M | 61M |
 | Dot | +1.86M | +2.49M | +1.60M | +0 | +0.14M |
-| Gather | +0.24M | +0.08M | +0.05M | +3,646M | +2,265M |
+| Gather | +0.24M | +0.08M | +0.05M | +3,584M | +2,265M |
 | BitProduct | +0.21M | +0.42M | +0.61M | +0 | +2.4M |
-| field parts, base opcodes only | — | 3.19M | 1.89M | *pending* | 4,212M |
+| field parts, base opcodes only | — | 3.19M | 1.89M | 6,666M | 4,212M |
 
 Compute mass, execution only; a block holds 500,000.
 
 - Stwo: from the 128.1-bit proof with all seven opcodes ([stwo-opcode-tradeoffs.md](stwo-opcode-tradeoffs.md)), so its baseline differs from the other columns.
 - SP1: the scripted parts only (Basefold folds, batched openings, jagged sumcheck); the jagged evaluation, LogUp GKR and zerocheck are not included.
-- leanVM: removed from all seven opcodes at today's binary-field prices; to be restated against the three.
-- leanVM and Flock: Dot and BitProduct do a product at the same price, so removing one moves the work to the other; with Gather doing the products as table lookups, Dot and BitProduct add little.
+- leanVM: rate 1/16. Scripted: the eq evaluation, the WHIR fold weights and a WHIR row fold, whose prices are applied to all 242,765 products. Counted at measured unit prices: the bytecode pass's 2.4M weight lookups (on a synthetic table of the real size; 2.8M) and the additions. The table copies are a model (4.3M). The native Keccak opcodes would add 0.13M. Details: [bench/leanvm/RESULTS.md](bench/leanvm/RESULTS.md).
+- leanVM and Flock: Dot and BitProduct do a product at the same price, so removing one moves the work to the other; with Gather doing the products as table lookups, Dot and BitProduct add little (for leanVM nothing: its table form uses neither).
 
 ## Beyond the three
 
@@ -56,7 +56,7 @@ The three opcodes need no change for any of these systems. What each system need
 | the same, 14 queries | 513,781 | 752,844 | does not fit |
 | #1195's fixture (blowup 2, 70 queries) | 2,289,016 | 4,460,584 | does not fit (11 of its 70 queries fit) |
 
-With the 31-bit speedup the same script fits up to 19 queries. The three opcodes and the vector code they share are 271 lines; the measured engine also carries 73 lines of changes to #1195's existing field code (Barrett reduction, a fixed charge, recalibrated prices), which the three do not need. Details: [bench/stwo/RESULTS-nospeed.md](bench/stwo/RESULTS-nospeed.md).
+With the 31-bit speedup (step 1 of [stwo-opcode-tradeoffs.md](stwo-opcode-tradeoffs.md)) the same script fits up to 19 queries. The three opcodes and the vector code they share are 271 lines; the measured engine also carries 73 lines of changes to #1195's existing field code (Barrett reduction, a fixed charge, recalibrated prices), which the three do not need. Details: [bench/stwo/RESULTS-nospeed.md](bench/stwo/RESULTS-nospeed.md).
 
 ## Details
 

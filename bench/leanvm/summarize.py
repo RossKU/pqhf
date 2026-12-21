@@ -21,6 +21,12 @@ results/leanvm-parts.txt (Keccak-f in script). Everything else is a model, price
 * inversions are of constants only (the subspace normalizers): none in script.
 Units are script units; execution compute mass = units / 100; a block holds 500,000 (one transaction may
 use a whole block: compute 500,000, transient 1,000,000).
+
+against_three() is the benchmark's column: the field parts only (the hash native and left out), #1195's
+opcodes with the three (OpFieldDot, OpGather, OpFieldBitProduct) and with each one of them removed. Products
+at the scripted parts' per-product prices (results/leanvm-field.txt, including the vector form without
+OpGather); the bytecode pass's lookups at the price measured there on a synthetic table of the real size,
+the cheapest way the opcodes allow; additions and table copies as above.
 """
 import re
 from collections import defaultdict
@@ -222,6 +228,78 @@ def one_transaction():
               f"{cell(s3, c['proof bytes'] + open_bytes)}")
 
 
+lookup = {m.group(1): float(m.group(2)) for m in re.finditer(r"^LOOKUP (\w+) \|.*? per_lookup=([\d.]+)", field, re.M)}
+NOGATHER = dict(ee=part[(tensor, "VectorNoGather")]["per"], ek=part[(row, "VectorNoGather")]["per"],
+                kk=part[(row, "VectorNoGather")]["per"] / 3)
+THREE = {"Dot", "Gather", "BitProduct"}
+# the hash, native, for the note only (bench/proto/RESULTS.md): OpKeccakF1600 for the transcript, OpKeccak256
+# for the leaves and OpHashChain with the Keccak tag per path (OpMerkleMultiVerify is not one of the three)
+KECCAK_F_OP, KECCAK_BLOCK_OP, KECCAK256_FIXED, OUT32 = 2_000, 3_000, 1_000, 32
+
+
+def field_parts(c, have):
+    """Units of leanVM's field arithmetic with #1195's opcodes and those of the three in `have`, at today's
+    generic binary prices; the hash is left out. Products at the per-product price of the scripted parts
+    (the cheapest form `have` allows); additions, the bytecode pass's lookups and the table copies counted."""
+    vec = "Dot" in have or "BitProduct" in have
+    forms = [GENERIC["base"]]
+    if vec:
+        forms.append(GENERIC["vector"] if "Gather" in have else NOGATHER)
+    if "Gather" in have:
+        forms.append(GENERIC["table"])
+    best = {k: min(f[k] for f in forms) for k in ("ee", "ek", "kk")}
+    table = "Gather" in have and best["ee"] == GENERIC["table"]["ee"]
+    rows = defaultdict(float)
+    for kind, key in (("E*E", "ee"), ("E^2", "ee"), ("E*K", "ek"), ("K*K", "kk"), ("K^2", "kk")):
+        for where in ("inner", "chain"):
+            p = best[key]
+            if vec and not table and best[key] != GENERIC["base"][key]:
+                if where == "chain" and "BitProduct" not in have:
+                    p += 3600  # a chain product as a length-1 OpFieldDot call
+                if where == "inner" and "Dot" not in have:
+                    p += ADD_E  # an inner product's sum by OpXor
+            rows["products"] += c[f"{where} {kind}"] * p
+    rows["additions"] = c["E+E chain"] * ADD_E + (0 if (vec or table) else c["E+E inner"] * ADD_E) + c["K+K"] * ADD_K
+    ways = ["Piece", "Payload"] + (["Gather"] if "Gather" in have else [])
+    way = min(ways, key=lambda w: lookup[w])
+    rows["bytecode lookups"] = c["lookups"] * lookup[way]
+    if table:
+        rows["table copies"] = 3 * c["keccak transcript"] * TABLE_PICK  # three batches per transcript permutation (model)
+    return rows, way
+
+
+def native_hash(c):
+    """Units of the hash with native Keccak opcodes (prototype prices), for the note."""
+    leaves = c["queries"] * (KECCAK256_FIXED + OUT32) + c["keccak leaf"] * KECCAK_BLOCK_OP
+    paths = c["path hashes"] * KECCAK_BLOCK_OP + c["queries"] * OUT32
+    return c["keccak transcript"] * KECCAK_F_OP + leaves + paths
+
+
+def against_three():
+    print("\nagainst the three (field parts only: the hash native and left out; today's generic binary prices)")
+    print("  unit prices: products " + ", ".join(f"{n} E x E {p['ee']:,.0f} E x K {p['ek']:,.0f}" for n, p in
+                                                 [("base", GENERIC["base"]), ("vector", GENERIC["vector"]),
+                                                  ("vector without OpGather", NOGATHER), ("table", GENERIC["table"])]))
+    print("  bytecode lookups, per lookup and its sum: " + ", ".join(f"{w} {u:,.1f}" for w, u in lookup.items()))
+    for rate in [4, 2]:
+        c = counts(rate)
+        print(f" rate 1/{2 ** rate}:")
+        base, way = field_parts(c, set())
+        t0 = show(f"field parts, base opcodes only (lookups: {way})", dict(base))
+        three, way = field_parts(c, THREE)
+        t3 = show(f"field parts, + Dot, Gather, BitProduct (lookups: {way})", dict(three))
+        for op in ["Dot", "Gather", "BitProduct"]:
+            rows, way = field_parts(c, THREE - {op})
+            t = sum(rows.values())
+            diff = {k: rows.get(k, 0) - three.get(k, 0) for k in {**three, **rows}}
+            parts = ", ".join(f"{k} {mass(v) / 1e6:+,.3f}M" for k, v in sorted(diff.items(), key=lambda kv: -abs(kv[1])) if v)
+            print(f"    without {op:12} {mass(t - t3) / 1e6:+12,.3f}M compute mass (lookups: {way}){'; ' + parts if parts else ''}")
+        print(f"    base opcodes only        {mass(t0 - t3) / 1e6:+12,.3f}M compute mass")
+        print(f"  hash, native (OpKeccakF1600, OpKeccak256, OpHashChain with Keccak-256; not in the totals): "
+              f"{mass(native_hash(c)) / 1e6:,.3f}M compute mass")
+
+
 if __name__ == "__main__":
     main()
     one_transaction()
+    against_three()

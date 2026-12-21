@@ -38,19 +38,21 @@ Peak memory is the maximum RSS of proving, verifying and the tamper checks, meas
 
 ## Measured parts (GF(2^64)^3, the verifier's values)
 
-`kaspa/leanvm_field.rs` runs on the values leanVM's verifier read and computed. Every form gives the verifier's value and rejects the payload with one byte changed (3 positions).
+`kaspa/leanvm_field.rs` runs on the values leanVM's verifier read and computed. Every form gives the verifier's value and rejects the payload with one byte changed (3 positions), and uses only its own opcodes of the seven added ones (checked on each script's opcodes).
 
-The four forms:
+The five forms:
 - **base-E:** OpFieldMul on E, as leanVM computes.
 - **base-K:** #1195's OpFieldMul on K only; an E product as 6 K products (Karatsuba).
 - **vector:** OpFieldBitProduct (elementwise, K-level Karatsuba) and OpFieldDot (E × K mixed), with operands arranged by OpGather.
+- **vector without OpGather:** the same, with operands arranged by OpSubstr and OpCat.
 - **table:** no field opcode. Carry-less 8×8-bit products are looked up with OpGather in a 64K-entry table (128 KB), accumulated with OpXor, and reduced with a second 2K-entry lookup table.
 
-| Part | base-E | base-K | vector | table (OpGather) |
-| --- | --- | --- | --- | --- |
-| eq evaluation, 26 coordinates (25 E products), per product | 8,482,457 | 3,932,463 | 2,160,110 (one BitProduct over E: 4,664,291) | 80,752 (5 small batches) |
-| WHIR fold weights, 6 challenges (124 E products), per product | 8,482,859 | 3,932,864 | 2,154,869 | 45,474 |
-| WHIR row fold, 64 words (an E × K inner product), per term | 8,349,541 | 2,887,617 | 1,076,473 | 22,030 |
+| Part | base-E | base-K | vector | vector without OpGather | table (OpGather) |
+| --- | --- | --- | --- | --- | --- |
+| eq evaluation, 26 coordinates (25 E products), per product | 8,482,457 | 3,932,463 | 2,160,110 (one BitProduct over E: 4,664,291) | 2,159,189 | 80,752 (5 small batches) |
+| WHIR fold weights, 6 challenges (124 E products), per product | 8,482,859 | 3,932,864 | 2,154,869 | 2,166,888 | 45,474 |
+| WHIR row fold, 64 words (an E × K inner product), per term | 8,349,541 | 2,887,617 | 1,076,473 | 1,076,473 (no OpGather in either) | 22,030 |
+| Added opcodes the scripts use | none | none | Dot (row fold); Gather, BitProduct (the others) | Dot (row fold); BitProduct (the others) | Gather |
 
 Units. Other prices:
 - **Single operations:** OpFieldMul E 8,481,526, K 655,110; OpFieldAdd E 50,926; OpXor E 26.
@@ -62,12 +64,48 @@ Units. Other prices:
   - 597,075 units alone.
   - 794,749 per permutation in an opening with bytes unpacked by arithmetic.
   - 615,935 with OpGather unpacking.
+- **Bytecode lookups** (`lookup_part`: a synthetic weight table of the real size, 2^14 elements of E, groups of 16 distinct positions summed; each way accepts and rejects a changed weight). Per lookup with its share of the sum:
+  - read from the payload at the position's offset (the table in the payload; positions are the program's, so offsets are script constants): **114.9** units, 11.3 script bytes;
+  - OpGather, 32,768 lookups per call (one output's worth), with a copy of the table and the sums by halving: 157.6 units, 3.5 script bytes;
+  - a copy of the 128-entry piece that holds the weight and an OpSubstr: 3,188.9 units.
 
 **Binary-field arithmetic is scriptable after all.** OpFieldDot, OpFieldBitProduct and OpFieldMul price a GF(2^64)^3 product per GF(2) multiplication. A table lookup with OpGather costs about one unit per GF(2) multiplication. As a result, the table form is about 190 times cheaper than OpFieldMul on E and 47 times cheaper than the best vector form (fold weights, measured).
 
+## Against the three: the benchmark's column (rate 1/16)
+
+Field parts only, today's generic binary prices, the 197,896-byte proof at 128 proven bits. The hash is taken as native and left out: with the Keccak opcodes of [bench/proto](../proto/RESULTS.md) (OpKeccakF1600 for the transcript, OpKeccak256 and OpHashChain with Keccak-256 for the Merkle trees) it is 0.13M *(model)*. Totals are the measured prices × leanVM's counts (`summarize.py`, `against_three`; `results/summary.txt`).
+
+| Opcodes | Field parts, compute mass | Change |
+| --- | --- | --- |
+| #1195 base opcodes | 6,666M (13,333 blocks) | |
+| + Dot, Gather, BitProduct | **82.0M** (164 blocks) | |
+| the three without Dot | 82.0M | **+0** |
+| the three without Gather | 3,666M | **+3,584M** |
+| the three without BitProduct | 82.0M | **+0** |
+
+- **With the three**, every GF(2^64)^3 product is a table lookup with OpGather (the table form, no field opcode): products 74.9M, table copies 4.3M *(model)*, bytecode lookups 2.8M, additions 0.03M.
+- **Without Dot or without BitProduct** nothing changes: the table form uses neither.
+- **Without Gather** the products fall to the vector form without OpGather (+3,588M; the table copies go, −4.3M). Arranging the operands with OpSubstr and OpCat instead of OpGather costs 0.6% more per product.
+- **Base opcodes only:** OpFieldMul on K, an E product as 6 K products.
+- **The bytecode lookups** read the table from the payload in every row, the cheapest way with or without OpGather. The table (393 KB) is checked once against the one the verifier computes (under 0.01M, *model*); the offsets make 27 MB of script for the pass, against 8.5 MB of OpGather indices. The pass does not fit a transaction either way.
+
+What is scripted and what is counted:
+
+| Item | Count | Price |
+| --- | --- | --- |
+| E × E products and squares outside inner products | 34,819 | scripted: eq evaluation and WHIR fold weights, per product |
+| E × E products and squares in inner products (sumcheck, GKR, Keccak reduction) | 66,621 | the same per-product price; their sums by XOR halving, free *(model)* |
+| E × K products | 133,422 | scripted: the WHIR row fold, per term |
+| K × K products and squares | 7,903 | a third of the row fold's per-term price *(model)* |
+| additions outside inner products | 45,545 on E, 4,773 on K | OpXor (measured) and its operand picks at 1 unit per byte |
+| bytecode lookups and their sums | 2,419,497 | measured unit price on a synthetic table (above); groups of 16, padding not counted |
+| table copies (table form) | 3 per transcript permutation (971) | 147,456 units each *(model)* |
+
 ## The column (128 proven bits, rate 1/16)
 
-"Removed from all 7" is the compute mass the verifier gains when only that opcode is taken out. The native Keccak-256 is used for the Merkle trees in all totals.
+"Removed from all 7" is the compute mass the verifier gains when only that opcode is taken out. The native Keccak-256 is used for the Merkle trees in all totals. This is the earlier column, kept as it was; the benchmark page uses the one against the three (above).
+
+Measured since: this column and the totals below price a bytecode lookup without OpGather as a copy of a 128-entry piece (3,170 units, *model*; measured 3,189). Reading the table from the payload is cheaper (114.9, measured). With it, the fast path's base total would be about 22.4M instead of 96.3M and its "without OpGather" about +1.7M instead of +74.8M; today's prices change by under 3% (base 6,674M, without OpGather +3,573M). Not restated here.
 
 | Opcode | Where it applies in leanVM | Removed from all 7: today's binary prices | Removed from all 7: binary fast path *(placeholder)* | Status |
 | --- | --- | --- | --- | --- |
@@ -131,9 +169,11 @@ Each step below is a model on the measured counts and on the placeholder fast-pa
 | --- | --- |
 | verifier counts at four rates; prover peak memory | whole-verifier totals (counts × prices) |
 | every per-product price of the four field forms, and their acceptance and rejection on real values | additions: OpXor is measured, and its operand picks are added at one unit per byte |
-| OpFieldMul, OpFieldAdd, OpXor | the bytecode pass's lookups and sums (OpGather's price formula; without OpGather, a copy of a 128-entry piece of the weight table per lookup) |
+| OpFieldMul, OpFieldAdd, OpXor | the earlier column's bytecode lookups (OpGather's price formula; without OpGather, a copy of a 128-entry piece of the weight table per lookup) |
 | Keccak-f in script, three ways | table batches: three per transcript permutation |
 | leanVM's proven bits (recomputed exactly) | native Keccak-256 and the binary fast path *(placeholder prices)* |
+| the vector form without OpGather; which added opcodes each script uses | inner products and K × K products at the scripted parts' prices |
+| the bytecode lookups' unit prices, three ways, on a synthetic table of the real size | the lookups' groups (16 each; the real ones average 18.8) |
 |  | the Keccak-f permutation opcode |
 |  | the bytecode commitment |
 |  | the Karatsuba kernel |
@@ -141,7 +181,7 @@ Each step below is a model on the measured counts and on the placeholder fast-pa
 
 ## Scope
 
-- **Scripted parts:** the eq evaluation, the fold weights and the row fold, in four forms. Sumcheck and GKR rounds, the Keccak reduction, the bytecode pass and the WHIR subspace polynomials are counted at the measured unit prices.
+- **Scripted parts:** the eq evaluation, the fold weights and the row fold, in four forms. Sumcheck and GKR rounds, the Keccak reduction, the bytecode pass (its lookups measured on a synthetic table of the real size) and the WHIR subspace polynomials are counted at the measured unit prices.
 - **Table.** The 128 KB product table is carried in the measured scripts as literal pushes.
 - **Prices.** `summarize.py` takes the binary fast-path and native Keccak prices from its constants `BIN_MUL`, `BIN_ADD`, `KECCAK_BLOCK`, `MERKLE_PER_HASH`; the measured prototype prices are in [../proto/RESULTS.md](../proto/RESULTS.md).
 
@@ -151,10 +191,10 @@ Each step below is a model on the measured counts and on the placeholder fast-pa
 | --- | --- |
 | `patches/verifier-counters.patch` | counters by phase, routine and kind; records of the first eq evaluation, fold row, sumcheck round per shape, the WHIR configuration and the bytecode's shape |
 | `kaspa_count.rs` | proves, verifies (counted), checks tampering (3 bytes, other claims), writes counts, openings and values |
-| `kaspa/leanvm_field.rs` | the field parts in four forms (above) |
+| `kaspa/leanvm_field.rs` | the field parts in five forms and the bytecode lookups three ways (above) |
 | `kaspa/leanvm_parts.rs` | Keccak-256 openings and Keccak-f in script |
 | `soundness_leanvm.py` | the proven bits, recomputed from leanVM's certificates |
-| `summarize.py` | the totals, the column and the one-transaction steps |
+| `summarize.py` | the totals, the columns and the one-transaction steps |
 | `results/rate<R>/` | counts, values, prover time and peak memory (openings not committed) |
 | `results/leanvm-field.txt`, `leanvm-parts.txt`, `soundness.txt`, `summary.txt` | outputs |
 | `run.sh` | reruns all of it: step 1 in WSL (Rust 1.100.1); step 2 with the opcodes at `6bdd762` (Rust 1.95.0) |

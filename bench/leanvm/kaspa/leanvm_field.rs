@@ -12,10 +12,15 @@
 //!   base-K   #1195's OpFieldMul on K only: an E product as 6 K products (Karatsuba), E x K as 3
 //!   vector   OpFieldBitProduct (elementwise products, K-level Karatsuba) and OpFieldDot (inner
 //!            products, E x K mixed), operands arranged with OpGather
+//!   vector without OpGather   the same, operands arranged with OpSubstr and OpCat
 //!   table    no field opcode: carry-less 8x8-bit products by table lookup with OpGather (a 64K-entry
 //!            table), XOR accumulation, reduction by a second lookup table
 //!
-//! Every script must reproduce the verifier's value and reject a payload with one byte changed.
+//! The bytecode pass's lookups (weights of 24 bytes looked up by position and summed per group) are
+//! measured on a synthetic table of the real size, three ways (`lookup_part`).
+//!
+//! Every script must reproduce the verifier's value and reject a payload with one byte changed, and
+//! may use only its form's opcodes of the seven added ones (checked on the script's opcodes).
 //! Copied into rusty-kaspa's crypto/txscript/tests with bench_common.rs by bench/leanvm/run.sh:
 //!   LEANVM_VALUES=<leanvm-values.json> cargo test --release -p kaspa-txscript --test leanvm_field -- --nocapture
 #![allow(clippy::arithmetic_side_effects, clippy::needless_range_loop)]
@@ -128,10 +133,71 @@ enum Form {
     BaseE,
     BaseK,
     Vector,
+    VectorNoGather,
     Table,
 }
 
-const FORMS: [Form; 4] = [Form::BaseE, Form::BaseK, Form::Vector, Form::Table];
+const FORMS: [Form; 5] = [Form::BaseE, Form::BaseK, Form::Vector, Form::VectorNoGather, Form::Table];
+
+/// The seven added opcodes, by name.
+const ADDED: [(u8, &str); 7] = [
+    (OpFieldDot, "Dot"),
+    (OpGather, "Gather"),
+    (OpFieldBitProduct, "BitProduct"),
+    (OpFieldBatchInv, "BatchInv"),
+    (OpFieldFold, "Fold"),
+    (OpMerkleMultiVerify, "MerkleMultiVerify"),
+    (OpFieldReduce, "Reduce"),
+];
+
+impl Form {
+    /// The added opcodes this form may use.
+    fn allowed(self) -> &'static [&'static str] {
+        match self {
+            Form::BaseE | Form::BaseK => &[],
+            Form::Vector => &["Dot", "Gather", "BitProduct"],
+            Form::VectorNoGather => &["Dot", "BitProduct"],
+            Form::Table => &["Gather"],
+        }
+    }
+}
+
+/// The opcodes a script contains (push data skipped).
+fn opcodes(s: &[u8]) -> std::collections::BTreeSet<u8> {
+    let mut out = std::collections::BTreeSet::new();
+    let mut i = 0;
+    while i < s.len() {
+        let c = s[i];
+        i += 1;
+        let len_bytes = [(OpPushData1, 1), (OpPushData2, 2), (OpPushData4, 4)].iter().find(|(o, _)| *o == c).map(|&(_, k)| k);
+        let n = if (0x01..=0x4b).contains(&c) {
+            c as usize
+        } else if let Some(k) = len_bytes {
+            i += k;
+            s[i - k..i].iter().rev().fold(0usize, |n, &b| n << 8 | b as usize)
+        } else {
+            out.insert(c);
+            0
+        };
+        i += n;
+    }
+    out
+}
+
+/// The added opcodes a script uses, checked against what its form may use; returns their names.
+fn check_added(label: &str, s: &[u8], allowed: &[&str]) -> String {
+    let ops = opcodes(s);
+    let used: Vec<&str> = ADDED.iter().filter(|(c, _)| ops.contains(c)).map(|&(_, n)| n).collect();
+    for n in &used {
+        assert!(allowed.contains(n), "{label}: uses Op{n}, which its form may not use");
+    }
+    if allowed == ["Gather"] {
+        for c in [OpFieldMul, OpFieldAdd, OpFieldSub, OpFieldInv] {
+            assert!(!ops.contains(&c), "{label}: a table-form script uses a field opcode");
+        }
+    }
+    if used.is_empty() { "none".into() } else { used.join("+") }
+}
 
 /// The product table: entry b + 256 * (!a) is the 15-bit carry-less product of the bytes a and b, two
 /// bytes little-endian (a = 0, b = 255 lands on 0xFFFF, which OpGather reads as zeros: also its value).
@@ -153,6 +219,7 @@ fn table_red() -> Vec<u8> {
 
 struct Script {
     sb: Sb,
+    form: Form,
     /// bytes of OpGather index vectors written into the script: a verifier reusing one copy per batch
     /// shape would pick them instead, at one unit per byte
     patterns: usize,
@@ -174,12 +241,33 @@ impl Script {
             }
             _ => Sb::new(&[2], &levels()),
         };
-        Self { sb, patterns: 0, kprods: 0, batches: 0 }
+        Self { sb, form, patterns: 0, kprods: 0, batches: 0 }
     }
 
+    /// The elements idx of the vector on top (elements of `width` bytes), in that order. Without
+    /// OpGather: each run of consecutive indices is an OpSubstr of a copy, joined by OpCat.
     fn gather(&mut self, idx: &[usize], width: usize) {
-        self.patterns += 2 * idx.len();
-        self.sb.gather(idx, width);
+        if self.form != Form::VectorNoGather {
+            self.patterns += 2 * idx.len();
+            self.sb.gather(idx, width);
+            return;
+        }
+        let mut runs: Vec<(usize, usize)> = vec![];
+        for &i in idx {
+            match runs.last_mut() {
+                Some((at, n)) if *at + *n == i => *n += 1,
+                _ => runs.push((i, 1)),
+            }
+        }
+        let src = self.sb.named("src");
+        for (k, &(at, n)) in runs.iter().enumerate() {
+            self.sb.pick(&src);
+            self.sb.substr(at * width, (at + n) * width);
+            if k > 0 {
+                self.sb.cat();
+            }
+        }
+        self.sb.drop(&src);
     }
 
     fn read(&mut self, bytes: &[u8]) -> String {
@@ -362,7 +450,7 @@ impl Script {
             six.push(self.sb.named("six"));
         }
         let w = match form {
-            Form::Vector => {
+            Form::Vector | Form::VectorNoGather => {
                 self.sb.take(&six[0]);
                 self.sb.take(&six[1]);
                 self.sb.bitprod(|sb| sb.num(1), 0, 1, 6 * n);
@@ -408,14 +496,18 @@ impl Script {
         self.sb.named("prod")
     }
 
-    fn finish(self, expected: &[u8], label: &str, tamper: &[usize]) -> (Meas, usize, usize, usize) {
-        let Script { mut sb, patterns, kprods, batches } = self;
+    fn finish(self, expected: &[u8], label: &str, tamper: &[usize]) -> PartOut {
+        let Script { mut sb, form, patterns, kprods, batches } = self;
         sb.data(expected);
         sb.eqv();
         let (s, p) = sb.finish();
-        (measure(label, &s, &p, tamper), patterns, kprods, batches)
+        let used = check_added(&format!("{label} ({form:?})"), &s, form.allowed());
+        (measure(label, &s, &p, tamper), patterns, kprods, batches, used)
     }
 }
+
+/// A part's measurement, index-vector bytes, K products, batches and the added opcodes it uses.
+type PartOut = (Meas, usize, usize, usize, String);
 
 /// Units of a script, also beyond the compute budget a transaction can commit (its masses are then left at 0).
 fn exec_units(redeem: &[u8], payload: &[u8]) -> Result<u64, String> {
@@ -466,7 +558,7 @@ fn measure(label: &str, s: &[u8], p: &[u8], tamper: &[usize]) -> Meas {
 // ---------------------------------------------------------------- the parts
 
 /// eq(l, r) = prod_i (1 + l_i + r_i).
-fn eq_part(form: Form, l: &[E3], r: &[E3], out: &E3) -> (Meas, usize, usize, usize) {
+fn eq_part(form: Form, l: &[E3], r: &[E3], out: &E3) -> PartOut {
     let n = l.len();
     let mut s = Script::new(form);
     match form {
@@ -494,7 +586,7 @@ fn eq_part(form: Form, l: &[E3], r: &[E3], out: &E3) -> (Meas, usize, usize, usi
             }
             s.sb.take(&acc.unwrap());
         }
-        Form::Vector | Form::Table => {
+        Form::Vector | Form::VectorNoGather | Form::Table => {
             let a = s.read(&encs(l));
             let b = s.read(&encs(r));
             let x = s.xor(&a, &b);
@@ -564,7 +656,7 @@ fn eq_part_bitproduct_e(l: &[E3], r: &[E3], out: &E3) -> Meas {
 }
 
 /// The 64 fold weights from the 6 challenges: w = [1 + a0, a0], then w = (w (1 + a_k)) || (w a_k).
-fn tensor_part(form: Form, alphas: &[E3], want: &[E3]) -> (Meas, usize, usize, usize) {
+fn tensor_part(form: Form, alphas: &[E3], want: &[E3]) -> PartOut {
     let mut s = Script::new(form);
     let mut tw: Vec<(String, String)> = vec![];
     for a in alphas {
@@ -605,7 +697,7 @@ fn tensor_part(form: Form, alphas: &[E3], want: &[E3]) -> (Meas, usize, usize, u
                 }
                 w = s.sb.named("w");
             }
-            Form::Vector | Form::Table => {
+            Form::Vector | Form::VectorNoGather | Form::Table => {
                 s.sb.pick(&w);
                 s.sb.take(&w);
                 s.sb.cat();
@@ -630,7 +722,7 @@ fn tensor_part(form: Form, alphas: &[E3], want: &[E3]) -> (Meas, usize, usize, u
 
 /// One level-0 row (64 words of K) folded: the verifier's rounds (base forms) or the inner product with
 /// the weights, which are read from the payload as the tensor part computes them.
-fn row_part(form: Form, words: &[u64], alphas: &[E3], w: &[E3], out: &E3) -> (Meas, usize, usize, usize) {
+fn row_part(form: Form, words: &[u64], alphas: &[E3], w: &[E3], out: &E3) -> PartOut {
     let mut s = Script::new(form);
     let kbytes: Vec<u8> = words.iter().flat_map(|k| k.to_le_bytes()).collect();
     match form {
@@ -684,7 +776,7 @@ fn row_part(form: Form, words: &[u64], alphas: &[E3], w: &[E3], out: &E3) -> (Me
             }
             s.sb.take(&vals[0]);
         }
-        Form::Vector => {
+        Form::Vector | Form::VectorNoGather => {
             let wn = s.read(&encs(w));
             let v = s.read(&kbytes);
             s.sb.take(&wn);
@@ -709,6 +801,110 @@ fn row_part(form: Form, words: &[u64], alphas: &[E3], w: &[E3], out: &E3) -> (Me
     }
     let pay = s.sb.pay.len();
     s.finish(&enc(out), "row fold", &[0, 9, pay - 1])
+}
+
+// ---------------------------------------------------------------- the bytecode pass's lookups
+
+/// How a weight is looked up by its position: OpGather from a copy of the table, many at once; a copy
+/// of the 128-entry piece of the table that holds it and an OpSubstr; or a read of the table in the
+/// payload at the position's offset (positions are the program's, so offsets are script constants).
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Way {
+    Gather,
+    Piece,
+    Payload,
+}
+
+/// One block's weight table: eq over the block's 14 coordinates, 2^14 elements of E (24 bytes).
+const LOOKUP_TABLE: usize = 1 << 14;
+const PIECE: usize = 128;
+
+/// The groups' sums: each group's weights looked up and added. The table is in the payload (Gather and
+/// Piece ways read it once, as the verifier would hold it after computing it). Returns the
+/// measurement of the whole script (accepting the real data, rejecting tampering), the units of the
+/// lookups and sums alone (the script without them subtracted) and their script bytes.
+fn lookup_part(way: Way, table: &[u8], groups: &[Vec<usize>], label: &str) -> (Meas, u64, usize) {
+    let (g, per) = (groups.len(), groups[0].len());
+    assert!(groups.iter().all(|x| x.len() == per) && per.is_power_of_two());
+    let build = |lookups: bool, compare: bool| -> (Vec<u8>, Vec<u8>, usize) {
+        let mut sb = Sb { s: vec![], st: vec![], pay: table.to_vec(), ctr: 0 };
+        match way {
+            Way::Gather => {
+                sb.read_at(0, table.len());
+                sb.name("TB");
+            }
+            Way::Piece => {
+                for k in 0..table.len() / (24 * PIECE) {
+                    sb.read_at(24 * PIECE * k, 24 * PIECE);
+                    sb.name(&format!("P{k}"));
+                }
+            }
+            Way::Payload => {}
+        }
+        let before = sb.s.len();
+        if lookups {
+            match way {
+                Way::Gather => {
+                    // slot-major: element s * g + j is group j's s-th weight; halving sums the slots
+                    sb.pick("TB");
+                    let idx: Vec<usize> = (0..per).flat_map(|s| groups.iter().map(move |x| x[s])).collect();
+                    sb.gather(&idx, 24);
+                    for _ in 0..per.trailing_zeros() {
+                        let w = sb.w();
+                        let x = sb.named("f");
+                        sb.pick(&x);
+                        sb.substr(0, w / 2);
+                        sb.take(&x);
+                        sb.substr(w / 2, w);
+                        sb.op(OpXor, 2, Some(w / 2));
+                    }
+                }
+                Way::Piece | Way::Payload => {
+                    for (j, x) in groups.iter().enumerate() {
+                        for (s, &pos) in x.iter().enumerate() {
+                            if way == Way::Piece {
+                                sb.pick(&format!("P{}", pos / PIECE));
+                                sb.substr(24 * (pos % PIECE), 24 * (pos % PIECE) + 24);
+                            } else {
+                                sb.read_at(24 * pos, 24);
+                            }
+                            if s > 0 {
+                                sb.op(OpXor, 2, Some(24));
+                            }
+                        }
+                        if j > 0 {
+                            sb.cat();
+                        }
+                    }
+                }
+            }
+            if compare {
+                let sums: Vec<u8> = groups
+                    .iter()
+                    .flat_map(|x| x.iter().fold([0u8; 24], |mut acc, &pos| {
+                        acc.iter_mut().zip(&table[24 * pos..24 * pos + 24]).for_each(|(a, b)| *a ^= b);
+                        acc
+                    }))
+                    .collect();
+                sb.data(&sums);
+                sb.eqv();
+            } else {
+                sb.op(OpDrop, 1, None);
+            }
+        }
+        let bytes = sb.s.len() - before;
+        let (s, p) = sb.finish();
+        (s, p, bytes)
+    };
+    let (s, p, bytes) = build(true, true);
+    check_added(label, &s, if way == Way::Gather { &["Gather"] } else { &[] });
+    let tamper = [24 * groups[0][0], 24 * groups[g - 1][per - 1] + 23];
+    let m = measure(label, &s, &p, &tamper);
+    let units = |l: bool| {
+        let (s, p, _) = build(l, false);
+        exec_units(&s, &p).unwrap_or_else(|e| panic!("{label}: {e}"))
+    };
+    (m, units(true) - units(false), bytes)
 }
 
 #[test]
@@ -771,9 +967,9 @@ fn leanvm_field() {
             ("fold weights (6 challenges, 124 E products)", tensor_part(form, &alphas, &tw), 124),
             ("row fold (64 words, 64 E x K terms)", row_part(form, &words, &alphas, &tw, &fold_out), 64),
         ];
-        for (name, (m, patterns, kprods, batches), count) in parts {
+        for (name, (m, patterns, kprods, batches, used), count) in parts {
             say(format!(
-                "PART {name:48} | {form:?} | units={} per_product={} compute_mass={} transient_mass={} script={} payload={} pattern_bytes={patterns} k_products={kprods} batches={batches}",
+                "PART {name:48} | {form:?} | units={} per_product={} compute_mass={} transient_mass={} script={} payload={} pattern_bytes={patterns} k_products={kprods} batches={batches} added={used}",
                 m.units,
                 m.units / count as u64,
                 m.compute,
@@ -795,6 +991,42 @@ fn leanvm_field() {
         m.payload
     ));
     say(format!("TABLES product table {} bytes, reduction table {} bytes", table8().len(), table_red().len()));
+
+    // the bytecode pass's lookups: a synthetic weight table of the real size, groups of 16 distinct
+    // positions (the real groups average 18.8), as many groups as one OpGather output holds
+    let mut seed = 0x5eed_u64;
+    let mut next = move || {
+        seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        seed >> 17
+    };
+    let table: Vec<u8> = (0..24 * LOOKUP_TABLE).map(|_| next() as u8).collect();
+    let mut group = |n: usize| -> Vec<Vec<usize>> {
+        (0..n)
+            .map(|_| {
+                let mut x: Vec<usize> = vec![];
+                while x.len() < 16 {
+                    let p = next() as usize % LOOKUP_TABLE;
+                    if !x.contains(&p) {
+                        x.push(p);
+                    }
+                }
+                x
+            })
+            .collect()
+    };
+    let (big, small) = (group(2048), group(64));
+    for (way, groups) in [(Way::Gather, &big), (Way::Piece, &small), (Way::Payload, &small)] {
+        let n = groups.len() * groups[0].len();
+        let (m, units, bytes) = lookup_part(way, &table, groups, &format!("bytecode lookups ({way:?})"));
+        say(format!(
+            "LOOKUP {way:?} | lookups={n} groups={} table={} units={units} per_lookup={:.1} script_per_lookup={:.2} whole_script_units={}",
+            groups.len(),
+            LOOKUP_TABLE,
+            units as f64 / n as f64,
+            bytes as f64 / n as f64,
+            m.units
+        ));
+    }
     if let Ok(path) = std::env::var("LEANVM_RESULTS") {
         std::fs::write(path, lines.join("\n") + "\n").unwrap();
     }
