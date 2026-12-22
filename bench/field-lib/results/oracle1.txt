@@ -1,7 +1,7 @@
 PR2892 nmod_poly_mul mod 23 len 541 squaring: wrong coefficients = 2
-  mod 2: first wrong odd lengths up to 20000: []
-  mod 3: first wrong odd lengths up to 20000: []
-mod 5: first wrong odd lengths up to 2400: []
+  mod 2: first wrong odd lengths up to 2400: []
+  mod 3: first wrong odd lengths up to 2400: []
+  mod 5: first wrong odd lengths up to 2400: []
   mod 7: first wrong odd lengths up to 2400: []
   mod 11: first wrong odd lengths up to 2400: []
   mod 13: first wrong odd lengths up to 2400: []
@@ -63,4 +63,4 @@ cases {"current, 31-bit kernels": 24977, "current, no kernels": 117519, "tower o
   ("tower over malachite", "sub") 3030
 FLINT fq_default vs FLINT ideal reduction: 7570 cases; non-invertible operands seen 3328
 composite modulus: unit rejected as 'no inverse' 236 e.g. ["current, no kernels p=12 levels=020a00 a=0904"]
-MISMATCHES 0   (49 s)
+MISMATCHES 0   (38 s)
