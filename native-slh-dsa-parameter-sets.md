@@ -1,47 +1,65 @@
-# Native SLH-DSA in Kaspa: one opcode, a few parameter sets
+# Native SLH-DSA in Kaspa: choosing a parameter set
 
-**Status: a suggestion for discussion.** It builds on Ori Newman's [roadmap](https://someone235.medium.com/kaspas-roadmap-to-the-pqai-era-f8a2560c194e) of 13 December 2026 and his [reply](https://x.com/OriNewman/status/2132495161615650944) of 14 December: the native opcode currently implements SLH-DSA-SHA2-128s, the smallest signature among the standard parameter sets.
+`OpSphincs` verifies SLH-DSA signatures (FIPS 205) in Kaspa script. It was written by Ori Newman ([#1199](https://github.com/kaspanet/rusty-kaspa/pull/1199)) and is merged into rusty-kaspa's `pq` branch, where it is active on testnet-14 only. A one-byte tag selects any of the twelve FIPS 205 parameter sets. This page describes the choice: what each set costs, when a higher category matters, and what holders can do if a set is broken.
 
 ## In short
 
-Keep SLH-DSA-SHA2-128s as the default. Let the locking script push a one-byte tag that selects the parameter set, so that holders who want NIST category 3 or 5 can choose it. This is not a request to change the default or to make signatures smaller: whoever does not choose otherwise uses 128s, as planned.
+- **SLH-DSA-SHA2-128s** has the smallest signature of the standard sets. Ori Newman [suggests](https://x.com/OriNewman/status/2132724358670110919) it as the default in Silverscript.
+- **192s and 256s** give NIST categories 3 and 5, for holders whose policy asks for more than category 1. They cost about two and four times the bytes.
+- **The SHAKE sets** rest on a different hash family, in case SHA-2 is weakened.
+- **The locking script pushes the tag**, so the address commits to the set and a spender cannot switch it.
 
-| Tag | Parameter set | NIST category | Public key | Signature | Verification cost |
+## The sets
+
+| Tag | Parameter set | NIST category | Public key | Signature | Price in #1202 (script units) |
 | --- | --- | --- | --- | --- | --- |
-| default | SLH-DSA-SHA2-128s | 1 (comparable to AES-128) | 32 B | 7,856 B | 34 |
-| optional | SLH-DSA-SHA2-192s | 3 (comparable to AES-192) | 48 B | 16,224 B | 49 |
-| optional | SLH-DSA-SHA2-256s | 5 (comparable to AES-256) | 64 B | 29,792 B | 67 |
-| reserved | SLH-DSA-SHAKE-128s/192s/256s | 1, 3, 5 | as above | as above | 93, 140, 205 |
+| 0x00 | SLH-DSA-SHA2-128s | 1 (comparable to AES-128) | 32 B | 7,856 B | 200,000 |
+| 0x01 | SLH-DSA-SHAKE-128s | 1 | 32 B | 7,856 B | 746,002 |
+| 0x02 | SLH-DSA-SHA2-128f | 1 | 32 B | 17,088 B | 563,535 |
+| 0x03 | SLH-DSA-SHAKE-128f | 1 | 32 B | 17,088 B | 2,265,927 |
+| 0x04 | SLH-DSA-SHA2-192s | 3 (comparable to AES-192) | 48 B | 16,224 B | 350,030 |
+| 0x05 | SLH-DSA-SHAKE-192s | 3 | 48 B | 16,224 B | 1,118,731 |
+| 0x06 | SLH-DSA-SHA2-192f | 3 | 48 B | 35,664 B | 920,159 |
+| 0x07 | SLH-DSA-SHAKE-192f | 3 | 48 B | 35,664 B | 3,456,490 |
+| 0x08 | SLH-DSA-SHA2-256s | 5 (comparable to AES-256) | 64 B | 29,792 B | 492,072 |
+| 0x09 | SLH-DSA-SHAKE-256s | 5 | 64 B | 29,792 B | 1,641,632 |
+| 0x0a | SLH-DSA-SHA2-256f | 5 | 64 B | 49,856 B | 986,094 |
+| 0x0b | SLH-DSA-SHAKE-256f | 5 | 64 B | 49,856 B | 3,415,591 |
 
-Verification cost is in units of one Schnorr verification, priced at twice the mean verification time measured in a release benchmark on one aarch64 device (for the 128 sets this covers a signer who grinds the randomizer to lengthen verification).
+On the `pq` branch every set costs 200,000 script units. [#1202](https://github.com/kaspanet/rusty-kaspa/pull/1202) (Ori Newman, open) keeps that for SHA2-128s and scales the others by measured verification time; the table shows its prices. 200,000 units are 2,000 compute mass, two Schnorr verifications.
 
-## Why it is needed
+The "f" sets sign faster, with larger signatures. In a script that pays for bytes, the "s" sets are the compact choice.
 
-- **Large, long-term holdings.** An institution that keeps a large balance for years may want, or be required by its own policy, to use a higher category than the one tuned for everyday payments. Germany's Federal Office for Information Security (BSI), for example, recommends only the SLH-DSA sets at categories 3 and 5, SHA2 and SHAKE alike, and none at category 1 ([TR-02102-1](https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/Publications/TechGuidelines/TG02102/BSI-TR-02102-1.pdf), version 2026-01, Section 5.3.4.1); it does the same for ML-DSA and ML-KEM. An organisation that follows these guidelines cannot use 128s. With a tag it can use a recommended set from the January fork on, without waiting for another hard fork.
-- **A distinct offer.** In a survey of other chains' pages made on 4 to 7 December 2026, no chain offered a stateless hash-based scheme (SLH-DSA or SPHINCS+) at category 5 on mainnet. QRL 2.0 has no mainnet date and moved SLH-DSA to after its mainnet; a Bitcoin Cash proposal (CHIP-2026-06) discusses SLH-DSA-128s and has no activation date; Algorand's live category 5 scheme, Falcon-1024, is lattice-based. QRL's current mainnet uses XMSS, a stateful hash-based scheme over 32-byte hashes, which has no NIST category. Kaspa could offer stateless hash-based signatures from category 1 to category 5 at launch.
-- **A way out without a fork.** If a set is weakened, holders can move by spending to a script with another tag (see below). The roadmap already expects other hash-based standards in later forks; a tag gives them a place without a new opcode.
-- **The roadmap's own reason, carried one step further.** The roadmap moves Kaspa to hash-based cryptography because "the pace of AI-assisted cryptanalysis has made us less confident" that Schnorr or ECDSA will remain secure against classical attacks for decades to come. That statement is about elliptic curves, not about SLH-DSA. Our extension of it: if the pace of cryptanalysis is hard to predict, a larger security margin within the hash-based family should also be available, and a tag puts it one byte away.
+**Bytes set the cost.** A block holds 1,000,000 transient mass at 4 per byte. With one signature per transaction and about 240 bytes for the rest, that is about 30 spends per block with a 128s set, 15 with 192s and 8 with 256s (estimate). Verifying one signature of a SHA2 "s" set is at most about 5,000 of a block's 500,000 compute mass at the prices above, bytes not included.
 
-## How to build it
+## How the opcode works
 
-- **Opcode shape.** `<sig> <pubkey> <tag> OpCheckSigPq`, with the tag pushed by the locking script, so that the address commits to the set and a spender cannot switch it. A tag the node does not know is a script error, so a new set needs a fork and cannot be used by accident before it.
-- **Lengths.** The public key and the signature must have exactly the lengths of the selected set; anything else is an error, before any hashing.
-- **One implementation.** The sets run the same algorithm with different constants (n, h, d, a, k, w). The `fips205` crate, for example, provides every FIPS 205 set, and an in-house verifier can take the constants as a table.
-- **Pricing.** Each tag charges its own fixed compute cost, measured as in the table and charged before verification, so a larger set cannot be used to slow nodes down. Bytes are charged by mass as for any transaction. With the draft's prices (one Schnorr verification at 1,000 compute mass, one compute mass per byte, 500,000 per block), a 128s spend takes about 42,000 compute mass and a 256s spend, about 30 kB, takes about 97,000: about 11 and 5 per block, within the per-transaction limit. Whoever picks a larger set pays for it.
-- **Hash functions.** The SHA2 sets above category 1 use SHA-512 for `H`, `T_l` and `H_msg`, and keep SHA-256 for the hash chains (`F`) and `PRF` (FIPS 205, Section 11.2.2). Kaspa script has SHA-256, BLAKE2b and BLAKE3 but not SHA-512, which matters for verifiers written in script; a native verifier includes it.
-- **Testing.** NIST's published test vectors for each set, plus differential tests against a second implementation, since a verifier bug is a consensus bug.
+- **Stack:** signature, 32-byte message hash, public key, tag, with the tag on top. `OpSigHash` supplies the transaction digest; a script can also check a signature over other data.
+- **Errors:** an unknown tag, or a public key or signature that does not decode for the selected set, is a script error. A well-formed signature that does not verify pushes FALSE.
+- **Price first:** the charge is taken before verification.
+- **Outside FIPS 205:** smaller non-standard sets and a BLAKE2b variant are under [discussion](README.md#stage-1--fork-1-pq-ready-with-a-backstop). A new set needs a new tag, and so a fork.
+
+## When a higher category matters
+
+- **Policy.** Germany's Federal Office for Information Security (BSI) recommends only the SLH-DSA sets at categories 3 and 5, SHA2 and SHAKE alike ([TR-02102-1](https://www.bsi.bund.de/SharedDocs/Downloads/EN/BSI/Publications/TechGuidelines/TG02102/BSI-TR-02102-1.pdf), version 2026-01, Section 5.3.4.1); it does the same for ML-DSA and ML-KEM. An organisation that follows these guidelines can use 192s or 256s.
+- **Long-term holdings.** A balance that stays put for years pays the larger signature rarely, and gets a larger margin against advances in cryptanalysis.
+- **Other chains.** In a survey of other chains' pages made on 4 to 7 December 2026, none offered a stateless hash-based scheme at category 5 on mainnet. Algorand's live category 5 scheme, Falcon-1024, is lattice-based; QRL's mainnet uses XMSS, which is stateful and has no NIST category.
+
+**Hash functions.** The SHA2 sets above category 1 use SHA-512 for `H`, `T_l` and `H_msg`, and SHA-256 for the hash chains (`F`) and `PRF` (FIPS 205, Section 11.2.2). Kaspa script has no SHA-512, so these sets are practical through the native opcode rather than a verifier written in script.
 
 ## What to do if a set is broken
 
 | Case | What holders do | What consensus does |
 | --- | --- | --- |
 | The margin of one set is questioned (for example, a better attack on 128s) | Move to 192s or 256s by spending to a script with that tag. No fork is needed. | Later, with notice, a fork can stop accepting the weakened tag. It is one entry in a list. |
-| A weakness in SHA-256 | Moving to 192s or 256s does not help, because their hash chains still use SHA-256. Move to a SHAKE (SHA-3) set, which shares no hash function with SHA-2. | This is why the SHAKE tags are worth reserving: they make a second hash family available at the cost of one table entry. |
+| A weakness in SHA-256 | Moving to 192s or 256s does not help, because their hash chains still use SHA-256. Move to a SHAKE (SHA-3) set, which shares no hash function with SHA-2. Spending from the old address needs its SHA-2 signature once more. | Nothing new is needed: the SHAKE sets have their own tags. |
 | A bug in the verifier | Nothing on their side. | A fork that fixes the implementation; test vectors and a second implementation make this less likely. |
 | Funds still under a broken tag | They have to move before an attacker does. | As for ECC, a fork could stop the broken tag and recover funds whose keys come from a seed, by a proof of knowledge of the seed (the roadmap's signature lifting). |
 
-With a single fixed set, the only native alternative in the first two cases is WOTS+C, a one-time scheme that needs wallet state; a stateless set of a higher category, or one over another hash family, would need a hard fork first.
+WOTS+C ([#1201](https://github.com/kaspanet/rusty-kaspa/pull/1201), open) is the other native hash-based scheme. It is one-time and needs wallet state.
 
 ## Reference
 
-Sample code that implements tags for all twelve FIPS 205 sets, both the six SHA2 sets and the six SHAKE sets (128s, 128f, 192s, 192f, 256s and 256f of each), with test vectors and the cost model above, is on the `pq-checksig` branch of [RossKU/rusty-kaspa](https://github.com/RossKU/rusty-kaspa/tree/pq-checksig) (`crypto/txscript/src/pq_signatures/tags.rs`). The code is a prototype.
+- Opcode: `crypto/txscript/src/opcodes/sphincs_plus.rs` on the [`pq` branch](https://github.com/kaspanet/rusty-kaspa/tree/pq), built on RustCrypto's `slh-dsa` crate.
+- A separate prototype by the author, with all twelve sets and test vectors: the `pq-checksig` branch of [RossKU/rusty-kaspa](https://github.com/RossKU/rusty-kaspa/tree/pq-checksig) (`crypto/txscript/src/pq_signatures/tags.rs`). Its opcodes and tags differ from `OpSphincs`.
+- Where this fits in the migration: [the outline](README.md).
