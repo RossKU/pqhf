@@ -56,3 +56,5 @@ Not measured: x86-64, wasm, and speed above 256 bits or over binary fields.
 ## Composite moduli
 
 (With `OpFieldInv` there is one rule to settle: with a composite modulus the opcode can answer "no inverse" for an element that has one, for example p = 12, X² = 10, element 9 + 4X. Either the specification defines this exactly or composite moduli are rejected.)
+
+NTL, PARI and Plonky3's field code were not examined.
