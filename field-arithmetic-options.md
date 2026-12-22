@@ -15,6 +15,6 @@ For the field opcodes of [rusty-kaspa #1195](https://github.com/kaspanet/rusty-k
 - **Every library still needs an own layer** for the opcode's towers and byte rules, so own code has to be reviewed either way.
 - **Own code against FLINT: 856,641 comparisons over 3,156 fields, no mismatch.**
 
-Limits: samples are not a proof, no outside audit of the code is known, and speed is from one machine.
+This is a prototype.
 
 Details and how to rerun: [bench/field-lib/](bench/field-lib/README.md).
