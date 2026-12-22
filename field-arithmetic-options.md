@@ -2,7 +2,7 @@
 
 For the field opcodes of [rusty-kaspa #1195](https://github.com/kaspanet/rusty-kaspa/pull/1195) and [saefstroem/rusty-kaspa#5](https://github.com/saefstroem/rusty-kaspa/pull/5), without native inversion.
 
-**The results support saefstroem's approach: [own code for the extension tower](https://t.me/kasparnd/17190), with [FLINT as a test oracle](https://t.me/kasparnd/17196).**
+**The author leans towards saefstroem's approach: [own code for the extension tower](https://t.me/kasparnd/17190), with [FLINT as a test oracle](https://t.me/kasparnd/17196).**
 
 | | Any prime at run time | Extension towers | Dot, 1,024 Stwo-field elements | In the node |
 | --- | --- | --- | --- | --- |
@@ -16,6 +16,6 @@ For the field opcodes of [rusty-kaspa #1195](https://github.com/kaspanet/rusty-k
 - **Own code against FLINT: 856,641 comparisons over 3,156 fields, no mismatch.**
 - **[Proved in Lean](bench/lean-field/REPORT.md), for a transcription of the Rust code:** add, sub and mul of #1195 are correct for any modulus and any tower (above 64 bits given a correct `num-bigint`), and the 31-bit speedup returns the same results as the generic code.
 
-This is a prototype.
+This is a prototype; corrections are welcome.
 
 Details and how to rerun: [bench/field-lib/](bench/field-lib/README.md).
