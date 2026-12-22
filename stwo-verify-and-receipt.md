@@ -19,5 +19,7 @@ Limits: 500,000 compute, 1,000,000 transient. Storage is 36,176 in every row. Th
 
 - **No native inversion** in any row. In the first three rows the inverse of each batch's product is a witness value, checked with OpFieldMul (x·y = 1).
 - **Proofs:** 96 conjectured bits is unchanged Stwo at blowup 2^7, 10 queries, 26-bit PoW. The proven rows need the prover changes in [stwo-opcode-tradeoffs.md](stwo-opcode-tradeoffs.md#stwo-changes-prover-only-no-consensus-effect).
-- **Checked:** a tampered proof, a wrong digest or target, a changed or missing slot, a second receipt and a forged statement are all rejected.
-- **Scope:** hand-written scripts in the script engine, with a 43-byte statement; not run on a node. Compiled Argent actors will be larger.
+- **Checked in the script engine:** a tampered proof, a wrong digest or target, a changed or missing slot, a second receipt and a forged statement are all rejected.
+- **On nodes:** every row also ran on two connected `kaspad` nodes in a private network, with unmodified mempool and consensus rules: submitted over RPC, relayed, mined and accepted on both, the receipt spent, and a second request served from the recreated slot. A tampered proof, a wrong digest, a slot not recreated and a short compute budget were refused by the mempool and, when forced into a block, by consensus.
+- **Mempool:** the transactions are standard. The minimum fee is 0.29 to 0.50 KAS (100 sompi per gram of the larger of compute and half the transient mass).
+- **Scope:** hand-written scripts with a 43-byte statement; compiled Argent actors will be larger. Not covered: competing traffic, and a second proof through the same slot. The opcodes are not active on any public network.
