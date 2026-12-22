@@ -1,0 +1,5 @@
+name = "wordfield"
+defaultTargets = ["WordField"]
+
+[[lean_lib]]
+name = "WordField"

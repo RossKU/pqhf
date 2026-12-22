@@ -4,7 +4,7 @@ Code behind [opcode-generality-benchmark.md](../opcode-generality-benchmark.md) 
 
 Systems: Stwo, RISC Zero, SP1, leanVM, Flock.
 
-The field arithmetic itself is compared with FLINT in [field-lib/](field-lib/README.md).
+The field arithmetic itself is compared with FLINT in [field-lib/](field-lib/README.md) and proved in Lean in [lean-field/](lean-field/README.md).
 
 ## Per-system results
 

@@ -14,6 +14,7 @@ For the field opcodes of [rusty-kaspa #1195](https://github.com/kaspanet/rusty-k
 
 - **Every library still needs an own layer** for the opcode's towers and byte rules, so own code has to be reviewed either way.
 - **Own code against FLINT: 856,641 comparisons over 3,156 fields, no mismatch.**
+- **[Proved in Lean](bench/lean-field/REPORT.md), for a transcription of the Rust code:** add, sub and mul of #1195 are correct for any modulus and any tower (above 64 bits given a correct `num-bigint`), and the 31-bit speedup returns the same results as the generic code.
 
 This is a prototype.
 
