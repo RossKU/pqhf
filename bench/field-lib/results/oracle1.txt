@@ -1,0 +1,66 @@
+PR2892 nmod_poly_mul mod 23 len 541 squaring: wrong coefficients = 2
+  mod 2: first wrong odd lengths up to 20000: []
+  mod 3: first wrong odd lengths up to 20000: []
+mod 5: first wrong odd lengths up to 2400: []
+  mod 7: first wrong odd lengths up to 2400: []
+  mod 11: first wrong odd lengths up to 2400: []
+  mod 13: first wrong odd lengths up to 2400: []
+  mod 17: first wrong odd lengths up to 2400: [1023]
+  mod 19: first wrong odd lengths up to 2400: [809]
+  mod 23: first wrong odd lengths up to 2400: [541]
+  same through fq_nmod_mul, F_23 degree 541..547: [3, 2, 0, 0, 0, 0, 0]
+fields {"2..24-bit prime": 60, "25..31-bit prime": 150, "31-bit, repo shapes": 12, "32..64-bit prime": 80, "65..521-bit prime": 80, "composite modulus": 80, "p = 2": 72}, with 31-bit kernels 57
+cases {"current, 31-bit kernels": 24977, "current, no kernels": 117519, "tower over crypto-bigint": 13636, "tower over malachite": 15630}
+  ("current, 31-bit kernels", "25..31-bit prime") 9660
+  ("current, 31-bit kernels", "31-bit, repo shapes") 14700
+  ("current, 31-bit kernels", "composite modulus") 617
+  ("current, no kernels", "2..24-bit prime") 12600
+  ("current, no kernels", "25..31-bit prime") 31500
+  ("current, no kernels", "31-bit, repo shapes") 25200
+  ("current, no kernels", "32..64-bit prime") 16800
+  ("current, no kernels", "65..521-bit prime") 12400
+  ("current, no kernels", "composite modulus") 12306
+  ("current, no kernels", "p = 2") 6713
+  ("tower over crypto-bigint", "65..521-bit prime") 12400
+  ("tower over crypto-bigint", "composite modulus") 1236
+  ("tower over malachite", "65..521-bit prime") 12400
+  ("tower over malachite", "composite modulus") 3230
+  ("current, 31-bit kernels", "add") 4760
+  ("current, 31-bit kernels", "batchinv") 1185
+  ("current, 31-bit kernels", "bitproduct") 1188
+  ("current, 31-bit kernels", "dot") 1188
+  ("current, 31-bit kernels", "fold") 1188
+  ("current, 31-bit kernels", "inv") 4760
+  ("current, 31-bit kernels", "mul") 4760
+  ("current, 31-bit kernels", "reduce") 1188
+  ("current, 31-bit kernels", "sub") 4760
+  ("current, no kernels", "add") 22548
+  ("current, no kernels", "batchinv") 5448
+  ("current, no kernels", "bitproduct") 5553
+  ("current, no kernels", "dot") 5553
+  ("current, no kernels", "fold") 5553
+  ("current, no kernels", "inv") 22548
+  ("current, no kernels", "mul") 22548
+  ("current, no kernels", "reduce") 5220
+  ("current, no kernels", "sub") 22548
+  ("tower over crypto-bigint", "add") 2640
+  ("tower over crypto-bigint", "batchinv") 612
+  ("tower over crypto-bigint", "bitproduct") 616
+  ("tower over crypto-bigint", "dot") 616
+  ("tower over crypto-bigint", "fold") 616
+  ("tower over crypto-bigint", "inv") 2640
+  ("tower over crypto-bigint", "mul") 2640
+  ("tower over crypto-bigint", "reduce") 616
+  ("tower over crypto-bigint", "sub") 2640
+  ("tower over malachite", "add") 3030
+  ("tower over malachite", "batchinv") 682
+  ("tower over malachite", "bitproduct") 707
+  ("tower over malachite", "dot") 707
+  ("tower over malachite", "fold") 707
+  ("tower over malachite", "inv") 3030
+  ("tower over malachite", "mul") 3030
+  ("tower over malachite", "reduce") 707
+  ("tower over malachite", "sub") 3030
+FLINT fq_default vs FLINT ideal reduction: 7570 cases; non-invertible operands seen 3328
+composite modulus: unit rejected as 'no inverse' 236 e.g. ["current, no kernels p=12 levels=020a00 a=0904"]
+MISMATCHES 0   (49 s)

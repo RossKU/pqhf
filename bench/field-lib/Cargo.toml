@@ -1,0 +1,15 @@
+[package]
+name = "fieldbench"
+version = "0.0.0"
+edition = "2024"
+[dependencies]
+num-bigint = "=0.4.6"
+crypto-bigint = { version = "=0.7.12", features = ["alloc"] }
+ark-ff = "=0.6.0"
+malachite-base = "=0.9.2"
+malachite-nz = "=0.9.2"
+rand = { version = "0.8", features = ["small_rng"] }
+[profile.release]
+lto = "thin"
+overflow-checks = true
+[workspace]

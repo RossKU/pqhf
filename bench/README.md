@@ -4,6 +4,8 @@ Code behind [opcode-generality-benchmark.md](../opcode-generality-benchmark.md) 
 
 Systems: Stwo, RISC Zero, SP1, leanVM, Flock.
 
+The field arithmetic itself is compared with FLINT in [field-lib/](field-lib/README.md).
+
 ## Per-system results
 
 | System | Field parts with and without each of the three | Native parameters, 128 proven bits, one transaction |
