@@ -4,8 +4,10 @@
 
 ## A middle way
 
+This takes native inversion (`OpFieldInv`) as removed: a script can take the inverse as a witness and check it with one multiplication, as the [Stwo verifier does](stwo-verify-and-receipt.md). What changes if it stays is in parentheses.
+
 1. **Tower, byte rules and 31-bit speedup: own Rust code.** None of the libraries examined takes the opcode's tower definition as it is.
-2. **Primes above 64 bits: `malachite` in place of `num-bigint`.** Consensus already uses it for MuHash. It accepts the same moduli, and a 256-bit inverse is about 25 times faster.
+2. **Primes above 64 bits: `num-bigint` can stay**, or `crypto-bigint` where speed matters: products about 2.5 times and Dot about 3.8 times faster at 256 bits, for odd moduli only. (With `OpFieldInv`: `malachite`, which consensus already uses for MuHash; its 256-bit inverse is about 25 times faster than `num-bigint`'s.)
 3. **[FLINT](https://flintlib.org): the reference in the tests**, outside the node.
 
 ## The code against FLINT
@@ -14,7 +16,7 @@
 
 This is agreement on samples, not a proof, and it does not replace a review.
 
-**One rule to settle:** with a composite modulus the opcode can answer "no inverse" for an element that has one (p = 12, X² = 10, element 9 + 4X). Either the specification defines this exactly or composite moduli are rejected.
+(With `OpFieldInv` there is one rule to settle: with a composite modulus the opcode can answer "no inverse" for an element that has one, for example p = 12, X² = 10, element 9 + 4X. Either the specification defines this exactly or composite moduli are rejected.)
 
 ## Options
 
@@ -37,21 +39,21 @@ Medians of 15 on one aarch64 machine; ratios matter more than the values. QM31, 
 | | Own, with the speedup | Own, without | FLINT |
 | --- | ---: | ---: | ---: |
 | product | 359 ns | 639 ns | 326 ns |
-| inverse | 857 ns | 5,559 ns | 1,182 ns |
 | Dot, 1,024 elements | 33.8 µs | 309 µs | 276 µs; 23.1 µs with its word-size dot and an own layer |
+| (inverse) | (857 ns) | (5,559 ns) | (1,182 ns) |
 
 256-bit prime, inside the opcode's tower code:
 
-| | product | inverse | Dot, 1,024 elements |
+| | product | Dot, 1,024 elements | (inverse) |
 | --- | ---: | ---: | ---: |
-| `num-bigint` (now) | 619 ns | 74.6 µs | 959 µs |
-| `malachite` | 508 ns | 3.0 µs | 712 µs |
-| `crypto-bigint`, fixed width | 248 ns | 4.3 µs | 252 µs |
+| `num-bigint` (now) | 619 ns | 959 µs | (74.6 µs) |
+| `malachite` | 508 ns | 712 µs | (3.0 µs) |
+| `crypto-bigint`, fixed width | 248 ns | 252 µs | (4.3 µs) |
 
 Not measured: x86-64, wasm, and speed above 256 bits or over binary fields.
 
 ## What would change in the opcodes
 
-About 40 lines (the big-prime base). Prices of 31-bit fields stay; those above 64 bits need a new measurement, mainly the inverse.
+With `num-bigint` kept, only the inversion code goes. Another library replaces about 40 lines (the big-prime base), and prices above 64 bits need a new measurement. Prices of 31-bit fields stay in every case.
 
 Code, logs and how to rerun: [bench/field-lib/](bench/field-lib/README.md).
